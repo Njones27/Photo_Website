@@ -13,7 +13,7 @@ R = 6378137
 CREDITS = dict(
     heights=dict(text="Elevation: U.S. Geological Survey, 3D Elevation Program", url="https://www.usgs.gov/3d-elevation-program", license="Public domain"),
     imagery=dict(text="Imagery: USDA, USGS The National Map: Orthoimagery", url="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer", license="Public domain"),
-    canopy=dict(text="Tree cover: Meta and World Resources Institute", url="https://registry.opendata.aws/dataforgood-fb-forests/", license="CC BY 4.0"),
+    canopy=dict(text="Tree cover: Meta and World Resources Institute, source imagery © 2016 Maxar", url="https://registry.opendata.aws/dataforgood-fb-forests/", license="CC BY 4.0"),
     osm=dict(text="Buildings and water: © OpenStreetMap contributors, Overture Maps Foundation", url="https://www.openstreetmap.org/copyright", license="ODbL 1.0"))
 
 
