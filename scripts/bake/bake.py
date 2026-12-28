@@ -22,7 +22,7 @@ lin = lambda c: (np.asarray(c, float) / 255) ** 2.2
 
 # sun's height in degrees -> direct light, light from the whole sky, how high the baked sun stands
 LIGHT = [(-12, (0, 0, 0), (.10, .13, .26), 8),
-         (-6, (.10, .07, .09), (.22, .26, .46), 8), (-1.3, (1.5, .80, .58), (.42, .44, .66), 7), (5.7, (4.3, 3.18, 2.02), (.36, .475, .72), 5.7),
+         (-6, (.10, .07, .09), (.22, .26, .46), 8), (-1.3, (1.9, .98, .64), (.42, .42, .62), 7), (5.7, (4.3, 3.18, 2.02), (.36, .475, .72), 5.7),
          (20, (2.75, 2.3, 1.75), (.31, .39, .56), 20), (45, (1.95, 1.78, 1.52), (.27, .33, .45), 45), (90, (1.9, 1.76, 1.55), (.27, .33, .45), 90)]
 
 
@@ -92,13 +92,21 @@ class Bake:
         self.fimg = a.imagery(FAR, 14, 2048); self.can = a.canopy(self.data, 2048); self.ov = a.overture(self.data) if self.cfg.get("buildings", True) else None
         self.find_water()
 
+    def height_of(self, w):
+        """The middle height of a shape. One point is not enough: it can land on a bridge."""
+        a, b, c, d = np.clip(w.bounds, -self.data / 2, self.data / 2); X, Y = (g.ravel() for g in np.meshgrid(np.linspace(a, c, 40), np.linspace(b, d, 40))); k = shapely.contains_xy(w, X, Y)
+        if not k.any(): p = w.representative_point(); X, Y, k = np.array([p.x]), np.array([p.y]), np.array([True])
+        return float(np.median(self.at(self.A, X[k], Y[k])))
+
     def find_water(self):
-        A = self.A; v, k = np.unique(np.round(A / .1).astype(int), return_counts=True); best = None
+        A = self.A; self.ponds = []; v, k = np.unique(np.round(A / .1).astype(int), return_counts=True); best = None
         base = np.median(A[abs(A - v[k.argmax()] * .1) < .1]); flat = abs(A - base) < .12; lab, m = label(flat); size = np.bincount(lab.ravel()); size[0] = 0
         keep = np.flatnonzero(size > 4000); flat = np.isin(lab, keep[np.argsort(size[keep])[::-1][:4]])
         if self.ov:
-            poly = self.raster([(w, 1.) for w in city.water(self.ov["water"], self.a)], len(A), self.data) > 0
-            if poly.mean() > .01: base = float(np.median(A[poly])); flat = poly & (abs(A - base) < 2.5)
+            shapes = city.water(self.ov["water"], self.a); poly = self.raster([(w, 1.) for w in shapes], len(A), self.data) > 0
+            if poly.mean() > .01:
+                base = float(np.median(A[poly])); level = lambda w: abs(self.height_of(w) - base) < 1.5
+                self.ponds = [w for w in shapes if w.area > 60 and not level(w)]; flat = (self.raster([(w, 1.) for w in shapes if level(w)], len(A), self.data) > 0) & (abs(A - base) < 2.5)
         self.wet = flat if flat.mean() > .01 else np.zeros_like(flat); self.water = bool(self.wet.any())
         self.base = round(float(base), 2) if self.water else round(float(A.min()), 2)
         self.sd = (EDT(self.wet) - EDT(~self.wet)) * 5 if self.water else np.full_like(A, -999.)    # metres inside the water
@@ -142,6 +150,7 @@ class Bake:
         if self.water:
             rim = np.exp(-(np.clip(-depth, 0, 99) / 7) ** 2) * (1 - w) * (0 if self.ov else .65); lit = lit * (1 - rim[..., None]) + rim[..., None] * self.light.mix(np.broadcast_to(lin([168, 146, 112]), lit.shape), direct, amb)
             lit = lit * (1 - w[..., None]) + w[..., None] * self.deep()
+        if self.ponds: p = G(self.raster([(g, 1.) for g in self.ponds], n, size, x0, y1), .6)[..., None] * .85; lit = lit * (1 - p) + p * self.deep() * 1.6      # pools above the main water are only painted
         Image.fromarray(tone(lit)).save(f"{self.out}/{name}.webp", quality=q, method=6); return forest, sh
 
     def deep(self): return np.array([.012, .035, .075]) * float(np.clip(self.light.cool[2] / .72, .3, 1))
@@ -183,6 +192,15 @@ class Bake:
         i = min(max(np.searchsorted(self.gx, x) - 1, 0), len(self.gx) - 2); j = min(max(np.searchsorted(self.gy, y) - 1, 0), len(self.gy) - 2)
         return float(max(self.H[j:j + 2, i:i + 2].max(), self.at(self.A, x, y)))
 
+    def clear(self, T):
+        """Trees that would stand in front of what a photo shows clearly are left out."""
+        ok = np.ones(len(T), bool); base = self.at(self.A, T[:, 1], T[:, 2]); tall = self.at(self.can, T[:, 1], T[:, 2])
+        for s in [s for s in self.spots if self.ov and s["_up"] < 5]:
+            dx, dy = T[:, 1] - s["x"], T[:, 2] - s["y"]; d = np.hypot(dx, dy) + .1; off = np.abs((np.degrees(np.arctan2(dx, dy)) - s["yaw"] + 540) % 360 - 180); vfov = s["hfov"] * s["_aspect"]
+            near = d < (s["_reach"] if s["_ties"] else 130); wide = s["hfov"] / 2 + np.degrees(np.arctan(8 / d))
+            ok &= ~(near & (off < wide) & (np.degrees(np.arctan2(base + np.maximum(tall, 6) * 1.1 - s["z"], d)) > s["pitch"] - s["_clear"] * vfov)) & (d > 9)
+        return ok
+
     def trees(self, most=34000):
         N, T, seen = self.near, [], set(); rng = self.rng; inn = lambda x, y, A: MC(A, [(N[1] - y) / N[2] * 2048 - .5, (x - N[0]) / N[2] * 2048 - .5], order=1, mode="constant", cval=0)
         for s in self.spots if self.ov else [s for s in self.spots if not s.get("estimated")]:
@@ -197,7 +215,7 @@ class Bake:
             for a, b in zip(x[ok], y[ok]):
                 key = (round(a / 11), round(b / 11), 11)
                 if key not in seen: seen.add(key); T.append((5000 + rng.random(), a, b, 11))
-        T.sort(); T = np.array(T[:most]); x, y = T[:, 1], T[:, 2]; o = self.cfg.get("tree_origin", [0, 0]); z = self.at(self.A, x, y); z0 = math.floor(z.min())
+        T.sort(); T = np.array(T); T = T[self.clear(T)][:most]; x, y = T[:, 1], T[:, 2]; o = self.cfg.get("tree_origin", [0, 0]); z = self.at(self.A, x, y); z0 = math.floor(z.min())
         if self.ov: size = np.clip(self.at(self.can, x, y) * rng.normal(.42, .06, len(T)), 2.5, 9)
         else: size = np.clip(T[:, 3] * rng.normal(1.12, .2, len(T)), 4, 15)
         lit = np.where(inn(x, y, np.ones((2048, 2048))) > .5, inn(x, y, self.sh1), self.at(self.sh0, x, y, self.size)); pick = rng.choice(7, len(T), p=np.array(self.share) / sum(self.share))
@@ -212,7 +230,7 @@ class Bake:
         for s in self.place["spots"]:
             if s["album"] != self.story or s["lat"] is None: continue
             c = self.cfg.get("spots", {}).get(s["id"], {}); ids = [p["id"] for p in pins.photos_at(s, self.place, self.pf)]; ids.sort(key=lambda i: self.order.index(i) if i in self.order else 999)
-            lead = self.photos[c.get("lead", ids[0])]; x, y = map(float, self.a.xy(s["lat"], s["lng"])); guess = ["x", "y"] if s["pin"] == "estimate" else []; drone = s["height_from"] == "takeoff"
+            lead = self.photos[c.get("lead", ids[0])]; x, y = map(float, self.a.xy(c.get("lat", s["lat"]), c.get("lng", s["lng"]))); guess = ["x", "y"] if s["pin"] == "estimate" else []; drone = s["height_from"] == "takeoff"
             if "x" in c: q = {k: c[k] for k in ("x", "y", "z", "yaw", "pitch", "hfov")}
             else:
                 q = dict(x=x, y=y, z=None, yaw=s["heading"], pitch=c.get("pitch", s.get("pitch", 0)))
@@ -221,7 +239,7 @@ class Bake:
                 else: q["hfov"] = math.degrees(2 * math.atan(lead["w"] * SEA_PIXEL / 2 / lead["exif"]["focal"]))     # counts pixels, so a crop narrows the view
                 if drone: q["z"] = self.cfg["takeoff_m"] + s["height_m"]; guess += ["z", "yaw"]
                 else: guess += ["yaw"] * (s["heading_from"] != "drone") + ["pitch"] + ["hfov"] * ("hfov" in c)
-            q.update(id=s["id"], photos=ids, _up=s["height_m"], _ties=c.get("ties"), _aspect=lead["h"] / lead["w"], _cover=self.cover in ids)
+            q.update(id=s["id"], photos=ids, _up=s["height_m"], _ties=c.get("ties"), _clear=c.get("clear", .22), _aspect=lead["h"] / lead["w"], _cover=self.cover in ids)
             if c.get("sky"): q["sky"] = True
             if guess: q["estimated"] = guess
             q["_far"] = max(abs(x), abs(y)) > self.half; out.append(q)
@@ -239,7 +257,7 @@ class Bake:
             if not s["_ties"]: continue
             f = .5 / math.tan(math.radians(s["hfov"] / 2)); yaws, ups = [], []
             for u, v, name in s["_ties"]:
-                m = self.marks[name]; x, y = map(float, self.a.xy(m["lat"], m["lng"])); d = math.hypot(x - s["x"], y - s["y"]); top = float(self.at(self.A, x, y)) + m["top_m"] - d * d / 14.65e6
+                m = self.marks[name]; x, y = map(float, self.a.xy(m["lat"], m["lng"])); d = math.hypot(x - s["x"], y - s["y"]); s["_reach"] = d; top = float(self.at(self.A, x, y)) + m["top_m"] - d * d / 14.65e6
                 yaws.append(math.degrees(math.atan2(x - s["x"], y - s["y"])) - math.degrees(math.atan((u - .5) / f))); ups.append(math.degrees(math.atan2(top - s["z"], d)) - math.degrees(math.atan((.5 - v) * s["_aspect"] / f)))
             print(f"  {s['id']}: heading {s['yaw']} -> {[round(v, 2) for v in yaws]}, pitch {[round(v, 2) for v in ups]}"); s["yaw"], s["pitch"] = float(np.mean(yaws)) % 360, float(np.mean(ups))
             s["estimated"] = [e for e in s["estimated"] if e not in ("yaw", "pitch")] or None
