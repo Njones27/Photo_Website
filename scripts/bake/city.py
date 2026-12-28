@@ -15,6 +15,7 @@ class Block:
     top: float
     taper: int = 255        # size of the top outline: 255 straight walls, 0 a point
     color: tuple = None
+    plain: bool = False     # no windows to light at dusk
 
 
 def polygons(wkb, area):
@@ -90,6 +91,8 @@ def blocks(b):
     for q in res:           # roof color from the aerial picture; towers lean in it, so they stay closer to a plain stone gray
         x, y = q.shape.representative_point().coords[0]; j, i = int((x + b.data / 2) / b.data * n), int((b.data / 2 - y) / b.data * n); c = np.median(img[max(i - 2, 0):i + 3, max(j - 2, 0):j + 3].reshape(-1, 3), 0)
         lum = max(c.mean(), 1); c = c * (np.clip(lum, 80, 190) / lum); c = (c * .55 + c.mean() * .45) * [1.03, 1., .94]; t = np.clip((q.top - q.bottom - 25) / 60, 0, .75); q.color = tuple((c * (1 - t) + np.array([150, 147, 141]) * t) / 255)
+    stone = [shapely.Point(*map(float, b.a.xy(m["lat"], m["lng"]))) for m in b.marks.values() if m.get("plain")]
+    for q in res: q.plain = q.taper < 255 or 2 * q.shape.area / q.shape.length < 3 or any(q.shape.distance(p) < 45 for p in stone)     # domes and spires, walls and columns, monuments
     res.sort(key=lambda q: -(q.top - q.bottom + 4) * math.sqrt(q.shape.area)); print(f"buildings: {len(rows)} outlines, {sum(r[5] > 0 for r in rows) / max(len(rows), 1):.0%} with a real height, {len(res)} blocks"); return res
 
 
@@ -97,5 +100,5 @@ def pack(blocks, b):
     centers, idx = kmeans2(np.array([q.color for q in blocks]) , 24, seed=3, minit="++"); out = bytearray()
     for q, k in zip(blocks, idx):
         c = np.round(np.array(q.shape.exterior.coords)[:-1] * 4).astype("<i2"); c = c[:255]
-        out += bytes([len(c), int(k), q.taper, 0]) + np.array([round((q.bottom - b.base) * 10)], "<i2").tobytes() + np.array([max(round((q.top - q.bottom) * 10), 1)], "<u2").tobytes() + c.tobytes()
+        out += bytes([len(c), int(k), q.taper, int(q.plain)]) + np.array([round((q.bottom - b.base) * 10)], "<i2").tobytes() + np.array([max(round((q.top - q.bottom) * 10), 1)], "<u2").tobytes() + c.tobytes()
     return bytes(out), dict(count=len(blocks), bytes=len(out), palette=[[round(float(v), 4) for v in np.clip(c, 0, 1) ** 2.2] for c in centers])

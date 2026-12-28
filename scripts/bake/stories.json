@@ -39,9 +39,9 @@
   "spots": {"america-250-flyovers": {"pitch": 16, "hfov": 62, "sky": true}}
  },
  "landmarks": {
-  "monument": {"lat": 38.889484, "lng": -77.035279, "top_m": 169.0},
-  "capitol": {"lat": 38.889806, "lng": -77.009056, "top_m": 88.0},
-  "jefferson": {"lat": 38.881389, "lng": -77.036528, "top_m": 39.3},
-  "lincoln": {"lat": 38.889278, "lng": -77.050139, "top_m": 30.0}
+  "monument": {"lat": 38.889484, "lng": -77.035279, "top_m": 169.0, "plain": true},
+  "capitol": {"lat": 38.889806, "lng": -77.009056, "top_m": 88.0, "plain": true},
+  "jefferson": {"lat": 38.881389, "lng": -77.036528, "top_m": 39.3, "plain": true},
+  "lincoln": {"lat": 38.889278, "lng": -77.050139, "top_m": 30.0, "plain": true}
  }
 }

@@ -18,6 +18,7 @@ python3 -m venv ~/.venvs/bake && ~/.venvs/bake/bin/pip install numpy scipy pillo
 3. Only if needed, add the story to `stories.json`:
    - `center`, `size_m`: another block than the one in `locations.json`.
    - `spots.<id>.ties`: `[u, v, landmark]`, where a landmark's top sits in the lead photo, from its top-left corner (0 to 1). This fits heading and pitch. `lead` picks another photo.
+   - `landmarks.<name>`: its place and the height of its top. `plain`: a monument, drawn without windows.
    - `spots.<id>.pitch`, `hfov`, `lat`, `lng`: set by hand. `sky`: photos of the sky only, so the view looks up.
    - `spots.<id>.clear`: trees higher in the picture than this far below its middle (part of its height) are left out in front of the camera.
 
@@ -37,7 +38,7 @@ Positions are metres east (`x`) and north (`y`) of the block's center, and heigh
 
 - Heights are `v / 8 + 100`. Each row holds the difference from the point before, as int16: all low bytes, then all high bytes. Rows run north to south and span the full block.
 - A tree is 8 bytes: int16 `x * 8`, int16 `y * 8` (from `trees`' origin), uint16 height of the ground `(z - trees.z0) * 32`, uint8 size `* 16`, uint8 color in the top 3 bits and light in the low 5.
-- A building block is uint8 corner count, uint8 color, uint8 taper (255 straight walls, 0 a point), uint8 0, int16 bottom and uint16 height in decimetres (bottom counts from `base_m`), then int16 `x * 4`, `y * 4` for each corner, counterclockwise.
+- A building block is uint8 corner count, uint8 color, uint8 taper (255 straight walls, 0 a point), uint8 flags (bit 0: no windows, for monuments, domes, spires, columns and walls), int16 bottom and uint16 height in decimetres (bottom counts from `base_m`), then int16 `x * 4`, `y * 4` for each corner, counterclockwise.
 - `light` is the baked sun: direction to it, its color, the sky's color. `season`, `sky` and `spots` are what they say. No capture times are written.
 
 ## Credits
