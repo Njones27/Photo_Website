@@ -51,6 +51,26 @@ if (!/^\s*<!doctype/i.test(source)) {
   writeFileSync(page, `${head}\n${source.replace(/^\s*<meta name="claude:[^>]*>\n?/m, '')}`);
 }
 
+// The Cave Run 3D pilot goes to beta only, at /3d-pilot/index.html, so it can be tried on real devices before any of it
+// joins the site. Its photos are not in git; they are the same files the site already serves from the media bucket.
+if (/app-config-beta\.json$/.test(process.env.APP_CONFIG ?? '')) {
+  const PILOT_PHOTOS = {
+    cover: 'cr24-dji-fly-20241026-180700-0090-1729996156127-photo-enhanced-nr-2.jpg',
+    shore: 'caverun-shore.jpg',
+    bluff: 'cr24-dji-fly-20241026-181432-0103-1729996089145-photo.jpg',
+    dam: 'cr24-dji-fly-20241026-181536-0105-1729996080266-photo.jpg',
+  };
+  const from = join(SITE, '3d-pilot');
+  const to = join(DIST, '3d-pilot');
+  cpSync(from, to, { recursive: true, filter: (path) => path !== join(from, 'photos') && !path.endsWith('.DS_Store') });
+  const pilot = readFileSync(join(from, 'index.html'), 'utf8')
+    .replace(/^<meta name="claude:[^>]*>\n/m, '')
+    .replace(/ srcset="photos\/[^"]*" sizes="[^"]*"/g, '') // the smaller copies exist only on Nathan's Mac
+    .replace(/photos\/(\w+)\.jpg/g, (_, name) => `/p/${PILOT_PHOTOS[name]}`);
+  if (/photos\/|undefined/.test(pilot)) throw new Error('[build] 3d-pilot/index.html uses a photo that PILOT_PHOTOS does not list');
+  writeFileSync(join(to, 'index.html'), pilot);
+}
+
 const version = process.env.APP_VERSION ?? 'local';
 writeFileSync(join(DIST, 'version.json'), `${JSON.stringify({ version, built: new Date().toISOString() })}\n`);
 
