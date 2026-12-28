@@ -1,0 +1,137 @@
+// Ties a story page to the 3D scene: scrolling moves the camera, photos open over it, and one story hands over to the next.
+// The photos are ordinary images above the canvas; this file only moves and clips them.
+//
+//   const flight = createFlight({ canvas, backdrop });
+//   await flight.to(story);           // again with another story to change places
+//
+// story: {
+//   place: '/loc/cr24/',              // folder of the place files; leave out for a story without 3D
+//   poster,                           // <img> behind the canvas showing that place's opening view (optional)
+//   fly, lift,                        // the tall sections for the way in and the way out, each holding a sticky .pin
+//   cover, label, intro, outro,       // the cover photo's box, its label, and the opening and closing words
+//   stops: [{ el, spot }],            // the later photos in order, with the number of the spot each was taken from (0 is the cover's)
+//   enter(),                          // optional: called once the last story is out of sight, to put this one's markup in
+// }
+// <html> gets these classes for the page's own styles: live (3D is on), has-scene (the canvas has a picture), holding (a photo is up), still (no 3D).
+import { SLOW } from './settings.js';
+const root = document.documentElement;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const LEAVE = .35; // seconds to fade out of a place
+
+/** Reduced motion, data saver, little memory, or no real WebGL2: keep the poster and the plain gallery. */
+export function canRun({ force = false } = {}) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return false;
+  const gl = document.createElement('canvas').getContext('webgl2', force ? {} : { failIfMajorPerformanceCaveat: true });
+  if (!gl) return false;
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return force || !((navigator.deviceMemory ?? 8) <= 2 || (navigator.hardwareConcurrency ?? 8) <= 2);
+}
+
+export function createFlight({ canvas, backdrop, still = false, force = false }) {
+  let able = !still && canRun({ force }), stage = null, story = null, box = null, job = null, shown = false;
+  let ys = scrollY, last = 0, raf = 0, slow = 0, turn = 0, fade = 1, fadeTo = 1, onDark = null;
+
+  /** Layout in page pixels, measured once per resize so scrolling never forces a reflow. */
+  function measure() {
+    if (!story || !root.classList.contains('live')) return;
+    const { fly, lift, cover } = story, pin = cover.closest('.pin'), vh = pin.offsetHeight, top = el => el.getBoundingClientRect().top + scrollY;
+    const cr = cover.getBoundingClientRect(), pr = pin.getBoundingClientRect();
+    box = {
+      vw: root.clientWidth, vh, ch: backdrop.offsetHeight, fly: top(fly), flyLen: fly.offsetHeight - vh, lift: top(lift), liftLen: lift.offsetHeight - vh,
+      photo: { x: cr.left + cr.width / 2, y: cr.top - pr.top + cr.height / 2, w: cr.width, h: cr.height },
+      stops: story.stops.map(({ el, spot }) => ({ top: top(el), h: el.offsetHeight, spot })),
+    };
+    stage?.resize(box);
+  }
+
+  /** Where in the story a scroll position falls. Everything on screen follows from this. */
+  function stateAt(y) {
+    const p = clamp((y - box.fly) / box.flyLen), { vh, stops } = box;
+    const s = { dive: clamp((p - .05) / .57), open: clamp((p - .64) / .17), leg: 0, lift: clamp((y - box.lift + vh * .15) / (box.liftLen * .82)), hold: 0, fade };
+    // a photo "holds" the scene while any real part of it is on screen: dim, soft and still
+    let hold = smooth(.1, .8, s.open) * (1 - smooth(.55, .95, (y - box.fly - box.flyLen) / vh));
+    let from = box.fly + box.flyLen + vh * .62, spot = 0; // the cover has mostly left the screen
+    for (const h of stops) {
+      const enter = h.top - vh * .94;                                         // the next photo is about to appear
+      s.leg += (h.spot - spot) * smooth(0, 1, (y - from) / (enter - from));   // glide in the gap only
+      const seen = (y + vh - h.top) / h.h, left = (h.top + h.h - y) / h.h;
+      hold = Math.max(hold, smooth(.0, .5, seen) * smooth(.05, .5, left));
+      from = h.top + h.h - vh * .3; spot = h.spot;
+    }
+    s.hold = hold; return s;
+  }
+
+  function paintPage(s) {
+    // the photo opens as a growing window. It is already lined up with the terrain behind it, so the real view replaces the model in place
+    const { cover, label, intro, outro } = story, o = s.open, e = 1 - (1 - o) ** 3, inX = (1 - e) * 42, inY = (1 - e) * 40;
+    cover.style.visibility = o > 0 ? 'visible' : 'hidden';
+    cover.style.opacity = smooth(0, .22, o);
+    cover.style.clipPath = o < 1 ? `inset(${inY}% ${inX}% round ${(1 - e) * 14}px)` : 'none';
+    label.style.opacity = smooth(.8, 1, o); root.classList.toggle('holding', s.hold > .3);
+    intro.style.opacity = 1 - smooth(.02, .16, s.dive); intro.style.visibility = s.dive > .17 ? 'hidden' : 'visible';
+    outro.style.opacity = smooth(.72, .95, s.lift); outro.style.visibility = s.lift < .7 ? 'hidden' : 'visible';
+  }
+
+  /** One loop, awake only while something moves. The overview turns slowly by itself; everywhere else a still page draws nothing. */
+  function frame(now) {
+    raf = 0; if (!story || !box || !root.classList.contains('live')) return onDark?.();
+    const gapT = (now - last) / 1000, dt = Math.min(.05, gapT || .016); last = now;
+    const target = scrollY, gap = target - ys;
+    ys = Math.abs(gap) < .4 ? target : Math.abs(gap) > box.vh * 5 ? target : ys + gap * (1 - Math.exp(-dt * 8));
+    fade = fadeTo > fade ? Math.min(fadeTo, fade + dt / LEAVE) : Math.max(fadeTo, fade - dt / LEAVE);
+    const s = stateAt(ys); paintPage(s);
+    const idle = shown && (s.dive === 0 || s.lift > .97); if (idle) turn += dt;
+    let settling = false;
+    if (stage && shown) {
+      settling = stage.draw(s, turn, dt);
+      slow = dt > SLOW.frame ? slow + 1 : Math.max(0, slow - .5);
+      if (slow > SLOW.patience) { slow = 0; if (!stage.lighten()) return giveUp('too slow'); }
+    }
+    if (fade === 0 && onDark) onDark();
+    if (settling || idle || ys !== target || fade !== fadeTo) wake();
+  }
+  const wake = () => { if (raf || document.hidden || !root.classList.contains('live')) return; if (performance.now() - last > 200) last = performance.now() - 16; raf = requestAnimationFrame(frame); };
+  const remeasure = () => { measure(); wake(); };
+
+  function goStill() {
+    shown = false; root.classList.remove('live', 'has-scene', 'holding'); root.classList.add('still');
+    if (story) for (const el of [story.cover, story.label, story.intro, story.outro]) el?.removeAttribute('style');
+  }
+  /** This device can't do it: free everything and stay with the still version from here on. */
+  function giveUp(why) { console.warn('3D scene off:', why); able = false; job?.abort(); cancelAnimationFrame(raf); raf = 0; stage?.dispose(); stage = null; goStill(); onDark?.(); }
+
+  /** Go to a story. A newer call replaces one still loading. */
+  async function to(next) {
+    job?.abort(); const mine = job = new AbortController(), stale = () => mine.signal.aborted;
+    if (shown && stage) { // leave the last place first
+      await new Promise(done => { onDark = done; fadeTo = 0; mine.signal.addEventListener('abort', done); wake(); if (document.hidden) done(); });
+      if (stale()) return; onDark = null; // a newer call may already be waiting here
+    }
+    shown = false; root.classList.remove('has-scene', 'holding');
+    story = null; next.enter?.(); story = next; ys = scrollY; turn = 0; slow = 0;
+    if (!able || !next.place) return goStill();
+    root.classList.remove('still'); root.classList.add('live'); measure(); paintPage(stateAt(ys));
+    try {
+      // the cover and the poster come first; the 3D code and its data only after both are on screen or ready
+      await Promise.allSettled([next.poster?.decode(), next.cover.querySelector('img')?.decode()]); if (stale()) return;
+      const { createStage } = await import('./scene.js'); if (stale()) return;
+      if (!stage) { stage = createStage(canvas, box); canvas.addEventListener('webglcontextlost', () => stage && giveUp('graphics context lost'), { once: true }); }
+      const place = await stage.load(next.place, mine.signal); if (stale() || !stage) return place.free();
+      measure(); stage.show(place); fade = fadeTo = 1; ys = scrollY;
+      stage.draw(stateAt(ys), turn, .016); shown = true; root.classList.add('has-scene'); last = performance.now(); wake();
+    } catch (e) {
+      if (stale()) return;
+      if (!stage) return giveUp(e); // no graphics at all
+      console.warn('no 3D for this story:', e); goStill();
+    }
+  }
+
+  addEventListener('scroll', wake, { passive: true }); document.addEventListener('visibilitychange', wake); addEventListener('resize', remeasure);
+  let rt; const seen = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(remeasure, 60); }); seen.observe(document.body);
+  function dispose() {
+    job?.abort(); cancelAnimationFrame(raf); clearTimeout(rt); seen.disconnect();
+    removeEventListener('scroll', wake); document.removeEventListener('visibilitychange', wake); removeEventListener('resize', remeasure);
+    const s = stage; stage = null; s?.dispose(); story = null; root.classList.remove('live', 'has-scene', 'holding', 'still');
+  }
+  return { to, dispose, stateAt, get box() { return box; }, get stage() { return stage; } };
+}
