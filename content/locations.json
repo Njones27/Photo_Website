@@ -706,8 +706,8 @@
      "lng": -87.6242231,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": 75.0,
-     "heading_from": "estimate",
+     "heading": 90.0,
+     "heading_from": "nathan",
      "sun": {
       "azimuth": 248.5,
       "elevation": 41.1,
@@ -823,8 +823,8 @@
      "lng": -77.0454,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": 75,
-     "heading_from": "estimate",
+     "heading": 67.5,
+     "heading_from": "nathan",
      "sun": {
       "azimuth": 298.9,
       "elevation": -3.8,
@@ -848,8 +848,8 @@
      "lng": -77.037996,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": 5.0,
-     "heading_from": "estimate",
+     "heading": 67.5,
+     "heading_from": "nathan",
      "sun": {
       "azimuth": 301.0,
       "elevation": -5.9,
@@ -1061,19 +1061,13 @@
      }
     },
     {
-     "id": "dc-flyover-june-24",
+     "id": "dc-monument-june-24",
      "album": "dc",
-     "name": "B-2 and F-35 flyover past the Monument, June 24",
+     "name": "The Monument and the flyover, June 24",
      "photos": [
       "dc-ad0a7564",
-      "b2",
       "dc-ad0a7672",
-      "f35-four",
-      "dc-ad0a7796",
-      "dc-ad0a7808",
-      "monument-dusk",
-      "f35-sunset",
-      "dc-ad0a7888"
+      "monument-dusk"
      ],
      "pin": "exact",
      "lat": 38.869674,
@@ -1093,6 +1087,35 @@
      }
     },
     {
+     "id": "dc-flyover-june-24",
+     "album": "dc",
+     "name": "B-2 and F-35s overhead, June 24",
+     "photos": [
+      "b2",
+      "f35-four",
+      "dc-ad0a7796",
+      "dc-ad0a7808",
+      "f35-sunset",
+      "dc-ad0a7888"
+     ],
+     "pin": "exact",
+     "lat": 38.869674,
+     "lng": -77.039584,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 67.5,
+     "heading_from": "nathan",
+     "sun": {
+      "azimuth": 301.9,
+      "elevation": -1.3,
+      "dir": [-0.8492, 0.5276, -0.0219],
+      "color": "#ea8265",
+      "strength": 0.3,
+      "phase": "dusk",
+      "photo": "dc-ad0a7808"
+     }
+    },
+    {
      "id": "america-250-flyovers",
      "album": "america-250-washington-dc",
      "name": "July 4 flyovers",
@@ -1102,8 +1125,8 @@
      "lng": -77.039584,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 67.5,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 276.9,
       "elevation": 29.3,
