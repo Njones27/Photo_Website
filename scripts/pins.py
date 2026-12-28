@@ -2,7 +2,7 @@
 
 python3 scripts/pins.py missing                      which shoots still need a pin or a facing direction
 python3 scripts/pins.py link "<Google Maps link>"    just show the coordinates in a link
-python3 scripts/pins.py add <shoot or spot> "<link>" [--facing "looking east"] [--height 1.7] [--name ...] [--photos id,id]
+python3 scripts/pins.py add <shoot or spot> "<link>" [--facing "looking east" [--estimated]] [--height 1.7] [--name ...] [--photos id,id]
 python3 scripts/pins.py drone                        read position, height and heading from the DJI originals
 python3 scripts/pins.py sun                          recompute every sun direction and color
 python3 scripts/pins.py check                        fail if a 3D shoot has no place, or the file contradicts itself
@@ -336,7 +336,7 @@ def cmd_add(args, loc, pf):
             spot = open_[0]
     heading = parse_facing(args.facing) if args.facing else pin["heading"]
     spot.update(pin="exact" if pin["exact"] else "estimate", lat=pin["lat"], lng=pin["lng"])
-    if heading is not None: spot.update(heading=heading, heading_from="nathan")
+    if heading is not None: spot.update(heading=heading, heading_from="estimate" if args.estimated else "nathan")
     if args.height is not None: spot.update(height_m=args.height, height_from="ground")
     if args.name: spot["name"] = args.name
     fill_sun(loc, pf); save(loc)
@@ -410,7 +410,8 @@ def main():
     p = sub.add_parser("drone"); p.add_argument("--folder", default=ORIGINALS); p.set_defaults(fn=cmd_drone)
     p = sub.add_parser("add"); p.set_defaults(fn=cmd_add)
     p.add_argument("target", help="a shoot, spot or place id"); p.add_argument("link")
-    p.add_argument("--facing"); p.add_argument("--height", type=float, help="meters above the ground"); p.add_argument("--name")
+    p.add_argument("--facing"); p.add_argument("--estimated", action="store_true", help="the facing was worked out from the photos, not given by Nathan")
+    p.add_argument("--height", type=float, help="meters above the ground"); p.add_argument("--name")
     p.add_argument("--photos", help="photo ids, to split them into a new spot"); p.add_argument("--force", action="store_true")
     args = ap.parse_args()
     try:
