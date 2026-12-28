@@ -8,6 +8,7 @@ tasks/
 site/p/
 site/k/
 site/t/
+site/3d-pilot/photos/
 
 # estimator: only the five sheets the site loads are kept
 site/est/*
