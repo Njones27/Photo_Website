@@ -1,0 +1,343 @@
+{
+ "version": 1,
+ "story": "cr24",
+ "size_m": 10000,
+ "base_m": 220.39,
+ "grid": [
+  557,
+  595
+ ],
+ "far": {
+  "n": 241,
+  "size_m": 30000
+ },
+ "near": {
+  "x": -2700,
+  "y": 3900,
+  "size_m": 3200
+ },
+ "water": true,
+ "sun": [
+  -0.9284,
+  -0.3582,
+  0.0991
+ ],
+ "sky": "golden",
+ "season": "fall",
+ "trees": {
+  "count": 25515,
+  "origin": [
+   -1100,
+   2300
+  ],
+  "z0": 214,
+  "palette": [
+   [
+    0.3489,
+    0.1636,
+    0.0231
+   ],
+   [
+    0.2932,
+    0.0915,
+    0.0189
+   ],
+   [
+    0.1835,
+    0.0415,
+    0.0152
+   ],
+   [
+    0.1975,
+    0.1573,
+    0.0278
+   ],
+   [
+    0.0781,
+    0.0963,
+    0.021
+   ],
+   [
+    0.0231,
+    0.0385,
+    0.0135
+   ],
+   [
+    0.1835,
+    0.1062,
+    0.0619
+   ]
+  ]
+ },
+ "buildings": null,
+ "credit": [
+  {
+   "text": "Elevation: U.S. Geological Survey, 3D Elevation Program",
+   "url": "https://www.usgs.gov/3d-elevation-program",
+   "license": "Public domain"
+  },
+  {
+   "text": "Imagery: USDA, USGS The National Map: Orthoimagery",
+   "url": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer",
+   "license": "Public domain"
+  }
+ ],
+ "spots": [
+  {
+   "id": "cr24-0090",
+   "photos": [
+    "cr24-dji-fly-20241026-180700-0090-1729996156127-photo-enhanced-nr-2"
+   ],
+   "x": -1360.6,
+   "y": 1830.6,
+   "z": 286.1,
+   "yaw": 168.55,
+   "pitch": -9.18,
+   "hfov": 71.7
+  },
+  {
+   "id": "caverun-pink",
+   "photos": [
+    "caverun-pink"
+   ],
+   "x": -1373.11,
+   "y": 2076.09,
+   "z": 271.6,
+   "yaw": 65.3,
+   "pitch": 4.2,
+   "hfov": 71.6,
+   "estimated": [
+    "z",
+    "yaw"
+   ]
+  },
+  {
+   "id": "cr24-0077",
+   "photos": [
+    "cr24-dji-fly-20241026-175814-0077-1729996231920-photo"
+   ],
+   "x": -1185.58,
+   "y": 1883.45,
+   "z": 349.0,
+   "yaw": 296.7,
+   "pitch": -11.3,
+   "hfov": 71.6,
+   "estimated": [
+    "z",
+    "yaw"
+   ]
+  },
+  {
+   "id": "caverun-canopy",
+   "photos": [
+    "caverun-canopy"
+   ],
+   "x": -1378.29,
+   "y": 1963.87,
+   "z": 266.8,
+   "yaw": 97.8,
+   "pitch": -43.9,
+   "hfov": 71.6,
+   "estimated": [
+    "z",
+    "yaw"
+   ]
+  },
+  {
+   "id": "caverun-shore",
+   "photos": [
+    "caverun-shore"
+   ],
+   "x": -1250.9,
+   "y": 2889.5,
+   "z": 299.8,
+   "yaw": 13.16,
+   "pitch": -14.28,
+   "hfov": 66.2
+  },
+  {
+   "id": "cr24-0097",
+   "photos": [
+    "cr24-dji-fly-20241026-181304-0097-1729996115892-photo-2"
+   ],
+   "x": -1071.27,
+   "y": 2919.06,
+   "z": 289.9,
+   "yaw": 90.4,
+   "pitch": -0.9,
+   "hfov": 71.6,
+   "estimated": [
+    "z",
+    "yaw"
+   ]
+  },
+  {
+   "id": "cr24-0098",
+   "photos": [
+    "cr24-dji-fly-20241026-181334-0098-1729996111222-photo"
+   ],
+   "x": -934.72,
+   "y": 2952.14,
+   "z": 287.0,
+   "yaw": 49.8,
+   "pitch": -8.7,
+   "hfov": 71.6,
+   "estimated": [
+    "z",
+    "yaw"
+   ]
+  },
+  {
+   "id": "cr24-0103",
+   "photos": [
+    "cr24-dji-fly-20241026-181432-0103-1729996089145-photo"
+   ],
+   "x": -905.3,
+   "y": 3077.1,
+   "z": 320.9,
+   "yaw": 120.77,
+   "pitch": -8.0,
+   "hfov": 67.6
+  },
+  {
+   "id": "cr24-0105",
+   "photos": [
+    "cr24-dji-fly-20241026-181536-0105-1729996080266-photo"
+   ],
+   "x": -688.2,
+   "y": 2447.0,
+   "z": 307.1,
+   "yaw": 305.91,
+   "pitch": -5.45,
+   "hfov": 71.3
+  },
+  {
+   "id": "cr24-0109",
+   "photos": [
+    "cr24-dji-fly-20241026-181720-0109-1729996057193-photo"
+   ],
+   "x": -1393.41,
+   "y": 2102.96,
+   "z": 263.0,
+   "yaw": 144.2,
+   "pitch": -14.1,
+   "hfov": 71.6,
+   "estimated": [
+    "z",
+    "yaw"
+   ]
+  },
+  {
+   "id": "cr24-0067",
+   "photos": [
+    "cr24-dji-fly-20241026-175046-0067-1729996272224-photo"
+   ],
+   "x": -1471.3,
+   "y": 2475.62,
+   "z": 267.3,
+   "yaw": 148.6,
+   "pitch": -2.3,
+   "hfov": 71.6,
+   "estimated": [
+    "z",
+    "yaw"
+   ]
+  },
+  {
+   "id": "cr24-0069",
+   "photos": [
+    "cr24-dji-fly-20241026-175112-0069-1729996260355-photo"
+   ],
+   "x": -1471.5,
+   "y": 2475.68,
+   "z": 300.8,
+   "yaw": 270.6,
+   "pitch": -8.2,
+   "hfov": 71.6,
+   "estimated": [
+    "z",
+    "yaw"
+   ]
+  },
+  {
+   "id": "cr24-0076",
+   "photos": [
+    "cr24-dji-fly-20241026-175744-0076-1729996237748-photo"
+   ],
+   "x": -977.0,
+   "y": 1761.99,
+   "z": 316.1,
+   "yaw": 204.3,
+   "pitch": -11.6,
+   "hfov": 71.6,
+   "estimated": [
+    "z",
+    "yaw"
+   ]
+  },
+  {
+   "id": "cr24-0081",
+   "photos": [
+    "cr24-dji-fly-20241026-180324-0081-1729996210224-photo"
+   ],
+   "x": -1448.75,
+   "y": 2631.49,
+   "z": 310.4,
+   "yaw": 160.2,
+   "pitch": -5.6,
+   "hfov": 71.6,
+   "estimated": [
+    "z",
+    "yaw"
+   ]
+  },
+  {
+   "id": "cr24-0099",
+   "photos": [
+    "cr24-dji-fly-20241026-181358-0099-1729996106562-photo"
+   ],
+   "x": -925.9,
+   "y": 3056.02,
+   "z": 323.3,
+   "yaw": 319.6,
+   "pitch": -3.4,
+   "hfov": 71.6,
+   "estimated": [
+    "z",
+    "yaw"
+   ]
+  },
+  {
+   "id": "cr24-0106",
+   "photos": [
+    "cr24-dji-fly-20241026-181600-0106-1729996074597-photo"
+   ],
+   "x": -545.34,
+   "y": 2254.73,
+   "z": 305.9,
+   "yaw": 124.9,
+   "pitch": -6.9,
+   "hfov": 71.6,
+   "estimated": [
+    "z",
+    "yaw"
+   ]
+  },
+  {
+   "id": "caverun-dusk",
+   "photos": [
+    "caverun-dusk"
+   ],
+   "x": -1510.65,
+   "y": 1901.56,
+   "z": 345.6,
+   "yaw": 178.9,
+   "pitch": -0.7,
+   "hfov": 29.0,
+   "estimated": [
+    "z",
+    "yaw"
+   ]
+  }
+ ]
+}
