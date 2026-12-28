@@ -55,19 +55,22 @@ export function buildingMesh(place, max) {
     list = list.map(b => [worth(b), b]).sort((a, b) => b[0] - a[0]).slice(0, max).map(e => e[1]);
   }
   let nv = 0, ni = 0; for (const b of list) { const n = b.pts.length / 2; nv += n * 2; ni += n * 6 + (n - 2) * 3; }
-  const pos = new Float32Array(nv * 3), foot = new Float32Array(nv), col = new Uint8Array(nv * 4), idx = new Uint32Array(ni), palette = place.meta.buildings.palette; let v = 0, i = 0, seed = 11;
+  const pos = new Float32Array(nv * 3), foot = new Float32Array(nv), col = new Uint8Array(nv * 4), face = new Int16Array(nv * 2), idx = new Uint32Array(ni), palette = place.meta.buildings.palette; let v = 0, i = 0, seed = 11;
   for (const b of list) {
     const n = b.pts.length / 2, top = b.bottom + b.height, rgb = (palette[b.color] ?? [.35, .33, .31]).map(c => Math.sqrt(clamp(c)) * 255); // square root keeps dark colors apart in 8 bits
-    seed = (seed * 16807) % 2147483647; const windows = b.taper > .99 && b.height > 5 ? 1 + seed % 254 : 0; // spires and monuments have none
+    seed = (seed * 16807) % 2147483647; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let k = 0; k < n; k++) { x0 = Math.min(x0, b.pts[k * 2]); x1 = Math.max(x1, b.pts[k * 2]); y0 = Math.min(y0, b.pts[k * 2 + 1]); y1 = Math.max(y1, b.pts[k * 2 + 1]); }
+    const width = Math.min(x1 - x0, y1 - y0), pillar = width < 20 && b.height > width * 4, windows = !b.plain && !pillar && b.taper > .99 && b.height > 5 ? 1 + seed % 254 : 0; // spires, columns and obelisks have none
     for (let ring = 0; ring < 2; ring++) for (let k = 0; k < n; k++) {
       const s = ring ? b.taper : 1, o = v + ring * n + k;
       pos.set([b.x + (b.pts[k * 2] - b.x) * s, ring ? top : b.bottom, -(b.y + (b.pts[k * 2 + 1] - b.y) * s)], o * 3); foot[o] = b.bottom; col.set([...rgb, windows], o * 4);
+      const m = (k + 1) % n, ex = b.pts[m * 2] - b.pts[k * 2], ey = b.pts[m * 2 + 1] - b.pts[k * 2 + 1], len = Math.hypot(ex, ey) || 1; face[o * 2] = ey / len * 32767; face[o * 2 + 1] = ex / len * 32767; // which way the wall starting at this corner looks (x, z)
     }
-    for (let k = 0; k < n; k++) { const m = (k + 1) % n; idx.set([v + k, v + m, v + n + k, v + m, v + n + m, v + n + k], i); i += 6; }
+    for (let k = 0; k < n; k++) { const m = (k + 1) % n; idx.set([v + m, v + n + k, v + k, v + m, v + n + m, v + n + k], i); // each triangle ends on the corner that knows its wall
+      i += 6; }
     for (const t of earClip(b.pts)) idx[i++] = v + n + t;
     v += n * 2;
   }
-  const g = new T.BufferGeometry(); g.setIndex(new T.BufferAttribute(idx, 1)); g.setAttribute('position', f32(pos, 3)); g.setAttribute('aFoot', f32(foot, 1)); g.setAttribute('aC', new T.BufferAttribute(col, 4, true));
+  const g = new T.BufferGeometry(); g.setIndex(new T.BufferAttribute(idx, 1)); g.setAttribute('position', f32(pos, 3)); g.setAttribute('aFoot', f32(foot, 1)); g.setAttribute('aFace', new T.BufferAttribute(face, 2, true)); g.setAttribute('aC', new T.BufferAttribute(col, 4, true));
   return g;
 }
 
@@ -75,20 +78,31 @@ export function buildingMesh(place, max) {
 function farTrees(place, q) {
   const { meta, half, heightAt, roofAt } = place, n = 1024, c = document.createElement('canvas'); c.width = c.height = n;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(place.files.ground, 0, 0, n, n); const px = g.getImageData(0, 0, n, n).data; c.width = c.height = 0;
+  const colorAt = (x, y) => { const k = (clamp((y + half) / meta.size_m * n | 0, 0, n - 1) * n + clamp((x + half) / meta.size_m * n | 0, 0, n - 1)) * 4; return [px[k] / 255, px[k + 1] / 255, px[k + 2] / 255]; };
+  const leafy = ([r, g, b]) => { const hi = Math.max(r, g, b); return (hi - Math.min(r, g, b)) / (hi + .01) >= .34 && !(blueLight && b >= g); }; // not roads, fields or rock
   const out = [], STEP = q.farTreeStep, edge = half * .98, shore = meta.water ? 3 : 0, blueLight = meta.sky === 'night' || meta.sky === 'dusk';
+  // stories with many spots have baked trees around only some of them; the others get these trees up close too
+  const cell = 60, planted = new Set(), { origin } = meta.trees; for (let i = 0; i < meta.trees.count; i++) planted.add(Math.floor((place.trees.getInt16(i * 8, true) / 8 + origin[0]) / cell) + ',' + Math.floor((place.trees.getInt16(i * 8 + 2, true) / 8 + origin[1]) / cell));
+  const spots = meta.spots.map(s => {
+    let land = 0, has = 0;
+    for (let d = 90; d < 860; d += 45) for (let a = -55; a <= 55; a += 10) {
+      const x = s.x + Math.sin((s.yaw + a) / 180 * Math.PI) * d, y = s.y + Math.cos((s.yaw + a) / 180 * Math.PI) * d; if (!place.inside(x, y) || heightAt(x, y) < shore || !leafy(colorAt(x, y))) continue;
+      land++; if (planted.has(Math.floor(x / cell) + ',' + Math.floor(y / cell))) has++;
+    }
+    return { ...s, baked: has >= land * .6 };
+  });
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let gy = -edge; gy < edge; gy += STEP) for (let gx = -edge; gx < edge; gx += STEP) {
     const x = gx + rnd() * STEP, y = gy + rnd() * STEP, thin = rnd(); let want = false, taken = false;
-    for (const s of meta.spots) {
+    for (const s of spots) {
       const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy); if (d > 4200) continue;
       const turn = Math.abs(((Math.atan2(dx, dy) / Math.PI * 180 - s.yaw + 540) % 360) - 180);
-      if (d < 330 || (d < 890 && turn < 61)) { taken = true; break; } // the baked trees stand here
+      if (s.baked && (d < 330 || (d < 890 && turn < 61))) { taken = true; break; } // the baked trees stand here
       if (turn < 50 && thin < 2000 / d) want = true;
     }
     if (taken || !want) continue;
     const h = heightAt(x, y); if (h < shore || roofAt(x, y) > 0) continue;
-    const k = (clamp((y + half) / meta.size_m * n | 0, 0, n - 1) * n + clamp((x + half) / meta.size_m * n | 0, 0, n - 1)) * 4, r = px[k] / 255, gr = px[k + 1] / 255, b = px[k + 2] / 255, hi = Math.max(r, gr, b);
-    if ((hi - Math.min(r, gr, b)) / (hi + .01) < .34 || (blueLight && b >= gr)) continue; // roads, fields, rock
+    const c = colorAt(x, y); if (!leafy(c)) continue; const [r, gr, b] = c;
     out.push([x, h, -y, q.farTreeSize + rnd() * 5, r, gr, b, -1, thin]);
   }
   return out.length > q.farTrees ? out.sort((a, b) => a[8] - b[8]).slice(0, q.farTrees) : out;
@@ -111,11 +125,13 @@ export function treeMesh(place, q) {
 }
 
 /** Where the photographer stood: a stem of light at each spot, and the dotted trail that joins them. */
-export function markers({ meta: { spots, base_m }, topAt }, scale) {
-  const rise = 260 * scale, mp = [], ms = [], sv = [];
+export function markers({ meta: { spots: all, base_m }, topAt }, scale) {
+  const rise = 260 * scale, mp = [], ms = [], sv = [], spots = [];
+  for (const s of all) if (!spots.some(o => Math.hypot(o.x - s.x, o.y - s.y) < 250 * scale)) spots.push(s); // one stem where several photos were taken
   spots.forEach((s, i) => { const h = s.z - base_m; mp.push(s.x, h + rise, -s.y); ms.push(i ? 7 : 13); sv.push(s.x, topAt(s.x, s.y), -s.y, s.x, h + rise, -s.y); });
-  for (let i = 0; i < spots.length - 1; i++) {
-    const a = spots[i], b = spots[i + 1], n = Math.round(Math.hypot(b.x - a.x, b.y - a.y) / (62 * scale));
+  if (spots.length <= 6) for (let i = 0; i < spots.length - 1; i++) { // with more spots, or far apart, a trail is only a tangle
+    const a = spots[i], b = spots[i + 1]; if (Math.hypot(b.x - a.x, b.y - a.y) > 1500 * scale) continue;
+    const n = Math.round(Math.hypot(b.x - a.x, b.y - a.y) / (62 * scale));
     for (let k = 1; k < n; k++) { const t = k / n, x = a.x + (b.x - a.x) * t + Math.sin(t * Math.PI) * 90 * scale, y = a.y + (b.y - a.y) * t; mp.push(x, topAt(x, y) + 16 * scale, -y); ms.push(2.6); }
   }
   const dots = new T.BufferGeometry(); dots.setAttribute('position', f32(mp, 3)); dots.setAttribute('aS', f32(ms, 1));

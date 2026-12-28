@@ -44,7 +44,7 @@ export function createStage(canvas, box) {
   const noise = noiseTexture();
   const shared = { uSun: vec(), uLight: vec(), uSky: num(), uEx: num(1), uNoise: val(noise), uLow: vec(), uMid: vec(), uHigh: vec(), uGlow: vec(), uGlowAmount: num(), uTint: vec(), uHazeM: num(1), uSunC: vec(), uAmbC: vec(), uSize: num(1) };
   const own = {
-    uGrow: num(), uCity: num(), uCrown: num(), uEdge: num(), uBox: vec(), uNear: val(blank), uScale: num(1), uFarSize: num(1), uLeaf: vec(), uWindows: num(), uCloud: vec(), uClouds: num(), uStars: num(),
+    uGrow: num(), uCity: num(), uOpen: num(), uLow01: num(), uCrown: num(), uEdge: num(), uBox: vec(), uNear: val(blank), uScale: num(1), uFarSize: num(1), uLeaf: vec(), uWindows: num(), uCloud: vec(), uClouds: num(), uStars: num(),
     uMask: val(blank), uDeep: vec(), uDeep2: vec(), uBank: vec(), uShallow: vec(), uGlint: vec(), uA: num(1), uPx: num(1),
   };
   const groundMap = val(blank), farMap = val(blank), scene = new T.Scene(), meshes = {}, empty = new T.BufferGeometry();
@@ -89,7 +89,7 @@ export function createStage(canvas, box) {
       if (place.buildings.length) { geo.buildings = buildingMesh(place, quality.buildings); await step(); }
       let trees = null; if (place.trees) { trees = treeMesh(place, quality); geo.trees = trees.geometry; await step(); }
       // keep only what drawing needs; the raw files can go
-      return { meta, path, geo, tex, trees: trees && { near: trees.near, all: trees.all }, city: place.buildings.length > 0, free, drop: () => place.close() };
+      return { meta, path, geo, tex, trees: trees && { near: trees.near, all: trees.all }, city: place.buildings.length > 0, openWater: place.openWater, free, drop: () => place.close() };
     } catch (e) { free(); throw e; }
   }
 
@@ -102,7 +102,7 @@ export function createStage(canvas, box) {
     set(shared.uSunC, l ? l.sun.map((c, i) => c * LOOK.warmSun[i]) : sky.sun); set(shared.uAmbC, l ? l.sky.map((c, i) => c * LOOK.warmShade[i]) : sky.ambient);
     set(own.uCloud, sky.cloud); own.uClouds.value = sky.clouds; own.uStars.value = sky.stars; own.uWindows.value = sky.windows; set(own.uLeaf, sky.leaf);
     set(own.uDeep, sky.deep); set(own.uDeep2, sky.deep2); set(own.uBank, sky.bank); set(own.uShallow, sky.shallow); set(own.uGlint, sky.glint);
-    own.uCity.value = p.city ? 1 : 0; own.uCrown.value = p.trees ? p.city ? .35 : 1 : 0; own.uEdge.value = meta.far ? 0 : 1; own.uScale.value = p.path.scale; own.uFarSize.value = meta.far?.size_m ?? 1;
+    own.uCity.value = p.city ? 1 : 0; own.uOpen.value = p.openWater ? 1 : 0; own.uCrown.value = p.trees ? p.city ? .35 : 1 : 0; own.uEdge.value = meta.far ? 0 : 1; own.uScale.value = p.path.scale; own.uFarSize.value = meta.far?.size_m ?? 1;
     own.uBox.value.set(meta.near?.x ?? 0, meta.near?.y ?? 0, meta.near?.size_m ?? 0);
     groundMap.value = p.tex.ground; farMap.value = p.tex.far ?? blank; own.uNear.value = p.tex.near ?? blank; own.uMask.value = p.tex.water ?? blank;
     for (const [k, m] of Object.entries(meshes)) m.geometry = k === 'sky' ? skyBall : p.geo[k] ?? empty;
@@ -124,7 +124,7 @@ export function createStage(canvas, box) {
     const pose = path.at(s, turn, size), scale = path.scale;
     cam.position.copy(pose.pos); cam.quaternion.copy(pose.quat); cam.updateMatrixWorld();
     // an off-center lens, so the picture lines up with where the photo sits on screen. At street level it also has to focus closer
-    const { vw, ch } = size, n = clamp(path.clearance() * .4 * U, .006, .04), k = pose.k * n;
+    const { vw, ch } = size, above = path.clearance(), n = clamp(above * .4 * U, .006, .04), k = pose.k * n;
     cam.projectionMatrix.makePerspective(-pose.cx * k, (vw - pose.cx) * k, pose.cy * k, -(ch - pose.cy) * k, n, Math.max(700, own.uFarSize.value * U * 1.5), cam.coordinateSystem);
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 
@@ -134,7 +134,8 @@ export function createStage(canvas, box) {
     tmp.copy(pose.pos).sub(lastPos); if (!fresh && tmp.lengthSq() > 1e-10) { tmp.normalize().multiplyScalar(50).add(pose.pos).project(cam); if (Math.abs(tmp.z) < 1) postU.uC.value.set(clamp(tmp.x * .5 + .5, -.2, 1.2), clamp(tmp.y * .5 + .5, -.2, 1.2)); else postU.uC.value.set(.5, .5); }
     lastPos.copy(pose.pos); lastQ.copy(pose.quat); fresh = false;
 
-    shared.uSky.value = pose.sky; shared.uEx.value = pose.ex; own.uGrow.value = pose.trees; own.uA.value = pose.mark; own.uPx.value = dpr * (vw < 700 ? .6 : 1);
+    shared.uSky.value = pose.sky; shared.uEx.value = pose.ex; own.uGrow.value = pose.trees; own.uLow01.value = clamp((25 - above) / 15); // near the ground, below any drone
+    own.uA.value = pose.mark; own.uPx.value = dpr * (vw < 700 ? .6 : 1);
     const { geo } = now, on = { sky: true, ground: true, cut: true, water: meta.water, buildings: geo.buildings, trees: geo.trees && pose.trees > .01, far: geo.far && pose.sky > .34, dots: pose.mark > .01, stems: pose.mark > .01 };
     for (const name in meshes) meshes[name].visible = !!on[name];
     postU.uBlur.value = blur; postU.uSoft.value = s.hold * LOOK.holdBlur; postU.uDim.value = mix(1, LOOK.holdLight, s.hold); postU.uFade.value = fade;

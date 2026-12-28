@@ -17,12 +17,12 @@ function unpack(bytes, w, h) {
   return out;
 }
 
-/** Building records: corners, color, taper, 0, bottom (i16 dm above base), height (u16 dm), then corners as i16 quarter metres. */
+/** Building records: corners, color, taper, flags (1 = no windows, for memorials and the like), bottom (i16 dm above base), height (u16 dm), then corners as i16 quarter metres. */
 function readBuildings(buf, meta) {
   const v = new DataView(buf), out = []; let o = 0;
   for (let i = 0; i < meta.count; i++) {
     const n = v.getUint8(o), pts = new Float32Array(n * 2);
-    const b = { color: v.getUint8(o + 1), taper: v.getUint8(o + 2) / 255, bottom: v.getInt16(o + 4, true) / 10, height: v.getUint16(o + 6, true) / 10, pts, x: 0, y: 0 };
+    const b = { color: v.getUint8(o + 1), taper: v.getUint8(o + 2) / 255, plain: v.getUint8(o + 3) & 1, bottom: v.getInt16(o + 4, true) / 10, height: v.getUint16(o + 6, true) / 10, pts, x: 0, y: 0 };
     for (let k = 0; k < n * 2; k++) pts[k] = v.getInt16(o + 8 + k * 2, true) / 4;
     for (let k = 0; k < n; k++) { b.x += pts[k * 2] / n; b.y += pts[k * 2 + 1] / n; }
     o += 8 + n * 4; if (n > 2 && b.height > 0) out.push(b);
@@ -77,9 +77,12 @@ export async function readPlace(url, signal) {
       return Math.max(mix(mix(H[k], H[k + 1], u), mix(H[k + gw], H[k + gw + 1], u), w) - meta.base_m, 0);
     };
     const buildings = files.blocks ? readBuildings(files.blocks, meta.buildings) : [], roofAt = buildings.length ? roofMap(buildings, meta.size_m) : () => 0;
+    // does open water run off one whole side of the block, as on a coast?
+    const wet = (n, at) => { let k = 0; for (let i = 0; i < n; i++) k += H[at(i)] <= meta.base_m - 2; return k / n; };
+    const openWater = meta.water && Math.max(wet(gw, i => i), wet(gw, i => (gh - 1) * gw + i), wet(gh, j => j * gw), wet(gh, j => j * gw + gw - 1)) > .8;
     const inside = (x, y) => Math.abs(x) <= half && Math.abs(y) <= half;
     /** The top of whatever stands here, ground or roof, in metres above base. */
     const topAt = (x, y) => inside(x, y) ? Math.max(heightAt(x, y), roofAt(x, y)) : 0;
-    return { meta, half, xs, ys, H, fx, FH, trees: tn ? new DataView(bin, o, tn * 8) : null, buildings, heightAt, roofAt, topAt, inside, files, close };
+    return { meta, half, xs, ys, H, fx, FH, trees: tn ? new DataView(bin, o, tn * 8) : null, buildings, heightAt, roofAt, topAt, inside, openWater, files, close };
   } catch (e) { close(); throw e; }
 }

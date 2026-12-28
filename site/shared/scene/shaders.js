@@ -34,15 +34,20 @@ export const sky = {
     outC = vec4(c, 1.); }`,
 };
 
-export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; uniform float uFarSize;
-  void main() { vec3 c = texture(uMap, vec2(vM.x, -vM.z) / uFarSize + .5).rgb; outC = vec4(haze(c, vRel), smoothstep(.35, .9, uSky)); }`;
+export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; uniform float uFarSize, uOpen; uniform vec3 uDeep, uDeep2;
+  void main() { vec3 c = texture(uMap, vec2(vM.x, -vM.z) / uFarSize + .5).rgb;
+    if (uOpen > 0. && vM.y < -1.) { // a sea or great lake carries on past the block
+      vec3 v = normalize(vRel), sk = skyAt(vec3(v.x, abs(v.y), v.z)); c = mix(c, mix(mix(uDeep, uDeep2, .5), sk, (.03 + .97 * pow(1. - abs(v.y), 5.)) * .9), smoothstep(-1., -2., vM.y));
+    }
+    outC = vec4(haze(c, vRel), smoothstep(.35, .9, uSky)); }`;
 
-export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear; uniform vec3 uBox; uniform float uGrow, uCrown, uEdge;
+export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear; uniform vec3 uBox; uniform float uGrow, uCrown, uEdge, uLow01;
   void main() { vec2 m = vec2(vM.x, -vM.z); vec3 c = texture(uMap, m / uSize + .5).rgb;
     vec2 n = vec2(m.x - uBox.x, m.y - (uBox.y - uBox.z)) / max(uBox.z, 1.), e = min(n, 1. - n); vec3 close = texture(uNear, clamp(n, 0., 1.)).rgb;
     if (uBox.z > 0.) c = mix(c, close, smoothstep(0., .06, min(e.x, e.y)));
     float d = length(vRel) * 100.; // crown-sized shading; darker under the trees once they stand
     float crown = texture(uNoise, m / 820.).b * .55 + texture(uNoise, m / 1050. + .4).a * .45; c *= mix(1., .62 + crown * .76, uCrown * smoothstep(9000., 2500., d)); c = mix(c, c * vec3(.66, .56, .50), uCrown * uGrow * smoothstep(3600., 1200., d));
+    if (uLow01 > 0.) { float g = texture(uNoise, m / 34.).a * .5 + texture(uNoise, m / 9. + .3).a * .3 + texture(uNoise, m / 2.6 + .6).a * .2; c *= mix(1., .72 + g * .56, uLow01 * smoothstep(420., 40., d)); } // grain underfoot, where the picture runs out of detail
     c = haze(c, vRel);
     if (uEdge > 0.) { vec3 v = normalize(vRel); c = mix(c, skyAt(vec3(v.x, 0., v.z)), uSky * smoothstep(uSize * .36, uSize * .495, max(abs(m.x), abs(m.y)))); } // no land beyond the block: melt into the horizon
     outC = vec4(c, 1.); }`;
@@ -60,31 +65,32 @@ export const cut = {
       outC = vec4(c * l * vec3(1.05, .97, .88) * (1. - smoothstep(80., 620., d) * .75), 1.); }`,
 };
 
-export const water = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMask; uniform vec3 uDeep, uDeep2, uBank, uShallow, uGlint;
+export const water = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMask; uniform vec3 uDeep, uDeep2, uBank, uShallow, uGlint; uniform float uLow01;
   void main() { vec2 m = vec2(vM.x, -vM.z); float s = (texture(uMask, m / uSize + .5).r * 255. - 128.) / 2.2; if (s < -2.) discard;
     float d = length(vRel) * 100.; vec3 v = normalize(vRel);
     vec2 r = (texture(uNoise, m / vec2(260., 150.)).rg - .5) * .5 + (texture(uNoise, m / vec2(58., 34.) + .37).gb - .5) + (texture(uNoise, m / vec2(17., 11.)).ba - .5) * .7;
     vec3 n = normalize(vec3(r.x * .05, 1., r.y * .05) * vec3(mix(1., .25, smoothstep(300., 5000., d)), 1., mix(1., .25, smoothstep(300., 5000., d))));
     vec3 R = reflect(v, n); R.y = abs(R.y); float f = .03 + .97 * pow(1. - max(dot(-v, n), 0.), 5.);
-    vec3 sk = skyAt(R); sk = mix(sk, uBank, smoothstep(.13, .03, R.y) * mix(.72, .12, smoothstep(700., 2400., d)));            // the far shore mirrored
+    vec3 sk = skyAt(R); sk = mix(sk, uBank, smoothstep(.13, .03, R.y) * mix(.72, .12, smoothstep(700., 2400., d)) * mix(1., smoothstep(56., 8., s), uLow01));            // the far shore mirrored
     vec3 deep = mix(uDeep, uDeep2, texture(uNoise, m / 2600.).r);
     vec3 c = mix(deep, sk, f * mix(.62, .9, uSky)); c += uGlint * pow(max(dot(R, uSun), 0.), 220.) * .5;
     c = mix(uShallow, c, smoothstep(-1., 5., s));
     outC = vec4(haze(c, vRel), smoothstep(-1., 1., s)); }`;
 
 export const buildings = {
-  vertexShader: /* glsl */`in float aFoot; in vec4 aC; uniform float uEx; out vec3 vM; out vec3 vRel; out vec4 vC; out float vUp;
-    void main() { vM = position; vC = aC; vUp = position.y - aFoot; vec4 w = ${POINT}; vRel = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: /* glsl */`in vec3 vM; in vec3 vRel; in vec4 vC; in float vUp; uniform float uWindows;
+  vertexShader: /* glsl */`in float aFoot; in vec4 aC; in vec2 aFace; uniform float uEx; out vec3 vM; out vec3 vRel; out vec4 vC; out float vUp; flat out vec2 vFace;
+    void main() { vM = position; vFace = aFace; vC = aC; vUp = position.y - aFoot; vec4 w = ${POINT}; vRel = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: /* glsl */`in vec3 vM; in vec3 vRel; in vec4 vC; in float vUp; flat in vec2 vFace; uniform float uWindows;
     float hash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
     void main() {
-      vec3 N = normalize(cross(dFdx(vM), dFdy(vM))); if (dot(N, vRel) > 0.) N = -N;          // flat faces need no stored normals
+      vec3 N = normalize(cross(dFdx(vM), dFdy(vM))); if (dot(N, vRel) > 0.) N = -N;
+      if (N.y < .7) N = vec3(vFace.x * sqrt(1. - N.y * N.y), N.y, vFace.y * sqrt(1. - N.y * N.y)); // walls use their stored direction, which stays steady through a long lens
       float wall = 1. - smoothstep(.5, .8, abs(N.y)), d = length(vRel) * 100., low = smoothstep(0., 28., vUp);
       vec3 base = vC.rgb * vC.rgb;
       vec3 light = uSunC * max(dot(N, uLight), 0.) * mix(1., .35 + .65 * low, wall) + uAmbC * (.62 + .38 * N.y) * mix(1., .45 + .55 * low, wall);
       vec3 c, glow = vec3(0.);
       float seed = floor(vC.a * 255. + .5);
-      vec2 g = vec2(dot(vM.xz, normalize(vec2(-N.z, N.x) + 1e-5)) / 3.2, vUp / 3.6), w = fwidth(g), id = floor(g), f = abs(fract(g) - .5);
+      vec2 g = vec2(dot(vM.xz, vec2(-vFace.y, vFace.x)) / 3.2, vUp / 3.6), w = fwidth(g), id = floor(g), f = abs(fract(g) - .5);
       float clear = 1. - smoothstep(.25, .7, max(w.x, w.y)), pane = smoothstep(.36, .30, f.x) * smoothstep(.34, .28, f.y), glass = wall * step(.5, seed) * step(1., id.y) * mix(.38, pane, clear);
       vec3 R = reflect(normalize(vRel), N); R.y = abs(R.y);
       c = tone(base * light);

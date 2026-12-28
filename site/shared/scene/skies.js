@@ -5,7 +5,7 @@ export const SKIES = {
     low: [.82, .88, .93], mid: [.53, .72, .91], high: [.17, .42, .77], glow: [1, .98, .93], glowAmount: .35, tint: [.90, .95, 1], hazeKm: 14,
     cloud: [.97, .98, 1], clouds: .34, stars: 0,
     sun: [2.5, 2.35, 2.1], ambient: [.48, .55, .66], leaf: [1, 1, .92],
-    deep: [.035, .12, .20], deep2: [.05, .18, .29], bank: [.10, .13, .10], shallow: [.16, .20, .19], glint: [1, .96, .88], windows: 0,
+    deep: [.035, .12, .20], deep2: [.05, .18, .29], bank: [.10, .13, .10], shallow: [.17, .29, .33], glint: [1, .96, .88], windows: 0,
   },
   golden: {
     low: [.80, .84, .88], mid: [.50, .68, .90], high: [.17, .43, .80], glow: [1, .86, .68], glowAmount: .75, tint: [.80, .88, .98], hazeKm: 9.5,
