@@ -5,6 +5,7 @@ Sunlight and season are painted into the ground, so files belong to a story, not
 import argparse, gzip, json, math, os, shutil, sys
 from datetime import datetime
 import numpy as np
+import shapely
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter as G, map_coordinates as MC, distance_transform_edt as EDT, label
 
@@ -20,8 +21,9 @@ lin = lambda c: (np.asarray(c, float) / 255) ** 2.2
 # ---------- light and season ----------
 
 # sun's height in degrees -> direct light, light from the whole sky, how high the baked sun stands
-LIGHT = [(-12, (0, 0, 0), (.10, .13, .26), 8), (-6, (.10, .07, .09), (.22, .26, .46), 8), (-1.3, (1.5, .80, .58), (.42, .44, .66), 7), (5.7, (4.3, 3.18, 2.02), (.36, .475, .72), 5.7),
-         (20, (3.7, 3.15, 2.45), (.40, .50, .72), 20), (45, (3.0, 2.8, 2.5), (.42, .50, .66), 45), (90, (3.0, 2.85, 2.6), (.42, .50, .66), 90)]
+LIGHT = [(-12, (0, 0, 0), (.10, .13, .26), 8),
+         (-6, (.10, .07, .09), (.22, .26, .46), 8), (-1.3, (1.5, .80, .58), (.42, .44, .66), 7), (5.7, (4.3, 3.18, 2.02), (.36, .475, .72), 5.7),
+         (20, (2.75, 2.3, 1.75), (.31, .39, .56), 20), (45, (1.95, 1.78, 1.52), (.27, .33, .45), 45), (90, (1.9, 1.76, 1.55), (.27, .33, .45), 90)]
 
 
 class Light:
@@ -73,7 +75,7 @@ class Bake:
         self.story = story; self.place = next((p for p in loc["places"].values() if story in p["albums"]), None)
         if not self.place: sys.exit(f"{story} has no place in content/locations.json")
         lat, lng = c.get("center", (self.place["lat"], self.place["lng"])); self.size = c.get("size_m", 2 * self.place["radius_m"]); self.half = self.size / 2
-        self.data = math.ceil(self.size / 15) * 15; self.a = geo.Area(lat, lng, os.path.join(HERE, "cache", story))     # downloads are a touch larger than the block
+        self.data = math.ceil(self.size / 15) * 15; self.a = geo.Area(lat, lng, os.path.join(HERE, "cache", f"{lat}_{lng}_{self.size}"))     # downloads are a touch larger than the block
         self.photos = {p["id"]: p for p in pf["photos"]}; st = pf["stories"][story]; self.cover, self.order = st["cover"], [st["cover"], *st["photos"]]; self.pf = pf
         sun = self.place["albums"][story]["sun"]; assert sun["photo"] == self.cover, "locations.json is out of date: run pins.py sun"
         self.light = Light(sun); self.sun = sun["dir"]; when = datetime.strptime(self.photos[self.cover]["exif"]["taken"], "%Y-%m-%d %H:%M:%S")
@@ -82,10 +84,11 @@ class Bake:
 
     # rasters cover the data square, or the far square; positions are metres from the center
     def at(self, A, X, Y, ext=None, order=1):
+        if np.ndim(X) == 0: return float(self.at(A, [X], [Y], ext, order)[0])
         ext = ext or self.data; n = A.shape[0]; return MC(A, [(ext / 2 - np.asarray(Y)) / ext * n - .5, (np.asarray(X) + ext / 2) / ext * n - .5], order=order, mode="nearest")
 
     def load(self):
-        a = self.a; self.A = a.heights(self.data, 5); self.F = a.heights(FAR, 40); self.img = a.imagery(self.data, 16 if self.size > 8500 else 17, 8192)
+        a = self.a; self.A = a.heights(self.data, 5); self.F = a.heights(FAR, 40); self.img = a.imagery(self.data, 16, 8192)      # 16 is the closest zoom the service has
         self.fimg = a.imagery(FAR, 14, 2048); self.can = a.canopy(self.data, 2048); self.ov = a.overture(self.data) if self.cfg.get("buildings", True) else None
         self.find_water()
 
@@ -117,9 +120,13 @@ class Bake:
         order = [5, 4, 3, 0, 1, 2, 6]; idx = np.searchsorted(np.quantile(pick[::4, ::4], np.cumsum(np.array(self.share)[order])[:-1]), pick)
         tree = lin(self.palette)[np.array(order)][idx]; tree = np.dstack([G(tree[..., i], max(.8, 4 / px)) for i in range(3)])
         tree *= (np.clip(lum / np.maximum(G(lum, 30 / px), 20), .45, 1.7) ** 1.25)[..., None]
-        land = lin(np.dstack([r * 1.04 + 6, g * .95, b * .80])) * .8 if fall else lin(np.dstack([r, g, b * .95])) * .85
+        land = lin(np.dstack([r * 1.04 + 6, g * .95, b * .80])) * .8 if fall else self.calm(rgb) * .8
         if self.season == "winter": land = land * .7 + land.mean(2, keepdims=True) * lin([190, 176, 150]) * .75
         return land * (1 - forest[..., None]) + tree * forest[..., None]
+
+    @staticmethod
+    def calm(rgb):          # city imagery is hazy and a little blue: pull the haze out and warm it
+        c = lin(rgb) * [1.04, 1., .86]; g = c.mean(-1, keepdims=True); return np.clip((g + (c - g) * 1.15) * 1.08 - .03, .004, 1)
 
     def patch(self, x0, y1, size, n, seed, name, q):
         c = (np.arange(n) + .5) * size / n; X, Y = x0 + c[None, :].repeat(n, 0), y1 - c[:, None].repeat(n, 1); px = size / n; k = 8192 / self.data; o = self.data / 2
@@ -143,7 +150,7 @@ class Bake:
         self.f0, self.sh0 = self.patch(-self.half, self.half, self.size, 2048, 11, "ground", self.cfg.get("quality", [72, 74])[0]); self.near = self.cfg.get("near")
         if not self.near:
             S = [s for s in self.spots if not s.get("_far")]; xs, ys = [s["x"] for s in S], [s["y"] for s in S]; side = min(self.size * .5, max(2400, max(max(xs) - min(xs), max(ys) - min(ys)) + 900))
-            fit = lambda v: min(max(v, -self.half + side / 2), self.half - side / 2); look = math.radians(self.spots[0]["yaw"]); reach = side * .5 - 450 if len(S) == 1 else 0
+            fit = lambda v: min(max(v, -self.half + side / 2), self.half - side / 2); look = math.radians(self.spots[0]["yaw"]); reach = 300 if len(S) == 1 else 0
             self.near = [round(fit((max(xs) + min(xs)) / 2 + math.sin(look) * reach) - side / 2), round(fit((max(ys) + min(ys)) / 2 + math.cos(look) * reach * .3) + side / 2), round(side)]
         self.f1, self.sh1 = self.patch(*self.near, 2048, 31, "near", self.cfg.get("quality", [72, 74])[1])
         if self.water:
@@ -169,7 +176,7 @@ class Bake:
             return np.array(a, "f4")
         self.gx, self.gy = axis(fx0, fx1), axis(fy0, fy1); X, Y = np.meshgrid(self.gx, self.gy); wet = self.at(self.sd, X, Y); h = self.at(self.A, X, Y)
         if not self.ov: h = h + self.at(self.f0, X, Y, self.size) * 10 * (wet < -5)      # forests stand on the terrain itself
-        self.H = np.where(wet > 3, self.base - 6, h); self.fx = np.linspace(-FAR / 2, FAR / 2, 241); X, Y = np.meshgrid(self.fx, self.fx); self.FH = self.at(self.F, X, Y, FAR) + (0 if self.ov else 9)
+        self.H = np.where(wet > 3, self.base - 6, np.where(wet > 0, np.minimum(h, self.base - 1), h)); self.fx = np.linspace(-FAR / 2, FAR / 2, 241); X, Y = np.meshgrid(self.fx, self.fx); self.FH = self.at(self.F, X, Y, FAR) + (0 if self.ov else 9)
 
     def ground_at(self, x, y):
         """Height of the drawn mesh, so nobody stands under it."""
@@ -224,6 +231,10 @@ class Bake:
     def aim(self):
         """Stand every ground spot on the mesh, then turn it so known landmarks fall where they do in the photo."""
         for s in self.spots:
+            inside = next((b.shape for b in self.blocks if s["_up"] < 5 and s["z"] is None and b.shape.buffer(4).contains(shapely.Point(s["x"], s["y"]))), None)
+            if inside is not None:      # a pin on a building: step out of its near side, the way the camera faced
+                a = math.radians(s["yaw"]); d = next(d for d in range(1, 400) if all(not b.shape.buffer(4).contains(shapely.Point(s["x"] + math.sin(a) * d, s["y"] + math.cos(a) * d)) for b in self.blocks))
+                s["x"] += math.sin(a) * d; s["y"] += math.cos(a) * d; s["estimated"] = sorted({*(s.get("estimated") or []), "x", "y"}); print(f"  {s['id']}: the pin is on a building, moved {d} m to its edge")
             if s["z"] is None: s["z"] = self.ground_at(s["x"], s["y"]) + s["_up"]
             if not s["_ties"]: continue
             f = .5 / math.tan(math.radians(s["hfov"] / 2)); yaws, ups = [], []
@@ -244,9 +255,9 @@ class Bake:
         body = b"".join([self.gx.astype("<f4").tobytes(), self.gy.astype("<f4").tobytes(), self.pack(self.H), self.fx.astype("<f4").tobytes(), self.pack(self.FH), rec.tobytes()]); open(f"{self.out}/place.bin", "wb").write(body)
         credit = [geo.CREDITS["heights"], geo.CREDITS["imagery"]] + ([geo.CREDITS["canopy"], geo.CREDITS["osm"]] if self.ov else []); builds = None
         if self.blocks: raw, builds = city.pack(self.blocks, self); open(f"{self.out}/buildings.bin", "wb").write(raw)
-        r = lambda v: round(float(v), 2); spots = [{**{k: s[k] for k in ("id", "photos")}, **{k: r(s[k]) for k in ("x", "y", "z", "yaw", "pitch", "hfov")}, **{k: s[k] for k in ("sky", "estimated") if s.get(k)}} for s in self.spots]
+        r4 = lambda v: round(float(v), 4); r = lambda v: round(float(v), 2); spots = [{**{k: s[k] for k in ("id", "photos")}, **{k: r(s[k]) for k in ("x", "y", "z", "yaw", "pitch", "hfov")}, **{k: s[k] for k in ("sky", "estimated") if s.get(k)}} for s in self.spots]
         json.dump(dict(version=1, story=self.story, size_m=self.size, base_m=self.base, grid=[len(self.gx), len(self.gy)], far=dict(n=len(self.fx), size_m=FAR), near=dict(x=self.near[0], y=self.near[1], size_m=self.near[2]),
-                       water=self.water, sun=self.sun, sky=self.light.sky, season=self.season, trees=trees, buildings=builds, credit=credit, spots=spots), open(f"{self.out}/place.json", "w"), indent=1, ensure_ascii=False)
+                       water=self.water, sun=self.sun, light=dict(dir=[r4(v) for v in self.light.dir], sun=[r4(v) for v in self.light.warm], sky=[r4(v) for v in self.light.cool]), sky=self.light.sky, season=self.season, trees=trees, buildings=builds, credit=credit, spots=spots), open(f"{self.out}/place.json", "w"), ensure_ascii=False)
         for f in ("poster.webp", "poster-tall.webp"):       # kept from the last bake: they are pictures of the finished scene
             if os.path.exists(f"{out}/{f}"): shutil.copy(f"{out}/{f}", self.out)
         shutil.rmtree(out, ignore_errors=True); os.replace(self.out, out); total = 0

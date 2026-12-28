@@ -76,7 +76,7 @@ def blocks(b):
     img = np.array(b.img.resize((4096, 4096), 3)).astype(float); n = len(img)
     for q in res:           # roof color from the aerial picture; towers lean in it, so they stay closer to a plain stone gray
         x, y = q.shape.representative_point().coords[0]; j, i = int((x + b.data / 2) / b.data * n), int((b.data / 2 - y) / b.data * n); c = np.median(img[max(i - 2, 0):i + 3, max(j - 2, 0):j + 3].reshape(-1, 3), 0)
-        lum = max(c.mean(), 1); c = c * (np.clip(lum, 95, 205) / lum); t = np.clip((q.top - q.bottom - 25) / 60, 0, .75); q.color = tuple((c * (1 - t) + np.array([168, 166, 162]) * t) / 255)
+        lum = max(c.mean(), 1); c = c * (np.clip(lum, 80, 190) / lum); c = (c * .55 + c.mean() * .45) * [1.03, 1., .94]; t = np.clip((q.top - q.bottom - 25) / 60, 0, .75); q.color = tuple((c * (1 - t) + np.array([150, 147, 141]) * t) / 255)
     res.sort(key=lambda q: -(q.top - q.bottom + 4) * math.sqrt(q.shape.area)); print(f"buildings: {len(rows)} outlines, {sum(r[5] for r in rows) / max(len(rows), 1):.0%} with a real height, {len(res)} blocks"); return res
 
 

@@ -39,7 +39,7 @@ try {
     for (const j of [0, gh - 1]) side(i => xs[i], () => ys[j], i => Z[j * gw + i], gw); for (const i of [0, gw - 1]) side(() => xs[i], j => ys[j], j => Z[j * gw + i], gh);
     use(prog(VS, `in vec3 v;void main(){vec3 n=normalize(cross(dFdx(v),dFdy(v)));float l=.45+.5*abs(n.x);o=vec4(vec3(.42,.33,.26)*l*mix(.45,1.,smoothstep(${bot.toFixed(1)},${base.toFixed(1)},v.z)),1.);}`)); mesh([[new Float32Array(p), 3]]); }
   if (m.water) { use(prog(VS, `in vec3 v;void main(){float s=(texture(uA,v.xy/uSize+.5).r*255.-128.)/2.2;if(s<-1.)discard;vec3 d=normalize(v-uEye),r=vec3(d.xy,abs(d.z));float f=.03+.97*pow(1.-abs(d.z),5.);vec3 deep=vec3(.05,.13,.22)*${dusk ? '.7' : '1.'};o=vec4(haze(mix(deep,sky(r),f*.8),v),1.);}`), await tex('water.png'), null, null, m.size_m); const h = half, z = base + .1; mesh([[new Float32Array([-h, -h, z, h, -h, z, h, h, z, -h, -h, z, h, h, z, -h, h, z]), 3]]); }
-  const lamp = dusk ? ['vec3(1.1,.62,.46)', 'vec3(.40,.42,.62)'] : m.sky === 'golden' ? ['vec3(4.3,3.2,2.)', 'vec3(.4,.5,.7)'] : ['vec3(3.,2.8,2.5)', 'vec3(.45,.52,.66)'];
+  const L = m.light, vec = a => `vec3(${a.map(v => v.toFixed(4))})`, lamp = [vec(L.sun), vec(L.sky)];
   if (m.buildings) {
     const raw = await get('buildings.bin'), D = new DataView(raw); if (raw.byteLength !== m.buildings.bytes) throw new Error('buildings.bin size'); const p = [], nn = [], cc = []; let a = 0, count = 0;
     while (a < raw.byteLength) {
@@ -51,7 +51,7 @@ try {
         while (left.length > 2 && guard++ < 2000) { let cut = false; for (let i = 0; i < left.length; i++) { const A = T[left[(i + left.length - 1) % left.length]], E = T[left[i]], C = T[left[(i + 1) % left.length]]; if (cr(A, E, C) < 0 || left.some(k => { const X = T[k]; return X !== A && X !== E && X !== C && cr(A, E, X) > 0 && cr(E, C, X) > 0 && cr(C, A, X) > 0; })) continue; put([[...A, z1], [...E, z1], [...C, z1]], [0, 0, 1]); left.splice(i, 1); cut = true; break; } if (!cut) break; } }
     }
     if (count !== m.buildings.count) throw new Error('building count');
-    use(prog('layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 c;out vec3 v,N,C;void main(){v=p;N=n;C=c;gl_Position=uM*vec4(p,1.);}', `in vec3 v,N,C;void main(){vec3 s=normalize(vec3(uSun.xy,max(uSun.z,.12)));float d=max(dot(N,s),0.);o=vec4(haze(tone(C*(d*${lamp[0]}+(.55+.45*N.z)*${lamp[1]})),v),1.);}`)); mesh([[new Float32Array(p), 3], [new Float32Array(nn), 3], [new Float32Array(cc), 3]]);
+    use(prog('layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 c;out vec3 v,N,C;void main(){v=p;N=n;C=c;gl_Position=uM*vec4(p,1.);}', `in vec3 v,N,C;void main(){float d=max(dot(N,${vec(L.dir)}),0.);o=vec4(haze(tone(C*(d*${lamp[0]}+(.55+.45*N.z)*${lamp[1]})),v),1.);}`)); mesh([[new Float32Array(p), 3], [new Float32Array(nn), 3], [new Float32Array(cc), 3]]);
   }
   if (m.trees) { // simple round crowns
     const D = new DataView(bin, o, m.trees.count * 8), p = [], cc = [], uv = [], [ox, oy] = m.trees.origin, bump = m.buildings ? 0 : 1;
