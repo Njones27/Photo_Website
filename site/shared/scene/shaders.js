@@ -42,12 +42,26 @@ export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; 
     outC = vec4(haze(c, vRel), smoothstep(.35, .9, uSky)); }`;
 
 export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear; uniform vec3 uBox; uniform float uGrow, uCrown, uEdge, uLow01;
-  void main() { vec2 m = vec2(vM.x, -vM.z); vec3 c = texture(uMap, m / uSize + .5).rgb;
-    vec2 n = vec2(m.x - uBox.x, m.y - (uBox.y - uBox.z)) / max(uBox.z, 1.), e = min(n, 1. - n); vec3 close = texture(uNear, clamp(n, 0., 1.)).rgb;
-    if (uBox.z > 0.) c = mix(c, close, smoothstep(0., .06, min(e.x, e.y)));
-    float d = length(vRel) * 100.; // crown-sized shading; darker under the trees once they stand
-    float crown = texture(uNoise, m / 820.).b * .55 + texture(uNoise, m / 1050. + .4).a * .45; c *= mix(1., .62 + crown * .76, uCrown * smoothstep(9000., 2500., d)); c = mix(c, c * vec3(.66, .56, .50), uCrown * uGrow * smoothstep(3600., 1200., d));
-    if (uLow01 > 0.) { float g = texture(uNoise, m / 34.).a * .5 + texture(uNoise, m / 9. + .3).a * .3 + texture(uNoise, m / 2.6 + .6).a * .2; c *= mix(1., .72 + g * .56, uLow01 * smoothstep(420., 40., d)); } // grain underfoot, where the picture runs out of detail
+  vec3 picture(vec2 m, float soft) {
+    vec3 c = texture(uMap, m / uSize + .5, soft).rgb;
+    vec2 n = vec2(m.x - uBox.x, m.y - (uBox.y - uBox.z)) / max(uBox.z, 1.), e = min(n, 1. - n); vec3 close = texture(uNear, clamp(n, 0., 1.), soft).rgb;
+    return uBox.z > 0. ? mix(c, close, smoothstep(0., .06, min(e.x, e.y))) : c;
+  }
+  /** Seen from standing height the picture runs out of detail, a pixel being a metre or two. Break up its soft edges, then add grass or grit by color. */
+  vec3 underfoot(vec2 m, vec3 plain, float d) {
+    float near = uLow01 * smoothstep(650., 60., d); if (near <= 0.) return plain;
+    vec2 wob = (texture(uNoise, m / 21.).ba - .5) * 3.4 + (texture(uNoise, m / 5.3 + .2).ba - .5) * 1.3;
+    vec3 c = picture(m + wob, 0.); c = max(c + (c - picture(m, 3.)) * .55, c * .6);
+    float green = smoothstep(.0, .10, c.g - max(c.r, c.b) * .97);
+    float patchy = texture(uNoise, m / 47.).b * .6 + texture(uNoise, m / 13. + .3).b * .4;
+    float mid = texture(uNoise, m / 4.1 + .6).a, fine = texture(uNoise, mat2(.8, .6, -.6, .8) * m / 1.3).a;                    // each fades by itself as its grains drop below a pixel
+    float grass = (patchy - .5) * .50 + (mid - .5) * .55 + (fine - .5) * .75, grit = (patchy - .5) * .22 + (mid - .5) * .16 + (fine - .5) * .30;
+    c *= 1. + mix(grit, grass, green); c = mix(c, c * vec3(1.10, 1.04, .72), green * smoothstep(.5, .72, patchy) * .6);       // drier patches
+    return mix(plain, c, near);
+  }
+  void main() { vec2 m = vec2(vM.x, -vM.z); vec3 c = picture(m, 0.);
+    float d = length(vRel) * 100.; c = underfoot(m, c, d);
+    float crown = texture(uNoise, m / 820.).b * .55 + texture(uNoise, m / 1050. + .4).a * .45; c *= mix(1., .62 + crown * .76, uCrown * smoothstep(9000., 2500., d)); c = mix(c, c * vec3(.66, .56, .50), uCrown * uGrow * smoothstep(3600., 1200., d)); // crown-sized shading; darker under the trees once they stand
     c = haze(c, vRel);
     if (uEdge > 0.) { vec3 v = normalize(vRel); c = mix(c, skyAt(vec3(v.x, 0., v.z)), uSky * smoothstep(uSize * .36, uSize * .495, max(abs(m.x), abs(m.y)))); } // no land beyond the block: melt into the horizon
     outC = vec4(c, 1.); }`;
