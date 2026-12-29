@@ -3,7 +3,7 @@
     python3 scripts/bake/atlas.py            # with the Python from README.md; about 150 MB of downloads, deleted at the end (--keep leaves them)
 
 The map is centered on the Cave Run block, so that block sits in it at its true size and place, and everything else lies
-where you would see it from high above Kentucky. Three pictures, each finer and smaller than the one before, cover the way out.
+where you would see it from high above Kentucky. Three pictures, each finer and smaller than the one before, cover the way out; the widest has a finer copy for computers.
 """
 import json, math, os, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -16,6 +16,7 @@ R = 6371.0  # km
 LAT0, LNG0 = json.load(open(os.path.join(HERE, "stories.json")))["cr24"]["center"]
 # west, south, east, north in km from the center; pixels a km; what the heights come from
 LAYERS = [dict(name="wide", box=(-3900, -2500, 2000, 2200), px=.40, src="60s", z=.014, soft=.9),
+          dict(name="wide-hd", box=(-3900, -2500, 2000, 2200), px=.80, src="60s", z=.018, soft=1.0),  # the same, for computers
           dict(name="east", box=(-620, -620, 620, 620), px=1.45, src="15s", z=.026, soft=.9),
           dict(name="near", box=(-90, -90, 90, 90), px=5.6, src="3dep", z=.030, soft=1.6)]
 ERDDAP = "https://oceanwatch.pifsc.noaa.gov/erddap/griddap/ETOPO_2022_v1_%s.nc?z%%5B(%s):1:(%s)%%5D%%5B(%s):1:(%s)%%5D"
@@ -98,15 +99,16 @@ def draw(layer, w, h, names, line=None, keep=lambda p: True):
 def bake(only=None):
     os.makedirs(CACHE, exist_ok=True); os.makedirs(OUT, exist_ok=True); meta = dict(version=1, center=[LAT0, LNG0], layers=[], credit=CREDIT)
     for L in LAYERS:
-        meta["layers"].append(dict(file=L["name"] + ".webp", box=L["box"]))
+        if L["name"] == "wide-hd": meta["layers"][-1]["hd"] = "wide-hd.webp"
+        else: meta["layers"].append(dict(file=L["name"] + ".webp", box=L["box"]))
         if L["name"] == "wide": meta["height"] = dict(file="height.png", w=295, h=235)
         if only and L["name"] not in only: continue
         x0, y0, x1, y1 = L["box"]; w, h = round((x1 - x0) * L["px"]), round((y1 - y0) * L["px"]); X, Y = np.meshgrid(x0 + (np.arange(w) + .5) / L["px"], y1 - (np.arange(h) + .5) / L["px"]); lat, lng = from_map(X, Y)
         pad = .1; la, lo, z = (dep if L["src"] == "3dep" else lambda *b: etopo(L["src"], *b))(max(lat.min() - pad, 5), min(lat.max() + pad, 72), max(lng.min() - pad, -175), min(lng.max() + pad, -35))
         z = map_coordinates(z, [(lat - la[0]) / (la[1] - la[0]), (lng - lo[0]) / (lo[1] - lo[0])], order=1, mode="nearest")
-        scale = "10m"; land = draw(L, w, h, [f"ne_{scale}_land"]); lakes = draw(L, w, h, [f"ne_{scale}_lakes"], keep=lambda p: p.get("scalerank", 9) <= (3 if L["name"] == "wide" else 9))
-        wet = 1 - np.clip(land - lakes, 0, 1); lines = draw(L, w, h, [f"ne_{scale}_admin_1_states_provinces_lines"], line=2, keep=lambda p: p.get("adm0_a3", p.get("ADM0_A3")) == "USA") * (1 - wet)
-        lines = np.maximum(lines, draw(L, w, h, [f"ne_{scale}_admin_0_boundary_lines_land"], line=2) * (1 - wet))
+        thick = 4 if L["name"] == "wide-hd" else 2; scale = "10m"; land = draw(L, w, h, [f"ne_{scale}_land"]); lakes = draw(L, w, h, [f"ne_{scale}_lakes"], keep=lambda p: p.get("scalerank", 9) <= (3 if L["name"].startswith("wide") else 9))
+        wet = 1 - np.clip(land - lakes, 0, 1); lines = draw(L, w, h, [f"ne_{scale}_admin_1_states_provinces_lines"], line=thick, keep=lambda p: p.get("adm0_a3", p.get("ADM0_A3")) == "USA") * (1 - wet)
+        lines = np.maximum(lines, draw(L, w, h, [f"ne_{scale}_admin_0_boundary_lines_land"], line=thick) * (1 - wet))
         # light from the north-west, steep slopes compressed so that the Rockies do not drown the Appalachians
         zs = gaussian_filter(np.maximum(z, 0) * (1 - wet), L["soft"]); gy, gx = np.gradient(zs); gx, gy = gx * L["px"] * L["z"], -gy * L["px"] * L["z"]; g = np.hypot(gx, gy); c = np.arcsinh(g * 1.6) / 1.6 / np.maximum(g, 1e-6); gx, gy = gx * c, gy * c
         shade = np.clip((-gx * -.62 - gy * .52 + .58) / np.sqrt(1 + gx * gx + gy * gy), 0, 1.5) / .58
@@ -122,7 +124,7 @@ def bake(only=None):
         print(L["name"], w, h, os.path.getsize(os.path.join(OUT, L["name"] + ".webp")) // 1000, "kB", flush=True)
     old = os.path.join(OUT, "atlas.json") # the still maps' cameras, which home.mjs writes, stay
     if os.path.exists(old) and "still" in (was := json.load(open(old))): meta["still"] = was["still"]
-    json.dump(meta, open(os.path.join(OUT, "atlas.json"), "w"))
+    json.dump(meta, open(os.path.join(OUT, "atlas.json"), "w"), separators=(",", ":"))
 
 
 if __name__ == "__main__":

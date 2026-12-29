@@ -60,9 +60,9 @@ async function shared() {
 }
 
 /** The home page's map: its pictures in tiles, and its heights as numbers. */
-async function map({ url }, signal) {
+async function map({ url, hd }, signal) {
   const get = async (f, as) => { const r = await fetch(new URL(f, url), { signal }); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r[as](); }, meta = await get('atlas.json', 'json');
-  const pictures = await Promise.all([...meta.layers, meta.height].map(async l => tiles(await createImageBitmap(await get(l.file, 'blob'), { imageOrientation: 'flipY', ...PLAIN }))));
+  const pictures = await Promise.all([...meta.layers, meta.height].map(async l => tiles(await createImageBitmap(await get(hd && l.hd || l.file, 'blob'), { imageOrientation: 'flipY', ...PLAIN }))));
   const p = await createImageBitmap(await get(meta.height.file, 'blob'), PLAIN), heights = gray(p); p.close(); return { meta, pictures, heights };
 }
 export const jobs = { place, shared, map };

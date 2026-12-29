@@ -12,13 +12,17 @@
 import * as T from './three.r187.min.js';
 import { createStage } from './scene.js';
 import { work } from './work.js';
+import { isPhone } from './settings.js';
 import { KM, R, heightsIn, nameBox, onEarth, placeNames } from './earth.js';
 const { PI } = Math, rad = d => d * PI / 180, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, over = (a, b, v) => clamp((v - a) / (b - a));
 const root = document.documentElement, LENS = .61, CATCHUP = 1.8; // screens a second
 
-/** Where the scroll is, in screen heights from the top of the section. The section is 5.8 screens tall. */
-export const STEPS = { words: [.02, .42], close: [.10, .85], lift: [.66, 2.45], name: [2.1, 2.45], out: [2.75, 4.35], lights: [4.05, 4.35] };
+/** Where the scroll is, in screen heights from the top of the section. The section is 5.2 screens tall.
+    From the block to the map is one move that plays by itself: it starts once the scroll is past out[1], goes back once it is before out[0], and never stops halfway.
+    The map then stays exactly where it is until the section ends. */
+export const STEPS = { words: [.02, .42], close: [.10, .85], lift: [.66, 2.45], name: [2.1, 2.45], out: [2.7, 2.8], keep: 2.5 };
+const FLY = { out: 2, back: 1.3 }; // seconds
 /** The view of the whole map, for each shape of screen: heading and tilt. Upright phones look west by north-west, so that the far coast recedes up the screen
     and the towns close together in the east get the room. How far out it sits follows from fitting every light and its name on the screen. */
 export const VIEWS = { wide: { heading: -4, tilt: 58 }, tall: { heading: -52, tilt: 54 }, low: { heading: -4, tilt: 38 } }; // low: a phone on its side
@@ -46,7 +50,7 @@ const NIGHT = { vertexShader: 'void main() { gl_Position = vec4(position.xy, .99
 
 /** The map, drawn with the stage's renderer. Its pictures reach the graphics card a tile at a time. */
 async function readMap(url, lights, stage, signal) {
-  const { meta, pictures, heights } = await work('map', { url: new URL(url, location.href).href }, signal), tex = pictures.map((p, i) => stage.picture(p, i < 3));
+  const { meta, pictures, heights } = await work('map', { url: new URL(url, location.href).href, hd: !isPhone() }, signal), tex = pictures.map((p, i) => stage.picture(p, i < 3));
   const drop = () => { for (const p of pictures) for (const x of p.list) x.p.close(); for (const t of tex) t.dispose(); };
   const [x0, y0, x1, y1] = meta.layers[0].box, nx = 236, ny = 188, pos = new Float32Array((nx + 1) * (ny + 1) * 3), idx = new Uint32Array(nx * ny * 6);
   for (let j = 0, o = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { pos[o++] = mix(x0, x1, i / nx); pos[o++] = mix(y0, y1, j / ny); o++; }
@@ -62,14 +66,14 @@ async function readMap(url, lights, stage, signal) {
 
 export function createAtlas({ canvas, section, pin, img, copy, block, map, lights, place, data, still }) {
   const job = new AbortController(), cam = new T.PerspectiveCamera(), FAR = 400, at = new T.Vector3(), aim = new T.Vector3(), home = new T.Vector3(), v = new T.Vector3(), m4 = new T.Matrix4(), UP = new T.Vector3(0, 1, 0);
-  let stage = null, land = null, box = null, ready = false, gone = false, raf = 0, last = 0, ys = 0, turn = 0, tick = 0, shown = null, waited = 0, behind = true, way = null, view = null;
+  let stage = null, land = null, box = null, ready = false, gone = false, raf = 0, last = 0, ys = 0, turn = 0, tick = 0, shown = null, waited = 0, behind = true, fly = 0, goal = 0, way = null, view = null;
 
   function measure() {
     const r = section.getBoundingClientRect(), vw = pin.clientWidth, ch = pin.offsetHeight, ar = img.naturalWidth / img.naturalHeight || 16 / 9, w = Math.max(vw, ch * ar), [px, py] = getComputedStyle(img).objectPosition.split(' ').map(s => parseFloat(s) / 100);
     const vh = copy.parentElement.offsetHeight; // the part of the screen that is always in view; the pin may run on under a phone's toolbar
     box = { vw, vh, ch, top: r.top + scrollY, photo: { x: (vw - w) * px + w / 2, y: (ch - w / ar) * py + w / ar / 2, w, h: w / ar } }; stage?.resize(box); shown = view = null;
   }
-  const stateAt = y => { const t = (y - box.top) / box.vh, S = STEPS, on = k => over(...S[k], t); return { t, words: 1 - smooth(...S.words, t), open: 1 - on('close'), dive: 1 - on('lift'), name: smooth(...S.name, t) * (1 - smooth(S.out[0], S.out[0] + .35, t)), out: on('out'), lights: smooth(...S.lights, t) }; };
+  const stateAt = y => { const t = (y - box.top) / box.vh, S = STEPS, on = k => over(...S[k], t); return { t, words: 1 - smooth(...S.words, t), open: 1 - on('close'), dive: 1 - on('lift'), name: smooth(...S.name, t) * (1 - smooth(0, .3, fly)), out: smooth(0, 1, fly), lights: smooth(.78, 1, fly) }; };
 
   /** Point the camera: from the way out's start (e = 0) to the whole map (e = 1). */
   function aimCamera(e, V) {
@@ -141,6 +145,9 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
     const below = target > box.top + section.offsetHeight;
     if (Math.abs(gap) < box.vh * .1) behind = !ready; const go = gap * (1 - Math.exp(-dt * 8)), most = behind ? box.vh * CATCHUP * dt : 1e9; // scrolled on while the 3D was loading: fly there, not jump
     ys = below || Math.abs(gap) < .4 ? target : !behind && Math.abs(gap) > box.vh * 5 ? target : ys + clamp(go, -most, most);
+    const at = (ys - box.top) / box.vh, S = STEPS; goal = at > S.out[1] ? 1 : at < S.out[0] ? 0 : goal;
+    fly = below || !ready ? goal : goal ? Math.min(1, fly + dt / FLY.out) : Math.max(0, fly - dt / FLY.back);
+    if (fly > 0 && !below) ys = Math.max(ys, box.top + S.keep * box.vh); // on the way back the block waits for the camera before it moves on
     const s = stateAt(ys); if (behind) s.words = Math.min(s.words, stateAt(scrollY).words); // the words answer the scroll at once, the photo stays until there is something behind it
     let settling = !ready && scrollY > box.top + box.vh * .3;
     const idle = ready && !below && s.dive === 0 && s.out === 0; if (idle) turn += dt;
@@ -149,7 +156,7 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
       const ok = stage.keepUp(dt); if (!ok) return giveUp('too slow'); if (ok === 'lighter') { shown = null; settling = true; }
     }
     paint(s); // after drawing: the lights stand where this picture has them
-    if (settling || idle || ys !== target) wake();
+    if (settling || idle || ys !== target || fly !== goal) wake();
   }
   const wake = () => { if (raf || gone || document.hidden) return; if (performance.now() - last > 200) last = performance.now() - 16; raf = requestAnimationFrame(frame); };
   let rt = 0; const remeasure = () => { clearTimeout(rt); rt = setTimeout(() => { if (gone) return; measure(); wake(); }, 60); };
