@@ -509,9 +509,9 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
 .flies .fly-cover .label { opacity: 0; }
 .flies .wall { padding-top: 0; padding-bottom: 0; }
 .flies .wall > .hang:first-child { margin-top: clamp(88px, 16vh, 180px); }
-.flies .wall > .hang.moves { margin-top: calc(130vh - clamp(88px, 16vh, 180px)); margin-top: calc(130svh - clamp(88px, 16vh, 180px)); } /* room for the view to travel to where the next photo was taken */
+.flies .wall > .hang.moves { margin-top: calc(130vh - clamp(88px, 16vh, 180px)); margin-top: calc(130svh + var(--turn, 0) * 110svh - clamp(88px, 16vh, 180px)); } /* room for the view to travel to where the next photo was taken */
 
-@media (max-width: 760px) { .fly-cover { --foot: 136px; } .flies .wall > .hang.moves { margin-top: calc(130svh - 72px); } }
+@media (max-width: 760px) { .fly-cover { --foot: 136px; } .flies .wall > .hang.moves { margin-top: calc(130svh + var(--turn, 0) * 110svh - 72px); } }
 @media (min-aspect-ratio: 1 / 1) { /* a vertical cover on a wide screen: the label stands beside it */
   .fly-cover.is-tall { --foot: 28px; }
   .fly-cover.is-tall .label { left: calc(50% + var(--pw) / 2 + 28px); top: auto; bottom: var(--foot); max-width: 300px; }
@@ -985,7 +985,7 @@ function storyHTML(s, si) {
   }
   let spot = 0; // where the last photo was taken: the view travels only when the next one is from somewhere else
   const hang = photos => hangPlan(s, photos).map(h => {
-    const next = place?.spotOf[h.ps[0].id] ?? spot, moves = next !== spot ? ' moves' : ''; spot = next;
+    const next = place?.spotOf[h.ps[0].id] ?? spot, moves = next !== spot ? ` moves" style="--turn: ${place.turn(spot, next)}` : ''; spot = next;
     if (h.type === 'pair') return `<div class="hang pair${moves}">${h.ps.map(p => `<figure>${printBtn(p, s, all, 'pair')}<figcaption class="label">${labelHTML(p)}</figcaption></figure>`).join('')}</div>`;
     const p = h.ps[0];
     return `<figure class="hang ${h.type}${h.flip ? ' flip' : ''}${moves}">${printBtn(p, s, all, h.type)}<figcaption class="label">${labelHTML(p)}</figcaption></figure>`;
@@ -1030,7 +1030,8 @@ document.documentElement.style.setProperty('--page-edge', getComputedStyle(docum
 let scene = null, sceneCode = null, flight = null, flying = null; // scene: flight.js once we know this device can run it; flying: the story it is showing
 const places = {}, placeJobs = {};
 const getPlace = k => placeJobs[k] ??= fetch(`loc/${k}/place.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(p => {
-  places[k] = { credit: p.credit, spotOf: Object.fromEntries(p.spots.flatMap((spot, i) => spot.photos.map(id => [id, i]))) };
+  places[k] = { credit: p.credit, spotOf: Object.fromEntries(p.spots.flatMap((spot, i) => spot.photos.map(id => [id, i]))),
+    turn: (a, b) => +(Math.max(0, Math.abs((p.spots[b].yaw - p.spots[a].yaw + 540) % 360 - 180) - 30) / 150).toFixed(2) }; // how far the view turns between two spots: 0 for up to 30 degrees, 1 for right around
 }).catch(e => { delete placeJobs[k]; console.warn(`no 3D place for ${k}:`, e); });
 const getScene = () => sceneCode ??= import('./shared/scene/flight.js').then(m => { code = m; decide(flags.has('still') ? 'still' : m.whyStill({ force: flags.has('force') })); }).catch(e => { console.warn('3D scene off:', e); $('#cine').setAttribute('aria-checked', false); });
 

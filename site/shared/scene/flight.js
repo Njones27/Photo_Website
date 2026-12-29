@@ -59,7 +59,7 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
     let from = box.fly + box.flyLen + vh * .62, spot = 0; // the cover has mostly left the screen
     for (const h of stops) {
       const enter = h.top - vh * .94;                                         // the next photo is about to appear
-      s.leg += (h.spot - spot) * smooth(0, 1, (y - from) / (enter - from));   // glide in the gap only
+      const t = smooth(0, 1, (y - from) / (enter - from)); s.leg += (h.spot - spot) * t; if (t > 0 && h.spot !== spot) s.hop = [spot, h.spot, t];   // travel in the gap only, straight to the next spot
       const seen = (y + vh - h.top) / h.h, left = (h.top + h.h - y) / h.h;
       hold = Math.max(hold, smooth(.0, .5, seen) * smooth(.05, .5, left));
       from = h.top + h.h - vh * .3; spot = h.spot;
