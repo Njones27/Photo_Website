@@ -21,16 +21,16 @@ export function cameraPath(place) {
     }
     return spot;
   });
-  // between two spots the camera hops; the hop grows until it clears everything on the way
-  const hops = spots.slice(1).map((b, i) => {
-    const a = spots[i], gap = a.pos.distanceTo(b.pos), n = clamp(Math.ceil(gap / 8), 8, 400) | 0; let best = null;
+  /** The way from spot i straight to spot j: which way to turn, and a hop that grows until it clears everything on the way. */
+  const ways = {}, way = (i, j) => ways[`${i} ${j}`] ??= (() => {
+    const a = spots[i], b = spots[j], gap = a.pos.distanceTo(b.pos), n = clamp(Math.ceil(gap / 8), 8, 400) | 0, turn = ((b.yaw - a.yaw + 540) % 360) - 180, wide = smooth(25, 130, Math.abs(turn)); let best = null;
     for (const p of [1, .7, .45, .3]) {
-      let h = gap * .16; const first = h;
+      let h = Math.max(gap * .16, wide * LOOK.turnRise); const first = h;
       for (let k = 1; k < n; k++) { const t = k / n, y = mix(a.pos.y, b.pos.y, t), top = topAt(mix(a.x, b.x, t), mix(a.y, b.y, t)); if (top > y) h = Math.max(h, (top + 12 - y) / Math.sin(t * PI) ** p); }
-      if (!best || h < best.h * .7) best = { h, p }; if (best.h === first) break;
+      if (!best || h < best.h * .7) best = { h, p, turn, wide }; if (best.h === first) break;
     }
     return best;
-  });
+  })();
   const CENTER = new T.Vector3(-150, 0, 150).multiplyScalar(scale * U);
   const pose = { pos: v(), quat: new T.Quaternion(), k: 1, cx: 0, cy: 0, sky: 0, ex: 1, trees: 0, mark: 1, trail: 0, spot: 0, level: 1 }; // spot: the nearest one; level: how far the water's own height can be trusted between two spots
   const lens = (s, { vw, vh, photo }) => s === spots[0] ? Math.tan(rad(s.hfov / 2)) / (photo.w / 2) : Math.tan(rad(Math.max(s.hfov, LOOK.minLens) / 2)) / (Math.max(vw, vh * .9) / 2);
@@ -52,22 +52,24 @@ export function cameraPath(place) {
     pose.cx = mix(tall ? vw * .5 : vw * .635, cover ? photo.x : vw / 2, z); pose.cy = mix(tall ? vh * .40 : vh * .45, cover ? photo.y : vh / 2, z);
     pose.sky = smooth(.20, .50, e); pose.ex = ex; pose.trees = smooth(.42, .70, e); pose.mark = 1 - smooth(.34, .56, e); pose.trail = 1 - smooth(.90, .985, t); pose.spot = spots.indexOf(spot); pose.level = 1;
   }
-  function glide(leg, size) {
-    const i = Math.min(Math.floor(leg), spots.length - 2), t = leg - i, a = spots[i], b = spots[i + 1], { vw, vh, photo } = size, hop = hops[i];
-    pose.pos.lerpVectors(a.pos, b.pos, t).multiplyScalar(U); pose.pos.y += Math.sin(clamp(t) * PI) ** hop.p * hop.h * U;
-    pose.quat.slerpQuaternions(a.quat, b.quat, smooth(.05, .95, t));
-    const first = i ? 1 : t; pose.k = mix(lens(a, size), lens(b, size), t); pose.cx = mix(photo.x, vw / 2, first); pose.cy = mix(photo.y, vh / 2, first);
-    pose.sky = 1; pose.ex = 1; pose.trees = 1; pose.mark = 0; pose.trail = 0; pose.spot = t < .5 ? i : i + 1; pose.level = a.mirror === b.mirror ? 1 : smooth(.04, .25, Math.abs(t - .5));
+  /** On from spot i to spot j, straight there. t has its own easing already. In a wide turn the lens opens up, so that the scene never sweeps past. */
+  function travel(i, j, t, size) {
+    const a = spots[i], b = spots[j], { vw, vh, photo } = size, hop = way(i, j), mid = Math.sin(clamp(t) * PI), k0 = lens(a, size), k1 = lens(b, size);
+    pose.pos.lerpVectors(a.pos, b.pos, t).multiplyScalar(U); pose.pos.y += mid ** hop.p * hop.h * U;
+    if (t <= 0 || t >= 1) pose.quat.copy(t > 0 ? b.quat : a.quat); else pose.quat.copy(look(v(), dirOf(a.yaw + hop.turn * t, mix(a.pitch, b.pitch, t)))); // turning about the upright, so the horizon stays level
+    const cx = i ? vw / 2 : photo.x, cy = i ? vh / 2 : photo.y; pose.k = mix(k0, k1, k1 > k0 ? 1 - (1 - t) ** 2 : t * t) + hop.wide * mid * LOOK.turnLens / (Math.max(vw, vh * .9) / 2); pose.cx = mix(cx, j ? vw / 2 : photo.x, t); pose.cy = mix(cy, j ? vh / 2 : photo.y, t);
+    pose.sky = 1; pose.ex = 1; pose.trees = 1; pose.mark = 0; pose.trail = 0; pose.spot = t < .5 ? i : j; pose.level = a.mirror === b.mirror ? 1 : smooth(.04, .25, Math.abs(t - .5));
   }
   const inAz = spots[0].yaw + 180 + LOOK.swingIn;
-  /** s: { dive 0..1, leg 0..spots-1, lift 0..1, end }. end is the spot the way out starts from, normally the last photo's; the place's last spot when left out. */
+  /** s: { dive 0..1, leg 0..spots-1, lift 0..1, end, hop }. hop: [from, to, 0..1], the way between two spots, which need not be neighbours; without it the way follows leg. end is the spot the way out starts from, normally the last photo's; the place's last spot when left out. */
   function at(s, turn, size) {
     if (s.lift > 0) { const last = spots[s.end] ?? spots.at(-1); descend(1 - s.lift, last, last.yaw + 180 + LOOK.swingOut + turn * LOOK.spin, size); }
-    else if (s.leg > 0 && spots.length > 1) glide(s.leg, size);
+    else if (s.hop) travel(...s.hop, size);
+    else if (s.leg > 0 && spots.length > 1) { const i = Math.min(Math.floor(s.leg), spots.length - 2); travel(i, i + 1, s.leg - i, size); }
     else descend(s.dive, spots[0], inAz + turn * LOOK.spin, size);
     return pose;
   }
   /** The camera's height over whatever is under it, in metres. */
   const clearance = () => pose.pos.y / U / pose.ex - topAt(pose.pos.x / U, -pose.pos.z / U);
-  return { at, clearance, spots, scale, hops };
+  return { at, clearance, spots, scale };
 }

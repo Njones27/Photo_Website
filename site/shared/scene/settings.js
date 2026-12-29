@@ -25,6 +25,7 @@ export const LOOK = {
   holdBlur: 3.6,       // how soft the scene goes behind a photo
   holdLight: .26,      // how much light is left behind a photo
   minLens: 30,         // degrees: behind the later photos the scene never zooms in tighter than this
+  turnRise: 14, turnLens: .42, // in a wide turn between two photos: metres the camera rises, and how far its lens opens on top of its own (the tangent of half the angle)
   swingIn: -56.55,     // degrees: how far round the block the opening view sits from the first photo's direction
   swingOut: 50.09,     // the same for the closing view and the last photo
   spin: 1.3,           // degrees a second the overview turns
