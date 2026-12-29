@@ -1334,17 +1334,17 @@
       "seafair-img-1556-enhanced-nr",
       "seafair-img-1562-enhanced-nr-2"
      ],
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
+     "pin": "estimate",
+     "lat": 47.5185,
+     "lng": -122.2975,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 151,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 205.2,
       "elevation": 57.6,
-      "dir": [-0.2282, -0.4848, 0.8443],
+      "dir": [-0.228, -0.4844, 0.8446],
       "color": "#fff7ec",
       "strength": 1,
       "phase": "day",
@@ -1457,17 +1457,17 @@
       "seattle-img-0181-enhanced-nr",
       "seattle-img-0188-enhanced-nr"
      ],
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
+     "pin": "estimate",
+     "lat": 47.6197,
+     "lng": -122.3488,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 337,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 306.2,
       "elevation": 0.5,
-      "dir": [-0.8072, 0.5902, 0.0084],
+      "dir": [-0.8073, 0.5901, 0.0084],
       "color": "#fa844c",
       "strength": 0.38,
       "phase": "golden",
@@ -1477,21 +1477,21 @@
     {
      "id": "seattle-lake-union-2024",
      "album": "seattle",
-     "name": "Lake Union from above at blue hour",
+     "name": "Lake Union at blue hour, from the Space Needle",
      "photos": [
       "seattle-aerial"
      ],
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
-     "height_m": 1.7,
+     "pin": "estimate",
+     "lat": 47.6205,
+     "lng": -122.3493,
+     "height_m": 158,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 35,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 315.5,
       "elevation": -6.2,
-      "dir": [-0.6965, 0.7092, -0.1086],
+      "dir": [-0.6966, 0.7091, -0.1086],
       "color": "#9784ac",
       "strength": 0.14,
       "phase": "dusk",
@@ -1508,11 +1508,11 @@
       "seattle-img-0522-enhanced-nr",
       "seattle-img-0524-enhanced-nr"
      ],
-     "pin": "needed",
+     "pin": "none",
      "lat": null,
      "lng": null,
-     "height_m": 1.7,
-     "height_from": "ground",
+     "height_m": null,
+     "height_from": null,
      "heading": null,
      "heading_from": null,
      "sun": {
@@ -1528,26 +1528,49 @@
     {
      "id": "seattle-downtown-night",
      "album": "seattle",
-     "name": "Container port and downtown from above, at night",
+     "name": "Downtown at night, from the Space Needle",
      "photos": [
-      "seattle-img-3011-enhanced-nr-2",
       "seattle-night"
      ],
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
-     "height_m": 1.7,
+     "pin": "estimate",
+     "lat": 47.6205,
+     "lng": -122.3493,
+     "height_m": 158,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 140,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 304.1,
       "elevation": -8.8,
-      "dir": [-0.8182, 0.5543, -0.1525],
+      "dir": [-0.8183, 0.5542, -0.1525],
       "color": "#6778ac",
       "strength": 0.09,
       "phase": "dusk",
       "photo": "seattle-night"
+     }
+    },
+    {
+     "id": "seattle-port-night",
+     "album": "seattle",
+     "name": "Container port at blue hour, from the Space Needle",
+     "photos": [
+      "seattle-img-3011-enhanced-nr-2"
+     ],
+     "pin": "estimate",
+     "lat": 47.6205,
+     "lng": -122.3493,
+     "height_m": 158,
+     "height_from": "ground",
+     "heading": 164,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 299.0,
+      "elevation": -5.0,
+      "dir": [-0.8713, 0.4829, -0.0872],
+      "color": "#b287a5",
+      "strength": 0.16,
+      "phase": "dusk",
+      "photo": "seattle-img-3011-enhanced-nr-2"
      }
     },
     {
@@ -1577,22 +1600,22 @@
     {
      "id": "seattle-2025-avenue",
      "album": "seattle-wa-summer-2025",
-     "name": "Avenue and streetcar tracks from above",
+     "name": "Westlake Avenue from above, at the Westin",
      "photos": [
       "seattle-wa-summer-2025-ad0a8485",
       "seattle-wa-summer-2025-ad0a8561"
      ],
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
-     "height_m": 1.7,
+     "pin": "estimate",
+     "lat": 47.6137,
+     "lng": -122.3383,
+     "height_m": 60,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 357,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 159.0,
       "elevation": 62.2,
-      "dir": [0.1674, -0.4353, 0.8846],
+      "dir": [0.1674, -0.4351, 0.8847],
       "color": "#fff7ec",
       "strength": 1,
       "phase": "day",
@@ -1614,17 +1637,17 @@
       "seattle-wa-summer-2025-ad0a8697",
       "seattle-wa-summer-2025-ad0a8700"
      ],
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
+     "pin": "estimate",
+     "lat": 47.6163,
+     "lng": -122.3384,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 225,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 270.1,
       "elevation": 30.3,
-      "dir": [-0.8637, 0.002, 0.504],
+      "dir": [-0.8637, 0.0021, 0.504],
       "color": "#fff1dc",
       "strength": 0.95,
       "phase": "day",
@@ -1634,21 +1657,21 @@
     {
      "id": "seattle-2025-lake-union",
      "album": "seattle-wa-summer-2025",
-     "name": "Lake Union in last light",
+     "name": "Lake Union in last light, from the Space Needle",
      "photos": [
       "seattle-wa-summer-2025-ad0a8841"
      ],
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
-     "height_m": 1.7,
+     "pin": "estimate",
+     "lat": 47.6205,
+     "lng": -122.3493,
+     "height_m": 158,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 35,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 292.2,
       "elevation": 1.3,
-      "dir": [-0.9254, 0.3784, 0.0231],
+      "dir": [-0.9254, 0.3782, 0.0231],
       "color": "#fc8c50",
       "strength": 0.44,
       "phase": "golden",
@@ -1658,15 +1681,15 @@
     {
      "id": "july4-2024",
      "album": "july4",
-     "name": "Lake Union fireworks, 2024",
+     "name": "Lake Union fireworks, 2024, from Lake Union Park",
      "photos": "*",
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
+     "pin": "estimate",
+     "lat": 47.627,
+     "lng": -122.3372,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 5,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 323.3,
       "elevation": -11.2,
@@ -1680,19 +1703,19 @@
     {
      "id": "july4-2025",
      "album": "july-4th-2025-seattle-wa",
-     "name": "Lake Union fireworks, 2025",
+     "name": "Lake Union fireworks, 2025, from Lake Union Park",
      "photos": "*",
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
+     "pin": "estimate",
+     "lat": 47.627,
+     "lng": -122.3372,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 5,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 324.4,
       "elevation": -11.7,
-      "dir": [-0.5703, 0.796, -0.2026],
+      "dir": [-0.5703, 0.7961, -0.2026],
       "color": "#4a5c8a",
       "strength": 0.07,
       "phase": "dusk",
@@ -1781,23 +1804,23 @@
     {
      "id": "cape-vab",
      "album": "cape",
-     "name": "Helicopter and AC-130 near the Vehicle Assembly Building",
+     "name": "Helicopter, AC-130 and the Vehicle Assembly Building, from the observation gantry",
      "photos": [
       "cape-ad0a6386",
       "cape-ad0a6423",
       "cape-ad0a6441"
      ],
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
-     "height_m": 1.7,
+     "pin": "estimate",
+     "lat": 28.5956,
+     "lng": -80.6179,
+     "height_m": 15,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 252,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 199.8,
-      "elevation": 58.8,
-      "dir": [-0.1756, -0.4877, 0.8552],
+      "elevation": 58.7,
+      "dir": [-0.1758, -0.4882, 0.8548],
       "color": "#fff7ec",
       "strength": 1,
       "phase": "day",
@@ -1807,22 +1830,22 @@
     {
      "id": "cape-pads",
      "album": "cape",
-     "name": "Launch towers",
+     "name": "Launch towers, from the observation gantry",
      "photos": [
       "launch-tower",
       "cape-ad0a6733"
      ],
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
-     "height_m": 1.7,
+     "pin": "estimate",
+     "lat": 28.5956,
+     "lng": -80.6179,
+     "height_m": 15,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 47,
+     "heading_from": "estimate",
      "sun": {
-      "azimuth": 206.2,
-      "elevation": 57.6,
-      "dir": [-0.2364, -0.4815, 0.844],
+      "azimuth": 206.1,
+      "elevation": 57.5,
+      "dir": [-0.2366, -0.482, 0.8436],
       "color": "#fff7ec",
       "strength": 1,
       "phase": "day",
@@ -1885,21 +1908,21 @@
     {
      "id": "smokies-valley",
      "album": "smokies",
-     "name": "Valley road far below",
+     "name": "Valley road far below, from Morton Overlook",
      "photos": [
       "smokies-ad0a2581"
      ],
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
+     "pin": "estimate",
+     "lat": 35.6169,
+     "lng": -83.4228,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 290,
+     "heading_from": "estimate",
      "sun": {
-      "azimuth": 204.6,
+      "azimuth": 204.7,
       "elevation": 38.2,
-      "dir": [-0.3269, -0.7143, 0.6188],
+      "dir": [-0.3281, -0.7137, 0.6189],
       "color": "#fff4e5",
       "strength": 0.98,
       "phase": "day",
@@ -1983,10 +2006,10 @@
   },
   "indianapolis": {
    "name": "Downtown Indianapolis, Indiana",
-   "lat": 39.7685,
-   "lng": -86.158,
+   "lat": 39.768,
+   "lng": -86.168,
    "center_from": "map",
-   "radius_m": 1500,
+   "radius_m": 2000,
    "timezone": "America/Indiana/Indianapolis",
    "area_only": false,
    "ask_first": false,
@@ -1999,11 +2022,26 @@
      "sun": {
       "azimuth": 252.1,
       "elevation": -15.2,
-      "dir": [-0.9183, -0.2965, -0.2625],
+      "dir": [-0.9183, -0.2966, -0.2623],
       "color": "#33466f",
       "strength": 0.05,
       "phase": "night",
       "photo": "indianapolis-christmas-2024-ad0a6871"
+     }
+    },
+    "christmas-2025": {
+     "clock": {
+      "utc_offset": -5,
+      "why": "Eastern standard time, the clock this camera kept from summer 2025 to March 2026"
+     },
+     "sun": {
+      "azimuth": 251.4,
+      "elevation": -14.4,
+      "dir": [-0.9182, -0.3087, -0.248],
+      "color": "#33466f",
+      "strength": 0.05,
+      "phase": "night",
+      "photo": "christmas-2025-ad0a3591"
      }
     }
    },
@@ -2018,12 +2056,12 @@
       "indianapolis-christmas-2024-ad0a6262-2"
      ],
      "pin": "estimate",
-     "lat": 39.7685,
-     "lng": -86.158,
+     "lat": 39.768,
+     "lng": -86.1586,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 40,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 268.8,
       "elevation": -37.0,
@@ -2045,13 +2083,13 @@
       "indianapolis-christmas-2024-ad0a6144",
       "indianapolis-christmas-2024-ad0a6150"
      ],
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
+     "pin": "estimate",
+     "lat": 39.7681,
+     "lng": -86.1577,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 125,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 264.2,
       "elevation": -31.2,
@@ -2089,35 +2127,105 @@
     {
      "id": "indy-tree",
      "album": "indianapolis-christmas-2024",
-     "name": "Tree wrapped in amber lights",
+     "name": "Tree wrapped in amber lights, at the Indianapolis Zoo",
      "photos": [
       "indianapolis-christmas-2024-ad0a6871"
      ],
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
+     "pin": "estimate",
+     "lat": 39.767,
+     "lng": -86.1801,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 0,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 252.1,
       "elevation": -15.2,
-      "dir": [-0.9183, -0.2965, -0.2625],
+      "dir": [-0.9183, -0.2967, -0.2622],
       "color": "#33466f",
       "strength": 0.05,
       "phase": "night",
       "photo": "indianapolis-christmas-2024-ad0a6871"
+     }
+    },
+    {
+     "id": "christmas-2025-circle",
+     "album": "christmas-2025",
+     "name": "Monument Circle, 2025",
+     "photos": "*",
+     "pin": "estimate",
+     "lat": 39.768,
+     "lng": -86.1586,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 40,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 252.1,
+      "elevation": -15.2,
+      "dir": [-0.9182, -0.2972, -0.2619],
+      "color": "#33466f",
+      "strength": 0.05,
+      "phase": "night",
+      "photo": "christmas-2025-ad0a3633"
+     }
+    },
+    {
+     "id": "christmas-2025-theatre",
+     "album": "christmas-2025",
+     "name": "Hilbert Circle Theatre, 2025",
+     "photos": [
+      "christmas-2025-ad0a3591"
+     ],
+     "pin": "estimate",
+     "lat": 39.7681,
+     "lng": -86.1577,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 125,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 251.4,
+      "elevation": -14.4,
+      "dir": [-0.9182, -0.3086, -0.2482],
+      "color": "#33466f",
+      "strength": 0.05,
+      "phase": "night",
+      "photo": "christmas-2025-ad0a3591"
+     }
+    },
+    {
+     "id": "christmas-2025-statehouse",
+     "album": "christmas-2025",
+     "name": "Statehouse down Market Street, 2025",
+     "photos": [
+      "christmas-2025-ad0a3687"
+     ],
+     "pin": "estimate",
+     "lat": 39.7685,
+     "lng": -86.1605,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 270,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 253.2,
+      "elevation": -16.6,
+      "dir": [-0.9173, -0.2768, -0.2864],
+      "color": "#33466f",
+      "strength": 0.05,
+      "phase": "night",
+      "photo": "christmas-2025-ad0a3687"
      }
     }
    ]
   },
   "lexington": {
    "name": "Lexington, Kentucky",
-   "lat": 38.042,
-   "lng": -84.502,
+   "lat": 38.027,
+   "lng": -84.505,
    "center_from": "map",
-   "radius_m": 2500,
+   "radius_m": 3500,
    "timezone": "America/New_York",
    "area_only": false,
    "ask_first": false,
@@ -2130,7 +2238,7 @@
      "sun": {
       "azimuth": 257.2,
       "elevation": -14.5,
-      "dir": [-0.9444, -0.2138, -0.2496],
+      "dir": [-0.9444, -0.2139, -0.2496],
       "color": "#33466f",
       "strength": 0.05,
       "phase": "night",
@@ -2145,7 +2253,7 @@
      "sun": {
       "azimuth": 221.9,
       "elevation": 44.8,
-      "dir": [-0.474, -0.5278, 0.7048],
+      "dir": [-0.4739, -0.5276, 0.705],
       "color": "#fff7ec",
       "strength": 1.0,
       "phase": "day",
@@ -2160,11 +2268,56 @@
      "sun": {
       "azimuth": 193.5,
       "elevation": 44.6,
-      "dir": [-0.1668, -0.6922, 0.7022],
+      "dir": [-0.1668, -0.692, 0.7024],
       "color": "#fff7ec",
       "strength": 1.0,
       "phase": "day",
       "photo": "uk-engineering-takes-flight-2026-ad0a6884-duplicate"
+     }
+    },
+    "rocco": {
+     "clock": {
+      "utc_offset": -4,
+      "why": "Dusk photos from May to October 2026 line up with Eastern daylight time"
+     },
+     "sun": {
+      "azimuth": 258.7,
+      "elevation": 39.6,
+      "dir": [-0.7554, -0.1511, 0.6376],
+      "color": "#fff5e6",
+      "strength": 0.98,
+      "phase": "day",
+      "photo": "rocco-ad0a9106"
+     }
+    },
+    "uk-engineering-headshots-2025": {
+     "clock": {
+      "utc_offset": -5,
+      "why": "Clock stayed on winter time (UTC-5) from summer 2025 to March 2026"
+     },
+     "sun": {
+      "azimuth": 239.9,
+      "elevation": 30.5,
+      "dir": [-0.7458, -0.4317, 0.5074],
+      "color": "#fff1dd",
+      "strength": 0.95,
+      "phase": "day",
+      "photo": "uk-engineering-headshots-2025-ad0a1154-2"
+     }
+    },
+    "kentucky-kernel-lunar-new-year-jan-31-2025": {
+     "clock": {
+      "utc_offset": -5,
+      "why": "Eastern standard time: the sky outside is just after sunset"
+     },
+     "sun": {
+      "azimuth": 254.4,
+      "elevation": -7.8,
+      "dir": [-0.9541, -0.2667, -0.1362],
+      "color": "#737fb4",
+      "strength": 0.1,
+      "phase": "dusk",
+      "photo": "kentucky-kernel-lunar-new-year-jan-31-2025-ad0a7674"
      }
     }
    },
@@ -2172,23 +2325,23 @@
     {
      "id": "lex-downtown",
      "album": "lex",
-     "name": "Downtown at night",
+     "name": "Downtown at night, Broadway and Vine",
      "photos": [
       "lex-ad0a3433-2",
       "bourbon-rye",
       "lex-ad0a3536"
      ],
-     "pin": "needed",
-     "lat": null,
-     "lng": null,
+     "pin": "estimate",
+     "lat": 38.0478,
+     "lng": -84.5003,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 30,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 257.2,
       "elevation": -14.5,
-      "dir": [-0.9444, -0.2138, -0.2496],
+      "dir": [-0.9444, -0.2138, -0.2497],
       "color": "#33466f",
       "strength": 0.05,
       "phase": "night",
@@ -2213,7 +2366,7 @@
      "sun": {
       "azimuth": 249.1,
       "elevation": -4.7,
-      "dir": [-0.9312, -0.3552, -0.0817],
+      "dir": [-0.9312, -0.3553, -0.0816],
       "color": "#ba88a4",
       "strength": 0.17,
       "phase": "dusk",
@@ -2229,11 +2382,11 @@
      ],
      "pin": "estimate",
      "lat": 38.0369,
-     "lng": -84.506,
+     "lng": -84.5057,
      "height_m": 1.7,
      "height_from": "ground",
-     "heading": null,
-     "heading_from": null,
+     "heading": 270,
+     "heading_from": "estimate",
      "sun": {
       "azimuth": 249.8,
       "elevation": -5.5,
@@ -2259,7 +2412,7 @@
      "sun": {
       "azimuth": 221.9,
       "elevation": 44.8,
-      "dir": [-0.474, -0.5278, 0.7048],
+      "dir": [-0.4739, -0.5276, 0.705],
       "color": "#fff7ec",
       "strength": 1.0,
       "phase": "day",
@@ -2281,11 +2434,280 @@
      "sun": {
       "azimuth": 193.5,
       "elevation": 44.6,
-      "dir": [-0.1668, -0.6922, 0.7022],
+      "dir": [-0.1668, -0.692, 0.7024],
       "color": "#fff7ec",
       "strength": 1.0,
       "phase": "day",
       "photo": "uk-engineering-takes-flight-2026-ad0a6884-duplicate"
+     }
+    },
+    {
+     "id": "rocco-maxwell",
+     "album": "rocco",
+     "name": "Maxwell Place and its garden",
+     "photos": [
+      "rocco-ad0a8708",
+      "rocco-ad0a8724",
+      "rocco-ad0a8766",
+      "rocco-portrait",
+      "rocco-ad0a8791",
+      "rocco-ad0a8802",
+      "rocco-ad0a8815"
+     ],
+     "pin": "estimate",
+     "lat": 38.0361,
+     "lng": -84.5028,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 280,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 249.6,
+      "elevation": 48.0,
+      "dir": [-0.6277, -0.2337, 0.7426],
+      "color": "#fff7ec",
+      "strength": 1,
+      "phase": "day",
+      "photo": "rocco-portrait"
+     }
+    },
+    {
+     "id": "rocco-commons",
+     "album": "rocco",
+     "name": "Alumni Commons",
+     "photos": [
+      "rocco-ad0a8863"
+     ],
+     "pin": "estimate",
+     "lat": 38.0344,
+     "lng": -84.5045,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 60,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 252.8,
+      "elevation": 45.2,
+      "dir": [-0.6726, -0.2081, 0.7101],
+      "color": "#fff7ec",
+      "strength": 1,
+      "phase": "day",
+      "photo": "rocco-ad0a8863"
+     }
+    },
+    {
+     "id": "rocco-library-sign",
+     "album": "rocco",
+     "name": "William T. Young Library, from the entrance sign",
+     "photos": [
+      "rocco-ad0a8882",
+      "rocco-ad0a8928",
+      "rocco-ad0a8952",
+      "rocco-ad0a9015",
+      "rocco-ad0a9032",
+      "rocco-ad0a9037",
+      "rocco-ad0a9054"
+     ],
+     "pin": "estimate",
+     "lat": 38.0343,
+     "lng": -84.5036,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 133,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 254.0,
+      "elevation": 44.1,
+      "dir": [-0.6899, -0.1974, 0.6964],
+      "color": "#fff7eb",
+      "strength": 1.0,
+      "phase": "day",
+      "photo": "rocco-ad0a9015"
+     }
+    },
+    {
+     "id": "rocco-wildcat",
+     "album": "rocco",
+     "name": "The Wildcat statue",
+     "photos": [
+      "rocco-ad0a9057",
+      "rocco-ad0a9106"
+     ],
+     "pin": "estimate",
+     "lat": 38.039,
+     "lng": -84.5012,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 235,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 258.7,
+      "elevation": 39.6,
+      "dir": [-0.7554, -0.1513, 0.6375],
+      "color": "#fff5e6",
+      "strength": 0.98,
+      "phase": "day",
+      "photo": "rocco-ad0a9106"
+     }
+    },
+    {
+     "id": "rocco-student-center",
+     "album": "rocco",
+     "name": "Gatton Student Center",
+     "photos": [
+      "rocco-ad0a9148",
+      "rocco-ad0a9173",
+      "rocco-ad0a9192",
+      "rocco-ad0a9211"
+     ],
+     "pin": "estimate",
+     "lat": 38.0396,
+     "lng": -84.503,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 0,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 261.8,
+      "elevation": 36.3,
+      "dir": [-0.7981, -0.1151, 0.5914],
+      "color": "#fff4e3",
+      "strength": 0.97,
+      "phase": "day",
+      "photo": "rocco-ad0a9192"
+     }
+    },
+    {
+     "id": "rocco-engineering",
+     "album": "rocco",
+     "name": "Pigman College of Engineering courtyard",
+     "photos": [
+      "rocco-ad0a9238",
+      "rocco-ad0a9246",
+      "rocco-ad0a9280",
+      "rocco-ad0a9305",
+      "rocco-ad0a9321",
+      "rocco-ad0a9329",
+      "rocco-ad0a9339",
+      "rocco-ad0a9343",
+      "rocco-ad0a9367"
+     ],
+     "pin": "estimate",
+     "lat": 38.0377,
+     "lng": -84.5054,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 225,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 263.8,
+      "elevation": 34.0,
+      "dir": [-0.8245, -0.0894, 0.5587],
+      "color": "#fff3e0",
+      "strength": 0.96,
+      "phase": "day",
+      "photo": "rocco-ad0a9321"
+     }
+    },
+    {
+     "id": "rocco-memorial-hall",
+     "album": "rocco",
+     "name": "Memorial Hall, from the lawn",
+     "photos": [
+      "rocco-ad0a9392",
+      "rocco-ad0a9418",
+      "rocco-ad0a9433",
+      "rocco-ad0a9443",
+      "rocco-toss",
+      "rocco-ad0a9505",
+      "rocco-ad0a9508",
+      "rocco-ad0a9516",
+      "rocco-ad0a9545",
+      "rocco-ad0a9581"
+     ],
+     "pin": "estimate",
+     "lat": 38.0375,
+     "lng": -84.5071,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 145,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 266.3,
+      "elevation": 31.0,
+      "dir": [-0.8554, -0.0551, 0.515],
+      "color": "#fff1dd",
+      "strength": 0.95,
+      "phase": "day",
+      "photo": "rocco-ad0a9505"
+     }
+    },
+    {
+     "id": "rocco-library-lawn",
+     "album": "rocco",
+     "name": "William T. Young Library, from the lawn",
+     "photos": [
+      "rocco-ad0a9641"
+     ],
+     "pin": "estimate",
+     "lat": 38.0337,
+     "lng": -84.5028,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 133,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 268.0,
+      "elevation": 29.0,
+      "dir": [-0.8745, -0.0308, 0.4841],
+      "color": "#fff0d9",
+      "strength": 0.94,
+      "phase": "day",
+      "photo": "rocco-ad0a9641"
+     }
+    },
+    {
+     "id": "headshots-engineering",
+     "album": "uk-engineering-headshots-2025",
+     "name": "Pigman College of Engineering courtyard",
+     "photos": "*",
+     "pin": "estimate",
+     "lat": 38.0377,
+     "lng": -84.5054,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 240,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 239.9,
+      "elevation": 30.5,
+      "dir": [-0.7458, -0.4318, 0.5073],
+      "color": "#fff1dd",
+      "strength": 0.95,
+      "phase": "day",
+      "photo": "uk-engineering-headshots-2025-ad0a1154-2"
+     }
+    },
+    {
+     "id": "lunar-new-year-panda",
+     "album": "kentucky-kernel-lunar-new-year-jan-31-2025",
+     "name": "Panda Cuisine",
+     "photos": "*",
+     "pin": "estimate",
+     "lat": 38.0042,
+     "lng": -84.5174,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 70,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 254.4,
+      "elevation": -7.8,
+      "dir": [-0.9541, -0.2669, -0.1359],
+      "color": "#7380b4",
+      "strength": 0.1,
+      "phase": "dusk",
+      "photo": "kentucky-kernel-lunar-new-year-jan-31-2025-ad0a7674"
      }
     }
    ]
@@ -2299,6 +2721,7 @@
    "timezone": "America/Indiana/Indianapolis",
    "area_only": true,
    "ask_first": false,
+   "wide": true,
    "albums": {
     "eagle": {
      "clock": {
@@ -2350,6 +2773,7 @@
    "timezone": "America/Chicago",
    "area_only": true,
    "ask_first": false,
+   "wide": true,
    "albums": {
     "huntsville-ducks-spring-2026": {
      "clock": {

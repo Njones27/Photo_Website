@@ -1,6 +1,7 @@
 // Private S3 buckets + CloudFront for the gallery. Three origins behind one domain:
 //   default        -> site bucket, filled from dist/ on every deploy (gallery.html, portfolio.js, shared/, est/)
 //   /p/* /k/* /t/* -> media bucket, the generated photo files, filled from Nathan's Mac by script/publish_photos.sh
+//   /w/*           -> media bucket too, the heavy files of the 3D places, from the same script
 //   /api/*         -> the HTTP API (booking form), same origin so there is no CORS
 // Optional custom domain when Web.DomainName and Web.HostedZoneId are set, plus its www name unless Web.IncludeWww is
 // false (a subdomain such as dev.nathanjonesphoto.co has no www). Outside prod every response says noindex.
@@ -25,8 +26,8 @@ import { configBoolean, configOptionalBoolean, configString } from '../lib/confi
 /** The page CloudFront serves at `/`. */
 export const ROOT_OBJECT = 'gallery.html';
 
-/** Path prefixes served from the media bucket (see scripts/build_site_set.py for what each holds). */
-export const MEDIA_PREFIXES = ['p', 'k', 't'] as const;
+/** Path prefixes served from the media bucket (see scripts/build_site_set.py, and scripts/bake/README.md for `w`). */
+export const MEDIA_PREFIXES = ['p', 'k', 't', 'w'] as const;
 
 /**
  * `'sha256-…'` sources for every inline `<script>` in the page, so the CSP can allow exactly those scripts and no

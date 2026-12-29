@@ -2,18 +2,21 @@
 export const PHONE = {
   dpr: 1.5,            // highest pixel density drawn
   anisotropy: 4,       // texture sharpness at low angles
+  hd: false,           // the 4096 px ground pictures
   gridStep: 2,         // use every nth terrain line
-  nearTreesFull: 6000, // baked trees kept in full, closest to the photo spots first...
-  nearTreesStep: 2,    // ...then every nth one...
-  nearTreesGrow: 1.2,  // ...drawn this much larger to fill the gaps
-  farTrees: 34000,     // most trees on the slopes further out
-  farTreeStep: 18,     // metres between them
-  farTreeSize: 10.5,
-  buildings: 9000,     // most buildings, keeping the tall ones and those closest to the photo spots
+  farStep: 2,          // and of the land beyond the block
+  trees: 26000,        // baked trees, most important first
+  farTrees: 22000,     // most trees filled in on the slopes further out
+  farTreeStep: 20,     // metres between them
+  farTreeSize: 17,     // how tall
+  buildings: 5000,     // blocks, most visible first
+  shadow: 1024,        // shadow map size
+  clouds: 3072,        // width of the cloud picture, painted once a place
+  mirror: { scale: 1 / 3, step: 4, buildings: .25, trees: 0 }, // the reflection in water: its size, how coarse its land is, what share of the buildings and trees it shows
 };
 export const COMPUTER = {
-  dpr: 1.75, anisotropy: 8, gridStep: 1, nearTreesFull: Infinity, nearTreesStep: 1, nearTreesGrow: 1,
-  farTrees: 90000, farTreeStep: 12.5, farTreeSize: 8, buildings: 40000,
+  dpr: 1.75, anisotropy: 8, hd: true, gridStep: 1, farStep: 1, trees: 60000, farTrees: 40000, farTreeStep: 13, farTreeSize: 15, buildings: 13000,
+  shadow: 2048, clouds: 4096, mirror: { scale: 1 / 2, step: 4, buildings: .3, trees: .35 },
 };
 export const LOOK = {
   blurMax: .085,       // speed blur at its strongest, as a share of the screen; 0 turns it off
@@ -25,12 +28,15 @@ export const LOOK = {
   spin: 1.3,           // degrees a second the overview turns
   warmSun: [1.163, 1.131, 1.039],   // light on trees and buildings against the light baked into the ground
   warmShade: [.933, .758, .633],
+  mirrorBelow: [110, 150], // metres over the water: the real reflection fades to plain sky between these
+  detail: [120, 650],  // metres: ground materials are full up to the first and gone by the second
+  glow: .55,           // the soft light around lit windows and sun glints
   relief: 1.7,         // height exaggeration in the overview
   reliefCity: 1.25,    // the same where there are buildings, which look wrong stretched
 };
 export const SLOW = {
   frame: .042,         // seconds: a frame longer than this is slow (30 a second is fine, phones saving power run at that)
-  patience: 45,        // slow frames in a row before quality drops
+  patience: 45,        // slow frames in a row before something is given up: the glow, the reflection, the filled-in trees, then sharpness
   dprStep: .75, dprFloor: .8, // each drop, and where the scene gives up and the still version takes over
 };
 export const isPhone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;

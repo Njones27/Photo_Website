@@ -11,7 +11,7 @@ CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacO
 
 class Handler(SimpleHTTPRequestHandler):
     def translate_path(self, path):
-        path = path.split("?")[0]; return os.path.join(HERE, "check.html") if path == "/check.html" else os.path.join(SITE, path.lstrip("/"))
+        path = path.split("?")[0].split("#")[0]; return os.path.join(HERE, "check.html") if path == "/check.html" else os.path.join(SITE, path.lstrip("/"))
     def do_POST(self):
         self.server.answer = self.path, self.rfile.read(int(self.headers["Content-Length"])); self.send_response(204); self.end_headers(); self.server.ready.set()
     def log_message(self, *a): pass
@@ -30,10 +30,10 @@ def draw(server, story, view, w, h, extra=""):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("story"); ap.add_argument("--views", default="overview,0"); ap.add_argument("--fov"); ap.add_argument("--az")
-    ap.add_argument("--out", default="."); ap.add_argument("--posters", action="store_true", help="also write stand-in posters into the place's folder"); o = ap.parse_args()
-    s = ThreadingHTTPServer(("127.0.0.1", 0), Handler); s.ready = threading.Event(); threading.Thread(target=s.serve_forever, daemon=True).start(); extra = (f"&fov={o.fov}" if o.fov else "") + (f"&az={o.az}" if o.az else "")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument("story"); ap.add_argument("--views", default="overview,0"); ap.add_argument("--fov"); ap.add_argument("--az"); ap.add_argument("--eye", help="x_y_z_heading_pitch, to stand anywhere in view 0")
+    ap.add_argument("--out", default="."); ap.add_argument("--name", default=""); ap.add_argument("--posters", action="store_true", help="also write stand-in posters into the place's folder"); o = ap.parse_args()
+    s = ThreadingHTTPServer(("127.0.0.1", 0), Handler); s.ready = threading.Event(); threading.Thread(target=s.serve_forever, daemon=True).start(); extra = (f"&fov={o.fov}" if o.fov else "") + (f"&az={o.az}" if o.az else "") + (f"&eye={o.eye}" if o.eye else "")
     for v in o.views.split(","):
-        f = os.path.join(o.out, f"{o.story}-{v}.png"); draw(s, o.story, v, 1600, 1000, extra).save(f); print(f)
+        f = os.path.join(o.out, f"{o.story}-{v}{o.name}.png"); draw(s, o.story, v, 1600, 1000, extra).save(f); print(f)
     if o.posters:
         for name, v, w, h in (("poster", "overview", 1600, 1000), ("poster-tall", "tall", 900, 1600)): draw(s, o.story, v, w, h, extra).save(os.path.join(SITE, "loc", o.story, name + ".webp"), quality=72, method=6)

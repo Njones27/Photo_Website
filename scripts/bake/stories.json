@@ -1,6 +1,6 @@
 {
  "cr24": {
-  "size_m": 10000, "center": [38.095, -83.515], "buildings": false, "fine": [-2100, 1000, -100, 3500], "near": [-2700, 3900, 3200], "tree_origin": [-1100, 2300],
+  "size_m": 10000, "center": [38.095, -83.515], "city": false, "fine": [-2100, 1000, -100, 3500], "near": [-2700, 3900, 3200],
   "why": "Same block, close-up area and fine grid as the approved Cave Run pilot. The four fitted spots come from scripts/cave_run/spots.json",
   "takeoff_m": 230.7,
   "spots": {
@@ -37,11 +37,5 @@
  "america-250-washington-dc": {
   "size_m": 8000,
   "spots": {"america-250-flyovers": {"pitch": 16, "hfov": 62, "sky": true}}
- },
- "landmarks": {
-  "monument": {"lat": 38.889484, "lng": -77.035279, "top_m": 169.0, "plain": true},
-  "capitol": {"lat": 38.889806, "lng": -77.009056, "top_m": 88.0, "plain": true},
-  "jefferson": {"lat": 38.881389, "lng": -77.036528, "top_m": 39.3, "plain": true},
-  "lincoln": {"lat": 38.889278, "lng": -77.050139, "top_m": 30.0, "plain": true}
  }
 }

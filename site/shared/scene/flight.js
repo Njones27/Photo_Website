@@ -87,7 +87,7 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
     const idle = shown && !out && (s.dive === 0 || s.lift > .97); if (idle) turn += dt;
     let settling = false;
     if (stage && shown) {
-      settling = stage.draw(s, turn, dt);
+      const began = performance.now(); settling = stage.draw(s, turn, dt); stats?.(stage, gapT, performance.now() - began, woke); woke = false;
       slow = dt > SLOW.frame ? slow + 1 : Math.max(0, slow - .5);
       if (slow > SLOW.patience) { slow = 0; if (!stage.lighten()) return giveUp('too slow'); settling = true; } // lightening clears the canvas, so draw once more
       rested = out && !settling;
@@ -95,7 +95,8 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
     if (fade === 0 && onDark) onDark();
     if (settling || idle || ys !== target || fade !== fadeTo) wake();
   }
-  const wake = () => { if (raf || document.hidden || !root.classList.contains('live')) return; if (performance.now() - last > 200) last = performance.now() - 16; raf = requestAnimationFrame(frame); };
+  let woke = true, stats = null; if (new URLSearchParams(location.search).has('stats')) import('./stats.js').then(m => { stats = m.createStats(); });
+  const wake = () => { if (raf || document.hidden || !root.classList.contains('live')) return; if (performance.now() - last > 200) woke = true, last = performance.now() - 16; raf = requestAnimationFrame(frame); };
   const remeasure = () => { measure(); rested = false; wake(); };
 
   function goStill(why) {
