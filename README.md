@@ -55,6 +55,8 @@ Everything works at phone width: the menu stays on screen, Back returns you to w
 | `content/picks.json` | Which photos are story photos, covers and archive photos, per shoot |
 | `content/titles.json` | Every photo's title |
 | `scripts/build_site_set.py` | Builds `site/portfolio.js` and the image files from the Portfolio folder |
+| `scripts/small_photos.py` | Makes the phone sized WebP copies of the photos and lists them in `site/portfolio.js`; run it after `build_site_set.py`, then `node scripts/places.mjs pack` |
+| `scripts/check_weight.mjs` | Opens a site as a phone would and fails when a first visit downloads over 3 MB before scrolling; every deploy runs it |
 | `scripts/preview_server.py` | Serves `site/` locally |
 | `scripts/build_dist.mjs` | Copies the files the live site needs into `dist/` |
 | `backend/` | The booking API (one Lambda) |
@@ -64,6 +66,7 @@ The source photos live in `~/Pictures/Lightroom Saved Photos/Portfolio`, one fol
 
 ```bash
 python3 scripts/build_site_set.py
+python3 scripts/small_photos.py                  # phone sized copies, then: node scripts/places.mjs pack
 ```
 
 Then preview the site at http://localhost:8765/gallery.html:

@@ -204,9 +204,9 @@ export function createStage(canvas, box) {
     cam.projectionMatrix.makePerspective(-pose.cx * k, (vw - pose.cx) * k, pose.cy * k, -(ch - pose.cy) * k, n, Math.max(700, own.uFarSize.value * U * 1.5), cam.coordinateSystem);
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 
-    // blur grows with how fast the ground is passing, never with a slow scroll, and is gone at rest
+    // blur grows with how fast the ground is passing, only in a fast scroll or a jump, and is gone soon after
     const moved = fresh ? 0 : lastPos.distanceTo(pose.pos) / Math.max(.6 * scale, pose.pos.y + .5 * scale) / dt, turned = fresh ? 0 : lastQ.angleTo(pose.quat) / dt;
-    const want = s.hold > .5 ? 0 : clamp((moved - .25) * .07 + (turned - .5) * .035, 0, LOOK.blurMax); blur += (want - blur) * (1 - Math.exp(-dt * 10)); if (blur < .0015) blur = 0;
+    const want = s.hold > .5 ? 0 : LOOK.blurMax * clamp((Math.max(moved, turned * 4) - LOOK.blurFrom) / (LOOK.blurFull - LOOK.blurFrom), 0, 1); blur += (want - blur) * (1 - Math.exp(-dt * (want > blur ? 10 : 25))); if (blur < .0015) blur = 0;
     tmp.copy(pose.pos).sub(lastPos); if (!fresh && tmp.lengthSq() > 1e-10) { tmp.normalize().multiplyScalar(50).add(pose.pos).project(cam); if (Math.abs(tmp.z) < 1) postU.uC.value.set(clamp(tmp.x * .5 + .5, -.2, 1.2), clamp(tmp.y * .5 + .5, -.2, 1.2)); else postU.uC.value.set(.5, .5); }
     lastPos.copy(pose.pos); lastQ.copy(pose.quat); fresh = false;
 

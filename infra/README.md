@@ -26,7 +26,8 @@ One CloudFront distribution per stage serves everything from one domain:
 |---|---|---|
 | `/` and everything else | site bucket (`gallery.html` is the root object) | CI, from `dist/` (`npm run build`) |
 | `/p/*`, `/k/*`, `/t/*` | media bucket (the generated photos) | `script/publish_photos.sh`, from the Mac |
-| `/w/*` | media bucket (the heavy files of the 3D places) | every deploy: `scripts/places.mjs fetch` downloads them from the `places` release, `npm run build` puts them in `dist-w/`, the Web stack uploads them |
+| `/w/*` | media bucket (the heavy files of the 3D places and the phone sized photos) | every deploy: `scripts/places.mjs fetch` downloads them from the `places` release, `npm run build` puts them in `dist-w/`, the Web stack uploads them |
+| `/f/*` | site bucket, kept by browsers for a year | CI, from `dist/f/`: the 3D code, its pictures and the map, in folders `npm run build` names after their content |
 | `/w/*` | media bucket (heavy files of the 3D places) | the same script |
 | `/api/*` | HTTP API and the booking Lambda | CI |
 
@@ -119,6 +120,7 @@ first deploy of each stage, and whenever the photo set changes:
 
 ```bash
 python3 scripts/build_site_set.py
+python3 scripts/small_photos.py     # phone sized copies; release them with: node scripts/places.mjs pack
 infra/script/publish_photos.sh infra/config/app-config-beta.json
 infra/script/publish_photos.sh infra/config/app-config-prod.json
 ```
@@ -140,6 +142,7 @@ merge to main ──> deploy.yml ──> beta: deploy, smoke test ──> prod: 
 
 - PRs only ever reach beta. Prod is reachable only from `main`, after you approve the `prod` environment.
 - Fork PRs and Dependabot run `verify` only and never get AWS credentials.
+- After the smoke test `scripts/check_weight.mjs` opens the site as a phone would. Over 3 MB before scrolling fails the deploy, so a page that got too heavy on beta never reaches prod.
 - The smoke test needs `GET /api/health` to report `"ok":true` and `HEAD /` to return 200.
 - Cicd is never deployed by CI. It holds the role CI runs as, so only `setup_initial.sh` changes it.
 - Break-glass deploy from a laptop: `script/deploy_stacks.sh config/app-config-beta.json`.

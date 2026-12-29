@@ -225,16 +225,28 @@ export class WebStack extends BaseStack {
             })
         ));
 
+        // f/ holds what build_dist.mjs named after its content (the 3D code, its pictures, the map): kept by browsers for a year,
+        // and uploaded before the page that asks for it.
+        const permanent = new s3deploy.BucketDeployment(this, 'DeployPermanent', {
+            sources: [s3deploy.Source.asset(distDir)],
+            destinationBucket: this.bucket,
+            exclude: ['*'],
+            include: ['f/*'],
+            cacheControl: [s3deploy.CacheControl.fromString('public, max-age=31536000, immutable')],
+            prune: false,
+        });
+
         // prune: false, so a file dropped from the site lingers instead of breaking a page someone still has open.
         const site = new s3deploy.BucketDeployment(this, 'DeploySite', {
             sources: [s3deploy.Source.asset(distDir)],
             destinationBucket: this.bucket,
+            exclude: ['f/*'],
             prune: false,
             cacheControl: [s3deploy.CacheControl.fromString(REVALIDATE)],
             distribution: this.distribution,
             distributionPaths: ['/*'],
         });
-        for (const upload of places) site.node.addDependency(upload);
+        for (const upload of [permanent, ...places]) site.node.addDependency(upload);
 
         this.putParameter('WebBucketName', this.bucket.bucketName);
         this.putParameter('MediaBucketName', this.mediaBucket.bucketName);

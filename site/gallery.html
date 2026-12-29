@@ -60,6 +60,20 @@ img { max-width: 100%; }
 }
 #book { scroll-margin-top: 64px; } /* clear of the fixed top bar */
 .top-links { display: flex; gap: 22px; }
+/* the switch for the 3D: a small track with a knob, and the word beside it */
+.cine { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -8px 0; padding: 0; border: 0; background: none; color: var(--ink); font: 400 14px/1 var(--text); white-space: nowrap; cursor: pointer; }
+.cine i { flex: none; box-sizing: border-box; width: 28px; height: 16px; padding: 2px; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--ink) 55%, transparent); transition: background-color .2s ease, border-color .2s ease; }
+.cine i::before { content: ""; display: block; width: 10px; height: 10px; border-radius: 50%; background: color-mix(in oklab, var(--ink) 70%, transparent); transition: translate .2s var(--ease-out), background-color .2s ease; }
+.cine[aria-checked="true"] i { background: var(--glow); border-color: var(--glow); }
+.cine[aria-checked="true"] i::before { translate: 12px 0; background: var(--deep); }
+.cine:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; border-radius: 4px; }
+@media (max-width: 480px) { /* phones: name, switch and both links on one row; with Back there too, the narrowest leave the name out */
+  .top { gap: 10px; padding-inline: max(14px, env(safe-area-inset-left, 0px)); }
+  .top .top-l { gap: 8px; } .top .top-links { gap: 12px; } .top .mark { font-size: 17px; }
+  .top :is(a.book-link, .cine) { font-size: 13px; } .cine { gap: 6px; } .cine i { width: 24px; height: 14px; } .cine i::before { width: 8px; height: 8px; } .cine[aria-checked="true"] i::before { translate: 10px 0; }
+}
+@media (max-width: 400px) { .top-back:not([hidden]) + .mark { display: none; } }
+@media (prefers-reduced-motion: reduce) { .cine i, .cine i::before { transition: none; } }
 .top a.book-link { font-size: 14px; text-decoration: none; white-space: nowrap; padding: 10px 0; border-bottom: 1px solid var(--glow); line-height: 1; }
 
 /* ---------- hero ---------- */
@@ -158,8 +172,9 @@ img { max-width: 100%; }
 /* ---------- story opener ---------- */
 .story { position: relative; }
 .opener { height: 165svh; position: relative; }
+.opener-pin picture { display: contents; }
 .opener-pin { position: sticky; top: 0; height: 100svh; overflow: hidden; cursor: zoom-in; }
-.opener-pin > img { width: 100%; height: 100%; object-fit: cover; }
+.opener-pin img { width: 100%; height: 100%; object-fit: cover; }
 .opener-pin::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(to top, color-mix(in oklab, var(--deep) 90%, transparent) 0%, color-mix(in oklab, var(--deep) 30%, transparent) 45%, transparent 65%); }
 .opener-copy { position: absolute; z-index: 1; left: var(--gl); right: var(--gr); bottom: calc(max(84px, 9vh) + env(safe-area-inset-bottom, 0px)); max-width: 980px; pointer-events: none; }
@@ -177,7 +192,7 @@ img { max-width: 100%; }
 /* a vertical cover on a wide screen: hang the whole photo to the right, lit by a blur of itself, title on the left */
 @media (min-aspect-ratio: 1 / 1) {
   .opener-pin.is-tall::before { content: ""; position: absolute; inset: -12%; background: inherit; filter: blur(48px) saturate(1.25) brightness(.42); }
-  .opener-pin.is-tall > img { position: relative; box-sizing: border-box; padding: max(64px, 8svh) 0 max(28px, 4svh); object-fit: contain; object-position: 84% 50%;
+  .opener-pin.is-tall img { position: relative; box-sizing: border-box; padding: max(64px, 8svh) 0 max(28px, 4svh); object-fit: contain; object-position: 84% 50%;
     filter: drop-shadow(0 30px 60px rgba(0, 0, 0, .55)); }
   .opener-pin.is-tall::after { background: linear-gradient(to right, color-mix(in oklab, var(--deep) 70%, transparent), transparent 55%); }
   /* the copy takes all the room left of the photo: --pw is the photo's on-screen width, from its aspect ratio */
@@ -190,7 +205,7 @@ img { max-width: 100%; }
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .opener-pin > img { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% exit 40%; }
+    .opener-pin img { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% exit 40%; }
     @keyframes settle { from { scale: 1.12; } to { scale: 1; } }
   }
 }
@@ -273,6 +288,7 @@ img { max-width: 100%; }
 /* the estimator: your photos as a hand of prints, chosen on a strip of film. Adding a photo drops a print onto the pile
    with a warm yellow flare and a small shake; removing one lifts it off and the hand closes up. */
 .estimate { --flare: #f6c64a; --paper: #f3f1ec; --remove: #c3c7cd; }
+.estimate:not(.near) .ph { background-image: none !important; } /* the prints are not fetched until the section is close */
 .estimate img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
 .est-fan { position: relative; height: 270px; margin-top: 18px; overflow: hidden; }
 .estimate .ph { display: block; width: 100%; aspect-ratio: 1; background-color: #111; background-size: 600% 400%; background-repeat: no-repeat; }
@@ -371,8 +387,6 @@ textarea { min-height: 120px; resize: vertical; }
 
 footer { padding: 28px var(--gr) calc(96px + env(safe-area-inset-bottom, 0px)) var(--gl); border-top: 1px solid var(--faint);
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--muted); }
-
-footer button { padding: 10px 0; margin: -10px 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 
 /* ---------- why there is no 3D ---------- */
 .still-note { position: fixed; z-index: 16; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; box-sizing: border-box; width: max-content; max-width: min(620px, calc(100vw - 24px));
@@ -508,6 +522,27 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
   .fly-copy.outro { bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 }
 
+/* the cover's figure lies over the words, but only the photo itself takes taps */
+.fly-cover { pointer-events: none; } .fly-cover .cover { pointer-events: auto; }
+
+/* Cinematics off: a still picture of the place with the story's name, then every photo in a grid */
+.quick { margin-bottom: clamp(56px, 10vh, 110px); }
+.quick, .quick + .shots { margin-inline: calc(-1 * var(--page-edge, 0px)); }
+.quick-head { position: relative; padding: 48px var(--gr) 24px var(--gl); overflow: clip; }
+.quick-head.has-still { box-sizing: border-box; min-height: min(64vh, 620px); min-height: min(64svh, 620px); display: flex; align-items: flex-end; padding-top: 96px; }
+.quick-head > picture { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
+.quick-head > picture img { width: 100%; height: 100%; object-fit: cover; }
+.quick-head .fly-copy { position: relative; left: auto; right: auto; bottom: auto; }
+.quick-head .fly-copy .ttl { font-size: clamp(38px, min(5.6vw, 13vh), 88px); }
+.quick-head:not(.has-still) .fly-copy::before { content: none; }
+.shots { --row: clamp(230px, 25vw, 380px); display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--gr) 0 var(--gl); }
+.shots button { all: unset; box-sizing: border-box; cursor: zoom-in; min-width: 0; flex: var(--ar) 1 calc(var(--ar) * var(--row)); max-width: calc(var(--ar) * var(--row) * 1.8); aspect-ratio: var(--ar); background-size: cover; }
+.shots button img { width: 100%; height: 100%; object-fit: cover; }
+.shots button:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+.shots .end { flex: 999 1 0; height: 0; } /* keeps the last row from stretching */
+.quick .credit { padding: 0 var(--gr) 0 var(--gl); }
+@media (max-width: 760px) { .shots { --row: 190px; gap: 5px; } .shots button { max-width: none; } }
+
 .stays .place-back { bottom: auto; }
 .stays .place-view { position: relative; height: 100vh; height: 100svh; background: none; -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
 .stays :is(.fly, .lift) .pin { position: relative; height: auto; overflow: visible; }
@@ -522,7 +557,7 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
 
 <header class="top">
   <div class="top-l"><button class="top-back" id="top-back" type="button" hidden><span>Back</span></button><a class="mark" href="#home">Nathan Jones</a></div>
-  <nav class="top-links" aria-label="Site"><a class="book-link" href="#archive">Archive</a><a class="book-link" href="#book">Book<span class="long"> a session</span></a></nav>
+  <nav class="top-links" aria-label="Site"><button type="button" class="cine" id="cine" role="switch" aria-checked="true"><i></i>Cinematics</button><a class="book-link" href="#archive">Archive</a><a class="book-link" href="#book">Book<span class="long"> a session</span></a></nav>
 </header>
 
 <main>
@@ -530,7 +565,7 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
   <div id="v-home" class="view">
     <section class="hero" aria-label="Introduction">
       <div class="hero-pin">
-        <img id="hero-img" alt="" fetchpriority="high">
+        <picture><source id="hero-small" media="(max-width: 760px), (max-height: 500px)"><img id="hero-img" alt="" fetchpriority="high"></picture>
         <div class="hero-in">
           <div class="hero-copy">
             <div>
@@ -599,7 +634,6 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
 <footer>
   <span>© 2026 Nathan Jones Photography</span>
   <a href="https://www.instagram.com/nathanjones.jpeg" target="_blank" rel="noopener">Instagram</a>
-  <button type="button" id="toggle-3d" hidden>Turn 3D off</button>
 </footer>
 
 <div class="still-note" id="still-note" role="status" hidden><p></p><button type="button" class="on">Turn it on</button><button type="button" class="no" aria-label="Close this note">Close</button></div>
@@ -612,7 +646,7 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
 <script src="portfolio.js"></script>
 <script src="shared/core.js"></script>
 <script>
-const { D, byId, inAlbum, src, url, thumbHTML, isPortrait, takenAt, monthYear, readoutHTML, gear, setAmbient, viewer, reduced } = NJ;
+const { D, byId, inAlbum, src, url, thumbHTML, pick, coverOf, isPortrait, takenAt, monthYear, readoutHTML, gear, setAmbient, viewer, reduced } = NJ;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = s => document.querySelector(s);
 
@@ -696,6 +730,7 @@ const labelHTML = p => `<strong>${esc(capOf(p))}</strong>${esc([takenAt(p), mont
 /* ---------- home ---------- */
 /* the portfolio's main cover: the Cave Run from Above story cover Nathan picked */
 const hero = byId[D.stories.cr24?.cover] || byId[CATS[0].stories[0].cover];
+if (hero.md) $('#hero-small').srcset = coverOf(hero); else $('#hero-small').remove();
 $('#hero-img').src = src(hero);
 $('#hero-img').alt = hero.album === 'cr24' ? 'Autumn forest in full color above Cave Run Lake, with ridges and blue sky beyond, seen from a drone' : capOf(hero);
 $('#hero-label').innerHTML = labelHTML(hero);
@@ -704,7 +739,7 @@ setAmbient(hero);
 $('#tiles').innerHTML = CATS.map(c => {
   const p = byId[c.tile] || (c.stories.length ? byId[c.stories[0].cover] : inAlbum(c.albums[0])[0]);
   const sub = c.stories.length ? `${plural(c.stories.length, 'story')}, ${c.photoCount} photos` : (c.blurb ? `${c.blurb} ${c.photoCount} photos` : `${c.photoCount} photos`);
-  return `<a class="tile${isPortrait(p) ? ' is-tall' : ''}" href="#${c.id}" style="--pglow:${p.color.glow};background-image:url(${p.lqip || ''})"><img ${p.src ? `src="${src(p)}"` : `data-pack="${p.id}"`} alt="" loading="lazy" decoding="async"><span class="tile-copy"><span class="nm">${esc(c.title)}</span><span class="sub">${esc(sub)}</span></span></a>`;
+  return `<a class="tile${isPortrait(p) ? ' is-tall' : ''}" href="#${c.id}" style="--pglow:${p.color.glow};background-image:url(${p.lqip || ''})"><img loading="lazy" decoding="async" ${p.src || p.sm ? pick(p, '(max-width: 560px) 100vw, (max-width: 1000px) 50vw, 33vw') : `data-pack="${p.id}"`} alt=""><span class="tile-copy"><span class="nm">${esc(c.title)}</span><span class="sub">${esc(sub)}</span></span></a>`;
 }).join('');
 document.querySelectorAll('#tiles img[data-pack]').forEach(img => url(byId[img.dataset.pack]).then(u => { img.src = u; }));
 
@@ -800,6 +835,7 @@ const est = { r: RATES[2], n: 15 };
 const estMin = r => r.per ? 1 : r.incl;
 const estPhoto = (r, i) => { const k = i % EST_COUNT[r.id];
   return `background-image:url(est/${r.id}.jpg?v=2);background-position:${(k % 6) * 20}% ${Math.floor(k / 6) * 100 / 3}%`; };
+if ('IntersectionObserver' in window) { const io = new IntersectionObserver(([en]) => { if (en.isIntersecting) { io.disconnect(); $('.estimate').classList.add('near'); } }, { rootMargin: '100% 0px' }); io.observe($('.estimate')); } else $('.estimate').classList.add('near');
 const estBox = $('.estimate'), fan = $('.est-fan'), cards = [...fan.children], scrub = $('#est-scrub'), strip = scrub.querySelector('.strip');
 const buzz = ms => { if (navigator.userActivation?.hasBeenActive && !reduced) try { navigator.vibrate?.(ms); } catch {} };
 let fanN = 0, landT = 0, closeT = 0, built = null;
@@ -906,39 +942,55 @@ function hangPlan(s, photos) {
   }
   return out;
 }
-const printBtn = (p, s, all) => `<button class="print" data-story-id="${s.id}" data-i="${all.indexOf(p.id)}" data-photo="${p.id}" style="--pglow:${p.color.glow}" aria-label="Open ${esc(capOf(p))}">
-  <img src="${src(p)}" alt="${esc(capOf(p))}" width="${p.w}" height="${p.h}" loading="lazy" decoding="async" style="background-image:url(${p.lqip});--ar:${(p.w / p.h).toFixed(4)}"></button>`;
+/* how wide a print is shown, the same sums as in the styles above */
+const printSize = (p, kind) => { const ar = p.w / p.h, tall = n => `${(n * ar).toFixed(1)}vh`;
+  return kind === 'cover' ? `min(100vw, ${tall(82)})` : `(max-width: 760px) 100vw, ${kind === 'pair' ? `min(${tall(84)}, 560px, 50vw)` : kind === 'tall' ? `min(${tall(84)}, 100vw)` : `min(${kind.includes('feature') ? 1240 : 1060}px, ${tall(kind.includes('feature') ? 82 : 78)}, 100vw)`}`; };
+const printBtn = (p, s, all, kind) => `<button class="print" data-story-id="${s.id}" data-i="${all.indexOf(p.id)}" data-photo="${p.id}" style="--pglow:${p.color.glow}" aria-label="Open ${esc(capOf(p))}">
+  <img loading="lazy" decoding="async" ${pick(p, printSize(p, kind))} alt="${esc(capOf(p))}" width="${p.w}" height="${p.h}" style="background-image:url(${p.lqip});--ar:${(p.w / p.h).toFixed(4)}"></button>`;
 const LOW_COPY = new Set(['raptor']); // stories whose opener copy sits lower so it clears the subject
 const quoteHTML = s => s.quote ? `<figure class="note quote"><blockquote>“${esc(s.quote)}”</blockquote><figcaption>Nathan Jones</figcaption></figure>`
   : s.note ? `<p class="note">${esc(s.note)}</p>` : '';
 const placeBack = k => `<div class="place-back" aria-hidden="true"><div class="place-view"><picture><source media="(max-aspect-ratio: 1/1)" srcset="loc/${k}/poster-tall.webp"><img src="loc/${k}/poster.webp" alt="" loading="lazy" decoding="async"></picture></div></div>`;
 const creditItems = credit => credit.map(c => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.text)}</a>, ${esc(c.license)}</li>`).join('');
 const creditHTML = credit => `<ul class="credit" aria-label="Map data">${creditItems(credit)}</ul>`;
+/** With Cinematics off a story, or a shoot in the archive, opens with a still picture of its place, if it has one. */
+const quickHead = (k, title, more = '') => `<header class="quick-head${places[k] ? ' has-still' : ''}">${places[k] ? `<picture><source media="(max-aspect-ratio: 1/1)" srcset="loc/${k}/poster-tall.webp"><img loading="lazy" decoding="async" src="loc/${k}/poster.webp" alt=""></picture>` : ''}<div class="fly-copy">${title}<div class="where">${esc(whereOf(D.albums[k]))}</div>${more}</div></header>`;
+const shotsHTML = (s, photos, all) => `<div class="shots">${photos.map(id => { const p = byId[id];
+  return `<button type="button" data-story-id="${s.id}" data-i="${all.indexOf(id)}" data-photo="${id}" style="--ar:${(p.w / p.h).toFixed(4)};background-image:url(${p.lqip})" aria-label="Open ${esc(capOf(p))}"><img loading="lazy" decoding="async" ${pick(p, `(max-width: 760px) ${p.w > p.h ? 100 : 50}vw, ${Math.round(480 * p.w / p.h)}px`)} alt="${esc(capOf(p))}"></button>`; }).join('')}<span class="end"></span></div>`;
 /** One shoot in the archive: its place, with no photo opening out of it because Nathan picked no cover for these. */
-const shootHTML = k => `
-  <article class="shoot has-place ${scene ? 'flies' : 'stays'}" data-place="${k}" aria-label="Where it was taken">
+const shootHTML = k => !scene ? quickHead(k, `<p class="ttl">${esc(D.albums[k].title)}</p>`) : `
+  <article class="shoot has-place flies" data-place="${k}" aria-label="Where it was taken">
     ${placeBack(k)}
     <div class="fly"><div class="pin"><div class="fly-copy intro">
       <p class="ttl">${esc(D.albums[k].title)}</p><div class="where">${esc(whereOf(D.albums[k]))}</div>
-      <button type="button" class="fly-again to-photos">Go to the photos</button>
+      <button type="button" class="fly-again to-photos">Skip to photos</button>
     </div></div></div>
   </article>`;
 function storyHTML(s, si) {
   const a = D.albums[s.album], cover = byId[s.cover], all = [s.cover, ...s.photos];
-  const place = places[s.album]; let spot = 0; // where the last photo was taken: the view travels only when the next one is from somewhere else
+  const place = places[s.album];
+  if (!scene) {
+    const here = all.filter(id => id === s.cover || !byId[id].elsewhere), rest = all.filter(id => !here.includes(id));
+    return `
+  <article class="story quick" id="${s.id}" data-story="${si}" aria-labelledby="${s.id}-h">
+    ${quickHead(s.album, `<h2 class="ttl" id="${s.id}-h">${esc(titleOf(s))}</h2>`, quoteHTML(s))}
+    ${shotsHTML(s, here, all)}${place ? creditHTML(place.credit) : ''}
+  </article>${rest.length ? shotsHTML(s, rest, all) : ''}`;
+  }
+  let spot = 0; // where the last photo was taken: the view travels only when the next one is from somewhere else
   const hang = photos => hangPlan(s, photos).map(h => {
     const next = place?.spotOf[h.ps[0].id] ?? spot, moves = next !== spot ? ' moves' : ''; spot = next;
-    if (h.type === 'pair') return `<div class="hang pair${moves}">${h.ps.map(p => `<figure>${printBtn(p, s, all)}<figcaption class="label">${labelHTML(p)}</figcaption></figure>`).join('')}</div>`;
+    if (h.type === 'pair') return `<div class="hang pair${moves}">${h.ps.map(p => `<figure>${printBtn(p, s, all, 'pair')}<figcaption class="label">${labelHTML(p)}</figcaption></figure>`).join('')}</div>`;
     const p = h.ps[0];
-    return `<figure class="hang ${h.type}${h.flip ? ' flip' : ''}${moves}">${printBtn(p, s, all)}<figcaption class="label">${labelHTML(p)}</figcaption></figure>`;
+    return `<figure class="hang ${h.type}${h.flip ? ' flip' : ''}${moves}">${printBtn(p, s, all, h.type)}<figcaption class="label">${labelHTML(p)}</figcaption></figure>`;
   }).join('');
   const away = place ? s.photos.filter(id => byId[id].elsewhere) : [], hangs = hang(s.photos.filter(id => !away.includes(id)));
   if (place) return `
-  <article class="story has-place ${scene ? 'flies' : 'stays'}" id="${s.id}" data-story="${si}" data-place="${s.album}" aria-labelledby="${s.id}-h">
+  <article class="story has-place flies" id="${s.id}" data-story="${si}" data-place="${s.album}" aria-labelledby="${s.id}-h">
     ${placeBack(s.album)}
     <div class="fly"><div class="pin">
-      <div class="fly-copy intro"><h2 class="ttl" id="${s.id}-h">${esc(titleOf(s))}</h2><div class="where">${esc(whereOf(a))}</div>${quoteHTML(s)}</div>
-      <figure class="fly-cover${isPortrait(cover) ? ' is-tall' : ''}" style="--ar:${(cover.w / cover.h).toFixed(4)}"><div class="cover">${printBtn(cover, s, all)}</div><figcaption class="label">${labelHTML(cover)}</figcaption></figure>
+      <div class="fly-copy intro"><h2 class="ttl" id="${s.id}-h">${esc(titleOf(s))}</h2><div class="where">${esc(whereOf(a))}</div>${quoteHTML(s)}<button type="button" class="fly-again to-photos">Skip to photos</button></div>
+      <figure class="fly-cover${isPortrait(cover) ? ' is-tall' : ''}" style="--ar:${(cover.w / cover.h).toFixed(4)}"><div class="cover">${printBtn(cover, s, all, 'cover')}</div><figcaption class="label">${labelHTML(cover)}</figcaption></figure>
     </div></div>
     <div class="wall">${hangs}</div>
     <div class="lift"><div class="pin"><div class="fly-copy outro">
@@ -951,7 +1003,7 @@ function storyHTML(s, si) {
   <article class="story" id="${s.id}" data-story="${si}" aria-labelledby="${s.id}-h">
     <div class="opener">
       <div class="opener-pin${isPortrait(cover) ? ' is-tall' : ''}" data-story-id="${s.id}" data-i="0" data-photo="${cover.id}" role="button" tabindex="0" aria-label="Open ${esc(capOf(cover))}" style="background:url(${cover.lqip}) center/cover;--ar:${(cover.w / cover.h).toFixed(3)}">
-        <img src="${src(cover)}" alt="${esc(capOf(cover))}" loading="lazy" decoding="async">
+        <picture>${cover.sm ? `<source media="(max-width: 760px), (max-height: 500px)" srcset="${coverOf(cover)}">` : ''}<img loading="lazy" decoding="async" src="${src(cover)}" alt="${esc(capOf(cover))}"></picture>
         <div class="opener-copy${LOW_COPY.has(s.id) ? ' is-low' : ''}">
           <h2 id="${s.id}-h">${esc(titleOf(s))}</h2>
           <div class="where">${esc(whereOf(a))}</div>
@@ -974,20 +1026,48 @@ const places = {}, placeJobs = {};
 const getPlace = k => placeJobs[k] ??= fetch(`loc/${k}/place.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(p => {
   places[k] = { credit: p.credit, spotOf: Object.fromEntries(p.spots.flatMap((spot, i) => spot.photos.map(id => [id, i]))) };
 }).catch(e => { delete placeJobs[k]; console.warn(`no 3D place for ${k}:`, e); });
-const getScene = () => sceneCode ??= import('./shared/scene/flight.js').then(m => { const why = flags.has('still') ? 'still' : m.whyStill({ force: flags.has('force') }); if (!why) scene = m; offer(m, why); }).catch(e => console.warn('3D scene off:', e));
-/** Tell a visitor whose device keeps the 3D off why, and let them turn it on. The switch in the footer stays for later, and turns it off again. */
-const WHY = { motion: 'The 3D is off because this device asks for less motion.', data: 'The 3D is off because this device is saving data.', weak: 'The 3D is off because it may run slowly on this device.',
-  graphics: 'The 3D needs graphics acceleration, which looks to be off in this browser. You can turn it on in the browser’s system settings.' };
-function offer(m, why) {
-  const note = $('#still-note'), toggle = $('#toggle-3d'), keep = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
-  const choose = v => { if (keep(m.CHOICE, v)) location.reload(); };
-  if (why && flags.has('stats')) sayWhy(why);
-  if (why === 'still') return;
-  toggle.hidden = why === 'graphics'; toggle.textContent = why ? 'Turn 3D on' : 'Turn 3D off'; toggle.onclick = () => choose(why ? 'on' : 'off');
-  let seen = false; try { seen = localStorage.getItem('nj-3d-note') === why; } catch {}
-  if (!WHY[why] || seen) return;
-  note.querySelector('p').textContent = WHY[why]; const on = note.querySelector('.on'); on.hidden = why === 'graphics'; on.onclick = () => choose('on');
-  note.querySelector('.no').onclick = () => { keep('nj-3d-note', why); note.hidden = true; }; note.hidden = false;
+const getScene = () => sceneCode ??= import('./shared/scene/flight.js').then(m => { code = m; decide(flags.has('still') ? 'still' : m.whyStill({ force: flags.has('force') })); }).catch(e => { console.warn('3D scene off:', e); $('#cine').setAttribute('aria-checked', false); });
+
+/* ---------- Cinematics: the switch in the top bar ---------- */
+/* On is the 3D. Off is a still picture of each place and its photos in a grid, and downloads nothing for the 3D. The choice is kept in the browser under nj-3d. */
+const cine = $('#cine'), keep = (k, v) => { try { localStorage.setItem(k, v); } catch {} }, kept = k => { try { return localStorage.getItem(k); } catch { return null; } };
+let code = null; // flight.js, whether or not the 3D may run
+/** Why it is off when the visitor did not choose that. */
+const WHY = { motion: 'Cinematics is off because this device asks for less motion.', data: 'Cinematics is off because this device is saving data.', weak: 'Cinematics is off because it may run slowly on this device.', slow: 'Cinematics is off because it ran too slowly on this device.', lost: 'Cinematics is off because this device’s graphics stopped responding.',
+  graphics: 'Cinematics needs graphics acceleration, which looks to be off in this browser. You can turn it on in the browser’s system settings.' };
+/** Set whether the 3D runs from here on. why: the reason it does not, or ''. asked: the visitor just used the switch, so an answer is due. */
+function decide(why, asked = false) {
+  scene = why ? null : code; cine.setAttribute('aria-checked', !why); if (why && flags.has('stats')) sayWhy(why);
+  const note = $('#still-note'); note.hidden = !WHY[why] || !asked && kept('nj-3d-note') === why; if (note.hidden) return;
+  note.querySelector('p').textContent = WHY[why]; const on = note.querySelector('.on'); on.hidden = why === 'graphics'; on.onclick = () => setCinematics(true);
+  note.querySelector('.no').onclick = () => { keep('nj-3d-note', why); note.hidden = true; };
+}
+async function setCinematics(on) {
+  cine.setAttribute('aria-checked', on); keep('nj-3d', on ? 'on' : 'off'); await getScene(); if (!code) return;
+  const was = !!scene, why = on ? code.whyStill({ force: flags.has('force'), chosen: 'on' }) : 'off'; decide(why, on);
+  if (!!scene !== was) redraw();
+}
+cine.addEventListener('click', () => setCinematics(cine.getAttribute('aria-checked') !== 'true'));
+cine.setAttribute('aria-checked', kept('nj-3d') !== 'off' && (kept('nj-3d') === 'on' || !reduced)); // the likely answer, until flight.js has looked at the device
+if (cine.getAttribute('aria-checked') === 'true' && !flags.has('still') && hero.album === 'cr24') $('.hero').classList.add('flies'); // its full height from the start, so nothing further down is fetched early
+/** The 3D turned out not to work here. True if that is why, and not only this one place. */
+function failed(why) { const kind = /slow|not on this device/.test(why) ? 'slow' : /graphics/.test(why) ? 'lost' : ''; if (kind) decide(kind); return !!kind; }
+
+/** Where a photo is seen in a story: a cover opens out of the 3D near the end of the way in, the others hang where they are. */
+const openAt = fly => { const r = fly.getBoundingClientRect(); return r.top + scrollY + (r.height - innerHeight) * .86; };
+/** Draw the page again after the switch, keeping the photo in the middle of the screen there. */
+async function redraw() {
+  const view = $('.view:not([hidden])'), mid = r => Math.abs((r.top + r.bottom) / 2 - innerHeight / 2), seen = el => { const r = el.getBoundingClientRect(); return r.height && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== 'hidden'; };
+  const mark = [...view.querySelectorAll('[data-photo], [data-arch], .cat-head, .top-part, .next-col, .intro, .outro')].filter(seen).sort((a, b) => mid(a.getBoundingClientRect()) - mid(b.getBoundingClientRect()))[0], was = mark?.getBoundingClientRect(), { photo, arch, i } = mark?.dataset ?? {}, story = mark?.closest('article[id]')?.id;
+  land(); if (view.id === 'v-home') { leaveHome(); enterHome(); }
+  if (cat) { $('#story-list').innerHTML = cat.stories.map(storyHTML).join(''); watch(); }
+  await Promise.all([...document.querySelectorAll('#cat-archive, #all-archive')].map(a => a.redraw?.())); drawTrails();
+  if (mark) {
+    const now = photo ? view.querySelector(`[data-photo="${photo}"]`) : arch ? view.querySelector(`[data-arch="${arch}"][data-i="${i}"]`) : mark.isConnected ? mark : document.getElementById(story) ?? view.querySelector('.shoot-place');
+    const fly = now?.closest('.flies .fly'), r = now?.getBoundingClientRect();
+    if (r) scrollTo({ top: fly && photo ? openAt(fly) : photo || arch ? scrollY + (r.top + r.bottom) / 2 - Math.min(innerHeight * .6, Math.max(innerHeight * .4, (was.top + was.bottom) / 2)) : now === mark ? scrollY + r.top - was.top : scrollY + r.top, behavior: 'instant' });
+  }
+  followScroll();
 }
 const sayWhy = why => import('./shared/scene/stats.js').then(s => s.showWhy(why));
 /** What the layout depends on, asked for before it is drawn so nothing shifts later. A slow answer means the page without the place. */
@@ -998,9 +1078,9 @@ function land() { // stop the 3D and free its memory
   if (!flight) return;
   const { canvas } = flight; flight.dispose(); canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove(); flight = flying = null;
 }
-/** Switch one story to the version without 3D, keeping what is on screen where it is. */
+/** Switch one story to the version without 3D, keeping what is on screen where it is. When the device cannot do it at all, the whole page changes as if switched off. */
 function stayStill(el, why) {
-  if (/slow|graphics/.test(why)) { scene = null; if (flags.has('stats')) sayWhy(why); } // not on this device, so later collections open without it
+  if (failed(why)) return void setTimeout(redraw); // once the flight that reports this has finished
   if (!el.classList.contains('flies')) return;
   const mid = r => Math.abs((r.top + r.bottom) / 2 - innerHeight / 2);
   const [mark] = el.getBoundingClientRect().top > -2 ? [el] : [...el.querySelectorAll('.intro, .cover, .hang, .outro'), el.nextElementSibling].filter(x => x && getComputedStyle(x).visibility !== 'hidden').sort((a, b) => mid(a.getBoundingClientRect()) - mid(b.getBoundingClientRect()));
@@ -1011,7 +1091,7 @@ function stayStill(el, why) {
 /** Take the 3D to the story on screen or about to be, and fetch the next one once this one's photos are up. */
 function followScroll() {
   if (!scene) return;
-  const all = [...document.querySelectorAll('.view:not([hidden]) .has-place.flies')]; let near = null, best = innerHeight * 1.25;
+  const all = [...document.querySelectorAll('.view:not([hidden]) .has-place.flies')]; let near = null, best = scrollY > 0 ? innerHeight * 1.25 : 1; // before any scrolling only what is on screen, so a quick look downloads nothing more
   for (const el of all) {
     const r = el.getBoundingClientRect(), away = Math.max(r.top - innerHeight + 2, 2 - r.bottom, 0); // 2: a story that only touches the edge is not on screen
     if (away < best || (away === best && el === flying)) { best = away; near = el; }
@@ -1031,7 +1111,8 @@ function followScroll() {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('.fly-again'); if (!b) return;
-  const r = b.closest('.has-place').getBoundingClientRect(); scrollTo({ top: scrollY + (b.matches('.to-photos') ? r.bottom - 64 : r.top), behavior: 'instant' });
+  const el = b.closest('.has-place'), r = el.getBoundingClientRect(), skip = b.matches('.to-photos'), cover = el.querySelector('.cover');
+  scrollTo({ top: !skip ? scrollY + r.top : !cover ? scrollY + r.bottom - 64 : el.matches('.flies') ? openAt(el.querySelector('.fly')) : scrollY + cover.getBoundingClientRect().top - 64, behavior: 'instant' });
 });
 
 /* ---------- the way out of the home photo ---------- */
@@ -1096,6 +1177,8 @@ function leaveHome() {
   homeNo++; if (!atlas) return;
   const { canvas } = atlas; atlas.dispose(); canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove(); atlas = null;
 }
+/** The first sign that the visitor is going on. Until then the home page downloads no 3D files. */
+const onward = new Promise(go => { for (const t of ['scroll', 'wheel', 'touchmove', 'keydown']) addEventListener(t, go, { once: true, passive: true }); addEventListener('pointermove', function f(e) { if (e.pointerType === 'mouse') { removeEventListener('pointermove', f); go(); } }, { passive: true }); });
 async function enterHome() {
   if (atlas) return;
   const mine = ++homeNo, stay = () => { leaveHome(); setHome(false); };
@@ -1106,10 +1189,11 @@ async function enterHome() {
     const a = await getAtlas(); if (mine !== homeNo) return;
     if (!scene) return stay();
     await $('#hero-img').decode().catch(() => {}); // the photo first, the 3D after
-    const { createAtlas } = await import('./shared/scene/atlas.js'); if (mine !== homeNo) return;
+    if (document.readyState !== 'complete') await new Promise(r => addEventListener('load', r, { once: true }));
+    const { createAtlas } = await import('./shared/scene/atlas.js'); await onward; if (mine !== homeNo || !scene) return; // the code is small; the place and the map are not
     const canvas = document.createElement('canvas'); $('.hero-pin').prepend(canvas);
     atlas = Object.assign(createAtlas({ canvas, section: homeSec, pin: $('.hero-pin'), img: $('#hero-img'), copy: $('.hero-copy'), block: $('#home-block'), map: homeMap,
-      lights: a.lights.map((l, i) => ({ x: l.x, y: l.y, el: $('#lights').children[i] })), place: 'loc/cr24/', data: 'loc/atlas/', still: why => { if (/slow|graphics/.test(why)) scene = null; stay(); } }), { canvas });
+      lights: a.lights.map((l, i) => ({ x: l.x, y: l.y, el: $('#lights').children[i] })), place: 'loc/cr24/', data: 'loc/atlas/', still: why => { if (failed(why)) cat = null; stay(); } }), { canvas }); // cat: a collection opened before has to be drawn again without the 3D
   } catch (e) { console.warn('no map:', e); if (mine === homeNo) { homeSec.classList.remove('flies'); $('#places').hidden = true; } }
 }
 
@@ -1181,7 +1265,8 @@ function archive(root, keys, intro) {
   const total = keys.reduce((n, k) => n + inAlbum(k).length, 0);
   chips.innerHTML = `<button type="button" data-shoot="" aria-pressed="true">All<span class="n">${total}</span></button>`
     + keys.map(k => `<button type="button" data-shoot="${k}" aria-pressed="false">${esc(D.albums[k].title)}<span class="n">${inAlbum(k).length}</span></button>`).join('');
-  const show = async only => {
+  let shown = '';
+  const show = async only => { shown = only;
     chips.querySelectorAll('[data-shoot]').forEach(b => b.setAttribute('aria-pressed', b.dataset.shoot === only));
     const mine = root.showing = {}; // a newer choice replaces one still waiting for its place
     if (only in PLACES) { await getReady([only]); if (root.showing !== mine) return; }
@@ -1196,6 +1281,7 @@ function archive(root, keys, intro) {
     if (place) { fitTitles(); followScroll(); }
   };
   chips.onclick = e => { const b = e.target.closest('[data-shoot]'); if (b) show(b.dataset.shoot); };
+  root.redraw = () => show(shown);
   show('');
 }
 const allKeys = CATS.flatMap(c => c.albums).filter(k => inAlbum(k).length);

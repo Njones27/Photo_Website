@@ -1,9 +1,9 @@
-// The heavy files of the 3D places (site/w) are not in git. They are kept in a GitHub release of this repo, one .tar per
+// The heavy files of the 3D places and the phone sized photos (site/w) are not in git. They are kept in a GitHub release of this repo, one .tar per
 // folder, and content/places.json lists each .tar with its SHA-256. The deploy workflow downloads and checks them.
 //
-//   node scripts/places.mjs pack      on Nathan's Mac: release what site/loc/*/place.json needs and list it
+//   node scripts/places.mjs pack      on Nathan's Mac: release what the place.json files and portfolio.js need and list it
 //   node scripts/places.mjs fetch     anywhere: download what site/w lacks, checked against the list
-//   node scripts/places.mjs check     every folder a place.json needs is on the list (needs no download)
+//   node scripts/places.mjs check     every folder they need is on the list (needs no download)
 //
 // `pack` needs `gh` signed in. A folder is named after its content, so a released file never changes and is never replaced.
 import { execFileSync } from 'node:child_process';
@@ -27,9 +27,22 @@ export function placesInGit() {
   return execFileSync('git', ['ls-files', 'site/loc'], { cwd: ROOT, encoding: 'utf8' }).split('\n').map((f) => f.match(/^site\/loc\/([^/]+)\/place\.json$/)?.[1]).filter(Boolean).sort();
 }
 
-/** The files under site/w that the place.json files name, by folder: `{ 'f22/1a2b3c4d': ['place.bin'] }`. */
-export function neededFolders() {
+/** The phone sized copies portfolio.js names (made by scripts/small_photos.py), by folder. */
+function photoFolders() {
+  const { photos, small = {} } = JSON.parse(readFileSync(join(ROOT, 'site', 'portfolio.js'), 'utf8').replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
   const folders = {};
+  for (const { id, album, sm, md } of photos) {
+    if (!sm) continue;
+    const [, folder] = small[album]?.match(/^w\/(photos-[\w-]+\/[0-9a-f]+)\/$/) ?? [];
+    if (!folder) throw new Error(`[places] portfolio.js has no folder for the small photos of ${album}`);
+    (folders[folder] ??= []).push(`${id}.webp`, ...(md ? [`${id}-cover.webp`] : []));
+  }
+  return folders;
+}
+
+/** The files under site/w that the place.json files and portfolio.js name, by folder: `{ 'f22/1a2b3c4d': ['place.bin'] }`. */
+export function neededFolders() {
+  const folders = photoFolders();
   for (const id of placesInGit()) {
     const place = JSON.parse(readFileSync(join(ROOT, 'site', 'loc', id, 'place.json'), 'utf8'));
     for (const path of [...(place.files ? [`${place.files}place.bin`] : []), ...(place.models ?? []).map((m) => m.file)]) {
@@ -57,7 +70,7 @@ function pack() {
     const fresh = [];
     for (const [folder, names] of Object.entries(neededFolders())) {
       if (old[folder]) { list[folder] = old[folder]; continue; }
-      for (const name of names) if (!existsSync(join(HEAVY, folder, name))) throw new Error(`[places] site/w/${folder}/${name} is missing: bake that place again`);
+      for (const name of names) if (!existsSync(join(HEAVY, folder, name))) throw new Error(`[places] site/w/${folder}/${name} is missing: bake that place again, or for photos run scripts/small_photos.py`);
       const file = `${folder.replace('/', '-')}.tar`;
       const flags = process.platform === 'darwin' ? ['--no-mac-metadata', '--no-xattrs'] : [];
       execFileSync('tar', [...flags, '--exclude', '.DS_Store', '-cf', join(temp, file), folder], { cwd: HEAVY });

@@ -5,6 +5,10 @@
   const inAlbum = a => D.photos.filter(p => p.album === a);
   // story photos have their own file (p.src); archive-only photos live four to a file (p.pack) and are cut out on demand
   const src = (p, size = 'lg') => p.src || (p.pack ? '' : `assets/${p.id}-${size}.jpg`);
+  // phone sized copies (scripts/small_photos.py): small() is one as wide as a phone, coverOf() one that fills its height
+  const small = p => p.sm ? `${D.small[p.album]}${p.id}.webp` : src(p), coverOf = p => p.md ? `${D.small[p.album]}${p.id}-cover.webp` : small(p);
+  /** Attributes for an <img> that let the browser pick the small copy or the full photo. sizes: how wide the photo is shown. */
+  const pick = (p, sizes) => !p.sm ? `src="${src(p)}"` : !p.src ? `src="${small(p)}"` : `src="${src(p)}" srcset="${small(p)} ${p.sm}w, ${src(p)} ${p.fw}w" sizes="${sizes}"`;
   // packImg: pack number -> Promise<Image>; cut: photo id -> Promise<blob URL> (stored while in flight, so
   // two callers asking for the same photo share one cut-out); made: photo id -> finished blob URL
   const packImg = new Map(), cut = new Map(), made = new Map();
@@ -127,14 +131,18 @@
     const img = V.querySelector('.nj-img');
     img.alt = [p.caption || a.title, takenAt(p)].filter(Boolean).join(', ');
     const spill = u => { V.querySelector('.nj-spill').style.backgroundImage = `url(${u})`; };
-    if (p.pack) { img.removeAttribute('src'); url(p).then(u => { if (t === ticket) { img.src = u; spill(u); } }); }
-    else { img.src = src(p); spill(src(p, 'sm')); }
+    if (p.pack) { for (const k of ['src', 'width', 'height']) img.removeAttribute(k); url(p).then(u => { if (t === ticket) { img.src = u; spill(u); } }); }
+    else { // the small copy at once, usually here already, and the full photo as soon as it is ready to show
+      const full = new Image(), quick = small(p); full.src = src(p); spill(quick); img.src = full.complete ? full.src : quick;
+      img.width = p.w; img.height = p.h; // the same size on screen for both
+      if (!full.complete) full.decode().then(() => { if (t === ticket) img.src = full.src; }, () => {});
+    }
     V.querySelector('.nj-cap h2').textContent = p.caption || a.title;
     V.querySelector('.nj-cap p').textContent = [p.caption ? a.title : '', takenAt(p), monthYear(p)].filter(Boolean).join(', ');
     V.querySelector('.nj-readout').innerHTML = readoutHTML(p) + `<span class="nj-gear">${gear(p)}</span>`;
     V.querySelector('.nj-count').textContent = `${idx + 1} of ${list.length}`;
     setAmbient(p);
-    [1, -1].forEach(d => { const n = list[(idx + d + list.length) % list.length]; if (n) n.pack ? url(n) : (new Image().src = src(n)); });
+    [1, -1].forEach(d => { const n = list[(idx + d + list.length) % list.length]; if (n) n.pack ? url(n) : (new Image().src = innerWidth < 761 ? small(n) : src(n)); });
   }
   function step(d) { idx = (idx + d + list.length) % list.length; render(); }
   function open(photos, start = 0, fromEl = null) {
@@ -166,5 +174,5 @@
     window.dispatchEvent(new CustomEvent('nj:viewer-closed'));
   }
 
-  window.NJ = { D, byId, inAlbum, src, url, thumbHTML, isPortrait, takenAt, monthYear, readout, readoutHTML, gear, setAmbient, reduced, viewer: { open, close } };
+  window.NJ = { D, byId, inAlbum, src, url, thumbHTML, pick, coverOf, isPortrait, takenAt, monthYear, readout, readoutHTML, gear, setAmbient, reduced, viewer: { open, close } };
 })();

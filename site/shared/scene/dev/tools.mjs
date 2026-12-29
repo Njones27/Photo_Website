@@ -43,9 +43,18 @@ export async function chrome() {
     await cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: phone, screenWidth: width, screenHeight: height });
     await cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }); // Windows servers have animations off
     if (phone) await cmd('Emulation.setTouchEmulationEnabled', { enabled: true });
+    /** Calls hear(event, its values, a name for the request) for what the page and its workers download. The heavy files are all loaded by a worker. */
+    const network = async hear => {
+      const from = new Set([sessionId]);
+      listeners.push(m => {
+        if (m.method === 'Target.attachedToTarget' && from.has(m.sessionId)) { const s = m.params.sessionId; from.add(s); send('Network.enable', {}, s).catch(() => {}); send('Runtime.runIfWaitingForDebugger', {}, s).catch(() => {}); }
+        else if (from.has(m.sessionId) && m.method.startsWith('Network.')) hear(m.method.slice(8), m.params, m.sessionId + m.params.requestId);
+      });
+      await cmd('Network.enable'); await cmd('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
+    };
     const run = async code => { const r = await Promise.race([cmd('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true }), wait(30000).then(() => { throw new Error('no answer in 30 s: ' + code.slice(0, 200)); })]); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
     const until = async (code, ms = 60000) => { for (const t = Date.now(); Date.now() - t < ms; await wait(100)) { if (await run(code).catch(() => false)) return; const e = errors.find(t => /Error/.test(t)); if (e) throw new Error(e); } throw new Error(`timed out waiting for ${code}; ${errors.join(' | ')}`); };
-    return { cmd, run, until, errors, open: url => cmd('Page.navigate', { url }), shot: async (o = {}) => Buffer.from((await cmd('Page.captureScreenshot', o)).data, 'base64'), close: () => send('Target.closeTarget', { targetId }) };
+    return { cmd, run, until, errors, network, open: url => cmd('Page.navigate', { url }), shot: async (o = {}) => Buffer.from((await cmd('Page.captureScreenshot', o)).data, 'base64'), close: () => send('Target.closeTarget', { targetId }) };
   }
   async function close() { const over = new Promise(r => proc.on('exit', r)); await Promise.race([send('Browser.close').catch(() => {}), wait(2000)]); await Promise.race([over, wait(4000)]); proc.kill('SIGKILL'); await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
   return { page, close };
