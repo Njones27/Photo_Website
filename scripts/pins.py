@@ -13,7 +13,10 @@ How locations.json is laid out
     center_from        "map", or "guess" when even the general area still has to be confirmed
     radius_m           how far the block reaches from the middle
     timezone           the place's own time zone
-    area_only          true for wildlife: a wide area, never an exact spot
+    area_only          true for wildlife, homes, schools and private people: a wide area, never an exact spot
+    wide               the same rule for the 3D bake: a block seen from above with no marker. Set exactly when area_only is
+    trail              optional [[lat, lng, height_m], ...]: the show line at an air show, or a rocket's path.
+                       Only where Nathan or a landmark makes it clear
     ask_first          true for the places built first, so their pins are asked for first
     albums.<shoot>     the shoots that use this place, each with
       clock            how to read that camera's capture times (see utc_of)
@@ -41,6 +44,9 @@ LOCATIONS = os.path.join(ROOT, "content", "locations.json")
 PORTFOLIO = os.path.join(ROOT, "site", "portfolio.js")
 ORIGINALS = os.path.expanduser("~/Pictures/Lightroom Saved Photos")
 GENRES_3D = {"aviation", "landscape", "travel", "night", "wildlife"}   # "night" is the city shoots
+# Homes, schools and private people: only ever a wide area named for the town, never an exact spot.
+PRIVATE = {"bella-jones-senior-pics", "logan-jones-2010-dodge-ram-1500", "senior-photos", "rcshs-homecoming-2024",
+           "rcshs-homecoming-football-game-2024", "jessica-jones-senior-prom"}
 EYE_LEVEL = 1.7
 
 
@@ -362,6 +368,10 @@ def cmd_missing(args, loc, pf):
                     lines.append("\n".join([f"{pf['albums'][alb]['title']} ({alb})"] + [f"    {what}: {s['name']}  [{s['id']}]" for s, what in need]))
         if lines: print("NEEDED NOW" if first else "NEEDED LATER", *lines, "", sep="\n")
         total += len(lines)
+    used = {a for p in loc["places"].values() for a in p["albums"]}
+    none = [f"{v['title']} ({a}): {'the town only' if a in PRIVATE else 'pin and facing'}" for a, v in pf["albums"].items() if a not in used]
+    if none: print("NO PLACE YET", *none, "", sep="\n")
+    total += len(none)
     print(f"{total} shoots still missing pins" if total else "Every shoot has its pins")
 
 
@@ -370,7 +380,8 @@ def problems(loc, pf):
     photo = {p["id"]: p for p in pf["photos"]}
     used = [a for p in loc["places"].values() for a in p["albums"]]
     out += [f"{a}: 3D shoot with no place" for a, v in pf["albums"].items() if v["genre"] in GENRES_3D and a not in used]
-    out += [f"{a}: should not have a place" for a in used if pf["albums"].get(a, {}).get("genre") not in GENRES_3D]
+    out += [f"{a}: no such shoot" for a in used if a not in pf["albums"]]
+    out += [f"{a}: private, so it may only have a wide area" for p in loc["places"].values() if not p["area_only"] for a in p["albums"] if a in PRIVATE]
     out += [f"{a}: in two places" for a in {a for a in used if used.count(a) > 1}]
     for pid, place, s in spots_of(loc):
         if s["id"] in ids: out.append(f"{s['id']}: spot id used twice")
@@ -383,9 +394,18 @@ def problems(loc, pf):
         if not photos_at(s, place, pf): out.append(f"{s['id']}: no photos")
         if (s["lat"] is not None) != (s["pin"] in ("exact", "estimate")): out.append(f"{s['id']}: pin says {s['pin']} but lat is {s['lat']}")
         if (s["heading"] is None) != (s["heading_from"] is None): out.append(f"{s['id']}: heading and heading_from disagree")
-        if place["area_only"] and (s["lat"] is not None or s["pin"] != "none"): out.append(f"{s['id']}: wildlife must not have an exact spot")
+        if place["area_only"] and (s["lat"] is not None or s["pin"] != "none"): out.append(f"{s['id']}: wildlife and private shoots must not have an exact spot")
     for pid, p in loc["places"].items():
-        if p["area_only"] and (round(p["lat"], 1), round(p["lng"], 1)) != (p["lat"], p["lng"]): out.append(f"{pid}: wildlife area is too exact")
+        # Wildlife stays within about 10 km. A town or public place Nathan named may be given to about 1 km.
+        digits = 1 if any(pf["albums"].get(a, {}).get("genre") == "wildlife" for a in p["albums"]) else 2
+        if p["area_only"] and (round(p["lat"], digits), round(p["lng"], digits)) != (p["lat"], p["lng"]): out.append(f"{pid}: the area is too exact")
+        if p.get("wide", False) is not p["area_only"]: out.append(f"{pid}: wide and area_only disagree")
+        trail = p.get("trail")
+        if trail is not None:
+            if p["area_only"]: out.append(f"{pid}: a wide area must not have a trail")
+            if not (isinstance(trail, list) and len(trail) > 1 and all(isinstance(t, list) and len(t) == 3 and all(type(n) in (int, float) for n in t) for t in trail)):
+                out.append(f"{pid}: trail must be two or more [lat, lng, height_m] points")
+            elif any(meters(p["lat"], p["lng"], t[0], t[1]) > 50_000 for t in trail): out.append(f"{pid}: trail is more than 50 km away")
         for a in p["albums"]:
             covered = {x["id"] for s in p["spots"] if s["album"] == a for x in photos_at(s, p, pf)}
             story = pf["stories"].get(a) or {}
