@@ -151,7 +151,7 @@ describe.each(Object.entries(expectations))('%s config', (stage, want) => {
         });
 
         it('routes /p, /k and /t to the media bucket and /api/* to the API', () => {
-            expect(config.CacheBehaviors.map((b: { PathPattern: string }) => b.PathPattern)).toEqual(['/p/*', '/k/*', '/t/*', '/api/*']);
+            expect(config.CacheBehaviors.map((b: { PathPattern: string }) => b.PathPattern)).toEqual(['/p/*', '/k/*', '/t/*', '/w/*', '/api/*']);
             const originOf = (id: string) => config.Origins.find((o: { Id: string }) => o.Id === id);
             const mediaOrigins = new Set(config.CacheBehaviors.slice(0, 3).map((b: { TargetOriginId: string }) => b.TargetOriginId));
             expect(mediaOrigins.size).toBe(1);

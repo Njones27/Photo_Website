@@ -6,6 +6,7 @@ from PIL import Image
 
 ELEVATION = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage"
 IMAGERY = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/%d/%d/%d"
+NAIP = "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer"
 CANOPY = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/%s.tif"
 OVERTURE = "2026-12-16.0"
 R = 6378137
@@ -13,6 +14,7 @@ R = 6378137
 CREDITS = dict(
     heights=dict(text="Elevation: U.S. Geological Survey, 3D Elevation Program", url="https://www.usgs.gov/3d-elevation-program", license="Public domain"),
     imagery=dict(text="Imagery: USDA, USGS The National Map: Orthoimagery", url="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer", license="Public domain"),
+    naip=dict(text="Aerial photos: Map services and data available from U.S. Geological Survey, National Geospatial Program", url="https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer", license="Public domain"),
     canopy=dict(text="Tree cover: Meta and World Resources Institute, source imagery © 2016 Maxar", url="https://registry.opendata.aws/dataforgood-fb-forests/", license="CC BY 4.0"),
     osm=dict(text="Buildings and water: © OpenStreetMap contributors, Overture Maps Foundation", url="https://www.openstreetmap.org/copyright", license="ODbL 1.0"))
 
@@ -73,6 +75,33 @@ class Area:
         im = M.resize((n, n), Image.LANCZOS, box=(x0 - tx[0] * 256, y0 - ty[0] * 256, x1 - tx[0] * 256, y1 - ty[0] * 256))
         im.save(out); [os.remove(tile(*j)) for j in jobs]; return im
 
+    def naip(self, x0, y1, size, n, bands="0,1,2"):
+        """Aerial photo of the square whose north-west corner is (x0, y1), n pixels wide, about 0.6 m sharp. None where the service has nothing."""
+        out = self.path(f"naip_{x0}_{y1}_{size}_{n}_{bands.replace(',', '')}.png")
+        if os.path.exists(out): return Image.open(out).convert("RGB")
+        k = math.ceil(n / 2048); m = n // k; part = size / k; assert m * k == n
+        def job(ij):
+            i, j = ij; f = self.path(f"naip_{x0}_{y1}_{size}_{n}_{bands[0]}_{i}{j}.jpg")
+            q = dict(bbox=",".join(f"{v:.8f}" for v in (self.lng + (x0 + i * part) / self.mx, self.lat + (y1 - (j + 1) * part) / self.my, self.lng + (x0 + (i + 1) * part) / self.mx, self.lat + (y1 - j * part) / self.my)),
+                     bboxSR=4326, imageSR=4326, size=f"{m},{m}", format="jpg", compressionQuality=92, bandIds=bands, interpolation="RSP_BilinearInterpolation", adjustAspectRatio="false", f="image")
+            for _ in range(4):
+                if curl(NAIP + "/exportImage?" + urllib.parse.urlencode(q), f):
+                    try: return ij, Image.open(f).convert("RGB").resize((m, m))
+                    except OSError: os.remove(f)
+        M = Image.new("RGB", (n, n)); jobs = [(i, j) for i in range(k) for j in range(k)]
+        with ThreadPoolExecutor(4) as ex: got = list(ex.map(job, jobs))
+        if any(g is None for g in got): print("  no NAIP pictures here, using the older imagery"); return None
+        for (i, j), im in got: M.paste(im, (i * m, j * m))
+        if np.asarray(M.resize((64, 64))).max(2).min() < 3: print("  NAIP has a hole here, using the older imagery"); return None
+        M.save(out); [os.remove(self.path(f"naip_{x0}_{y1}_{size}_{n}_{bands[0]}_{i}{j}.jpg")) for i, j in jobs]; return M
+
+    def flown(self, size):
+        """Days the aerial photos of this block were taken, to compare seasons."""
+        w, s, e, n = self.bbox(size / 2); q = dict(geometry=json.dumps(dict(xmin=w, ymin=s, xmax=e, ymax=n, spatialReference=dict(wkid=4326))), geometryType="esriGeometryEnvelope", spatialRel="esriSpatialRelIntersects", where="Category=1", outFields="Name,Year,acquisition_date", returnGeometry="false", f="json")
+        f = self.path("flown.json")
+        if not curl(NAIP + "/query?" + urllib.parse.urlencode(q), f): return []
+        return sorted({a["attributes"]["Name"][-8:] for a in json.load(open(f)).get("features", [])})
+
     def canopy(self, size, n):
         """Tree height in metres, from satellite and aerial imagery."""
         out = self.path(f"canopy_{size}_{n}.npy")
@@ -92,16 +121,20 @@ class Area:
         np.save(out, A); return A
 
     def overture(self, size):
-        """Building and water outlines as rows of plain values. Geometry is WKB in degrees."""
-        out = self.path(f"overture_{size}.pkl"); import pickle
+        """Buildings, water, roads and ground surfaces as lists of dicts. `shape` is WKB in degrees."""
+        out = self.path(f"overture2_{size}.pkl"); import pickle
         if os.path.exists(out): return pickle.load(open(out, "rb"))
         import duckdb
-        c = duckdb.connect(); c.sql("install httpfs; load httpfs; install spatial; load spatial; set s3_region='us-west-2'")
-        w, s, e, n = self.bbox(size / 2); res = dict(release=OVERTURE)
-        box = f"bbox.xmin < {e} and bbox.xmax > {w} and bbox.ymin < {n} and bbox.ymax > {s}"
-        src = lambda theme, kind: f"read_parquet('s3://overturemaps-us-west-2/release/{OVERTURE}/theme={theme}/type={kind}/*', hive_partitioning=1)"
-        cols = "height, min_height, num_floors, min_floor, roof_height, roof_shape, names.primary, st_aswkb(geometry), list_transform(sources, lambda x: x.dataset)"
-        res["building"] = c.sql(f"select id, has_parts, class, {cols} from {src('buildings', 'building')} where {box} and not coalesce(is_underground, false)").fetchall()
-        res["part"] = c.sql(f"select id, building_id, null, {cols} from {src('buildings', 'building_part')} where {box} and not coalesce(is_underground, false)").fetchall()
-        res["water"] = c.sql(f"select id, subtype, class, names.primary, st_aswkb(geometry) from {src('base', 'water')} where {box} and st_geometrytype(geometry) in ('POLYGON','MULTIPOLYGON')").fetchall()
+        w, s, e, n = self.bbox(size / 2); box = f"bbox.xmin < {e} and bbox.xmax > {w} and bbox.ymin < {n} and bbox.ymax > {s}"; geo = "st_aswkb(geometry) as shape"
+        looks = f"height, min_height, num_floors, roof_height, roof_shape, roof_direction, roof_material, roof_color, facade_material, facade_color, names.primary as name, {geo}"
+        asks = dict(building=("buildings", "building", f"id, class, subtype, {looks}", "not coalesce(is_underground, false)"),
+                    part=("buildings", "building_part", f"building_id, {looks}", "not coalesce(is_underground, false)"),
+                    water=("base", "water", f"subtype, class, names.primary as name, {geo}", "st_geometrytype(geometry) in ('POLYGON','MULTIPOLYGON')"),
+                    land=("base", "land", f"subtype, class, {geo}", "st_geometrytype(geometry) in ('POLYGON','MULTIPOLYGON') and subtype not in ('land', 'physical')"),
+                    use=("base", "land_use", f"subtype, class, surface, {geo}", "st_geometrytype(geometry) in ('POLYGON','MULTIPOLYGON')"),
+                    road=("transportation", "segment", f"subtype, class, road_surface[1].value as surface, list_contains(flatten(list_transform(road_flags, lambda f: f.values)), 'is_tunnel') as tunnel, {geo}", "subtype in ('road', 'rail')"))
+        def ask(k):
+            theme, kind, cols, rule = asks[k]; c = duckdb.connect(); c.sql("install httpfs; load httpfs; install spatial; load spatial; set s3_region='us-west-2'")
+            r = c.sql(f"select {cols} from read_parquet('s3://overturemaps-us-west-2/release/{OVERTURE}/theme={theme}/type={kind}/*', hive_partitioning=1) where {box} and {rule}"); return k, [dict(zip(r.columns, v)) for v in r.fetchall()]
+        with ThreadPoolExecutor(3) as ex: res = dict(ex.map(ask, asks))
         pickle.dump(res, open(out, "wb")); return res

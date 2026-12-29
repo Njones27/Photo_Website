@@ -1,6 +1,6 @@
 // Copies the files the live site needs from site/ into dist/, which the Web stack uploads to the site bucket.
-// Only files in git are copied: the generated photos (site/p, site/k, site/t) go to the media bucket instead, through
-// infra/script/publish_photos.sh, and site/ on Nathan's Mac also holds design experiments that are not the site.
+// Only files in git are copied: the generated photos (site/p, site/k, site/t) and the heavy files
+// of the 3D places (site/w) go to the media bucket instead, through infra/script/publish_photos.sh, and site/ on Nathan's Mac also holds design experiments that are not the site.
 //
 //   npm run build            (APP_VERSION=<sha> stamps the build, as CI does)
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -27,7 +27,8 @@ const FILES = [
   'est/events.jpg',
   // the 3D places behind some stories, and the code that shows them (not its test tools in dev/)
   ...listFiles('shared/scene', /\.js$/),
-  ...listFiles('loc', /\.(json|bin|webp|png)$/),
+  ...listFiles('loc/atlas', /\.(json|bin|webp|png)$/),
+  ...listFiles('loc', /^(place\.json|poster(-tall)?\.webp)$/),
 ];
 
 /** Files under a folder of site/ whose names match. dev/ folders are left out. */
