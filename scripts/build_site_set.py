@@ -6,7 +6,7 @@ Every photo    -> site/t/<album>-<n>.jpg  thumbnail sheets, whole photo fitted i
 Data           -> site/portfolio.js    window.PORTFOLIO = {albums, photos, packs, sheets, stories}
 
 The artifact host allows 511 files per page, so ~940 photos can't each be their own file; packing keeps it under.
-Run: python3 scripts/build_site_set.py
+Run: python3 scripts/build_site_set.py, then scripts/small_photos.py, which adds the phone sized copies to portfolio.js
 """
 import hashlib, os, re, io, json, base64, shutil
 from multiprocessing import Pool

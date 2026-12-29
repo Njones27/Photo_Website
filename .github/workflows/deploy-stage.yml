@@ -80,7 +80,7 @@ jobs:
           role-session-name: photo-${{ inputs.environment }}-${{ github.run_id }}
 
       # The heavy files of the 3D places are not in git: they come from the `places` release, checked by SHA-256.
-      - name: Download the 3D places
+      - name: Download the 3D places and phone sized photos
         run: node scripts/places.mjs fetch
 
       - name: Build site
@@ -111,7 +111,7 @@ jobs:
             echo "::warning::/api/health does not report version $APP_VERSION yet"
           fi
 
-          place="$(node -p 'const l = Object.keys(require("./content/places.json")); l.find((k) => !k.startsWith("landmarks/")) ?? ""')"
+          place="$(node -p 'const l = Object.keys(require("./content/places.json")); l.find((k) => !/^(landmarks|photos-)/.test(k)) ?? ""')"
           if [ -n "$place" ]; then
             type="$(curl -fsSI --retry 5 --retry-delay 10 --retry-all-errors -o /dev/null -w '%{content_type}' "https://$domain/w/$place/near.webp")"
             echo "HEAD /w/$place/near.webp -> $type"
@@ -127,3 +127,11 @@ jobs:
             echo "::error::https://$domain/ returned $status"
             exit 1
           fi
+
+      # A first visit on a phone has to stay light. Fails the release when the page downloads more than this before any scroll.
+      - name: Check the size of a first visit on a phone
+        env:
+          CHROME: /usr/bin/google-chrome
+          ANGLE: swiftshader
+          SITE_URL: ${{ steps.smoke.outputs.url }}
+        run: node scripts/check_weight.mjs "$SITE_URL" 3

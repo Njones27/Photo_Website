@@ -3,8 +3,6 @@
 name: Windows 3D
 
 on:
-  push:
-    branches: [claude/project-thread-6gbz9y]
   pull_request:
     branches: [main]
     paths: ['site/shared/scene/**', '.github/workflows/windows-3d.yml']
@@ -47,4 +45,4 @@ jobs:
         env:
           ANGLE: d3d11-warp
           CHROME: C:/Program Files/Google/Chrome/Application/chrome.exe
-        run: node direct3d.mjs ${{ matrix.places }} ${{ matrix.places == 'show-wide' && github.event_name == 'push' && 'https://nathanjonesphoto.co/?force' || '' }}
+        run: node direct3d.mjs ${{ matrix.places }}

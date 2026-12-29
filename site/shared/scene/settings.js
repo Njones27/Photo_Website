@@ -19,7 +19,8 @@ export const COMPUTER = {
   shadow: 2048, clouds: 4096, mirror: { scale: 1 / 2, step: 4, buildings: .3, trees: .35 },
 };
 export const LOOK = {
-  blurMax: .085,       // speed blur at its strongest, as a share of the screen; 0 turns it off
+  blurMax: .03,        // speed blur at its strongest, as a share of the screen; 0 turns it off
+  blurFrom: 12, blurFull: 50, // the speeds where it starts and is strongest, in camera heights a second: a normal scroll stays under 12, a flick passes 50
   holdBlur: 3.6,       // how soft the scene goes behind a photo
   holdLight: .26,      // how much light is left behind a photo
   minLens: 30,         // degrees: behind the later photos the scene never zooms in tighter than this

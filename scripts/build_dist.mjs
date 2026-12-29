@@ -1,10 +1,11 @@
 // Copies the files the live site needs from site/ into dist/, which the Web stack uploads to the site bucket.
 // Only files in git are copied: the generated photos (site/p, site/k, site/t) go to the media bucket instead, through
 // infra/script/publish_photos.sh, and site/ on Nathan's Mac also holds design experiments that are not the site.
-// The heavy files of the 3D places (site/w, from `node scripts/places.mjs fetch`) go into dist-w/, which the Web stack uploads
+// The heavy files of the 3D places and the phone sized photos (site/w, from `node scripts/places.mjs fetch`) go into dist-w/, which the Web stack uploads
 // to the media bucket. Without them dist-w/ is left out: the site still builds, but the 3D places have no files to load.
 //
 //   npm run build            (APP_VERSION=<sha> stamps the build, as CI does)
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
@@ -31,9 +32,7 @@ const FILES = [
   'est/senior.jpg',
   'est/engagement.jpg',
   'est/events.jpg',
-  // the 3D places behind some stories, and the code that shows them (not its test tools in dev/)
-  ...listFiles('shared/scene', /\.(js|webp)$/),
-  ...listFiles('loc/atlas', /\.(json|bin|webp|png)$/),
+  // the 3D places behind some stories
   ...placesInGit().flatMap((id) => ['place.json', 'poster.webp', 'poster-tall.webp'].map((name) => `loc/${id}/${name}`)),
 ];
 
@@ -44,6 +43,25 @@ function listFiles(folder, wanted) {
     if (entry.isDirectory()) return entry.name === 'dev' ? [] : listFiles(path, wanted);
     return wanted.test(entry.name) ? [path] : [];
   });
+}
+
+/** Copies a folder of site/ to dist/f/<name>-<hash of its content>/, and returns that path. The Web stack lets browsers keep everything in
+ * f/ for a year without asking again, so a returning visitor downloads only what changed. `edit` changes a file on its way. */
+function permanent(name, folder, wanted, edit = (_, data) => data) {
+  const files = listFiles(folder, wanted).sort().map((path) => [path.slice(folder.length + 1), edit(path, readFileSync(join(SITE, path)))]);
+  const hash = createHash('sha256');
+  for (const [path, data] of files) hash.update(`${path}\0${data.length}\0`).update(data);
+  const to = `f/${name}-${hash.digest('hex').slice(0, 10)}`;
+  for (const [path, data] of files) {
+    mkdirSync(dirname(join(DIST, to, path)), { recursive: true });
+    writeFileSync(join(DIST, to, path), data);
+  }
+  return to;
+}
+/** `text` with every `from` replaced, which must be there. */
+function swap(text, from, to) {
+  if (!text.includes(from)) throw new Error(`[build] nothing to replace: ${from}`);
+  return text.replaceAll(from, to);
 }
 
 rmSync(DIST, { recursive: true, force: true });
@@ -94,6 +112,11 @@ for (const [empty, full] of [['const PLACES = {};', `const PLACES = ${JSON.strin
   if (!filled.includes(empty)) throw new Error(`[build] gallery.html has no "${empty}" to fill in`);
   filled = filled.replace(empty, () => full);
 }
+// The 3D code, its pictures and the map get permanent addresses. The pictures have their own, so a change to the code keeps them.
+const tex = permanent('tex', 'shared/scene/tex', /\.webp$/);
+const code = permanent('scene', 'shared/scene', /\.js$/, (path, data) => (path.endsWith('/prepare.js') ? Buffer.from(swap(String(data), "'tex/'", `'../${tex.slice(2)}/'`)) : data));
+const atlas = permanent('atlas', 'loc/atlas', /\.(json|bin|webp|png)$/);
+filled = swap(swap(filled, './shared/scene/', `./${code}/`), 'loc/atlas/', `${atlas}/`);
 writeFileSync(page, filled);
 
 // The Cave Run 3D pilot goes to beta only, at /3d-pilot/index.html, so it can be tried on real devices before any of it
@@ -136,5 +159,5 @@ if (ready) {
     }
   }
 }
-console.log(ready ? `Built dist-w/ (${folders.length} folders of 3D places)` : 'Left out dist-w/: site/w has no 3D files. Run: node scripts/places.mjs fetch');
+console.log(ready ? `Built dist-w/ (${folders.length} folders of 3D places and photos)` : 'Left out dist-w/: site/w has no 3D files. Run: node scripts/places.mjs fetch');
 console.log(`Built dist/ (${FILES.length} files, version ${version})`);

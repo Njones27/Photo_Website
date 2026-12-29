@@ -202,12 +202,20 @@ describe.each(Object.entries(expectations))('%s config', (stage, want) => {
             expect(deployment.SystemMetadata).toEqual({ 'cache-control': 'public, max-age=0, s-maxage=86400, must-revalidate' });
             expect(deployment.DistributionPaths).toEqual(['/*']);
             expect(deployment.Prune).toBe(false);
+            expect(deployment.Exclude).toEqual(['f/*']);
+        });
+
+        it('uploads what is named after its content first, for browsers to keep', () => {
+            const all = Object.entries(template.findResources('Custom::CDKBucketDeployment'));
+            const [id, { Properties }] = all.find(([, r]) => r.Properties.Include?.[0] === 'f/*')!;
+            expect(Properties).toMatchObject({ Prune: false, Exclude: ['*'], SystemMetadata: { 'cache-control': 'public, max-age=31536000, immutable' } });
+            expect(all.find(([, r]) => r.Properties.DistributionPaths)![1].DependsOn).toContain(id);
         });
 
         it('uploads the 3D places to the media bucket before the site, and never deletes any', () => {
             const all = Object.entries(template.findResources('Custom::CDKBucketDeployment'));
             const places = all.filter(([, r]) => r.Properties.DestinationBucketKeyPrefix === 'w');
-            const site = all.find(([, r]) => r.Properties.DestinationBucketKeyPrefix === undefined)![1];
+            const site = all.find(([, r]) => r.Properties.DistributionPaths)![1];
             expect(places.map(([, r]) => r.Properties.Include[0]).sort()).toEqual(['*.bin', '*.png', '*.webp']);
             for (const [id, { Properties }] of places) {
                 expect(Properties).toMatchObject({ Prune: false, RetainOnDelete: true, Exclude: ['*'] });
@@ -220,7 +228,7 @@ describe.each(Object.entries(expectations))('%s config', (stage, want) => {
 
         it('still synthesizes where the 3D files were not downloaded', () => {
             const without = synthConfig(configPath(stage as 'beta' | 'prod'), { 'Stack.Web.PlacesPath': 'no-such-folder' });
-            templateOf(without.stacks.web).resourceCountIs('Custom::CDKBucketDeployment', 1);
+            templateOf(without.stacks.web).resourceCountIs('Custom::CDKBucketDeployment', 2);
         });
 
         it('publishes the bucket names and distribution to SSM for the photo script and smoke test', () => {
