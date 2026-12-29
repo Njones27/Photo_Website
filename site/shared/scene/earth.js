@@ -14,9 +14,13 @@ export function onEarth(x, y, h = 0) {
   return [x * s * r * KM, (Math.cos(c) * r - R) * KM, -y * s * r * KM];
 }
 /** Reads the map's own ground heights (height.png), so that a light in the mountains stands on them. Returns (x, y) => km. */
-export function heights(picture, [x0, y0, x1, y1]) {
+export function heights(picture, box) {
   const { width: w, height: h } = picture, c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(picture, 0, 0);
-  const d = g.getImageData(0, 0, w, h).data, px = (i, j) => d[(clamp(j, 0, h - 1) * w + clamp(i, 0, w - 1)) * 4];
+  return heightsIn({ data: g.getImageData(0, 0, w, h).data, w, h }, box, 4);
+}
+/** The same from numbers, one every `each`. */
+export function heightsIn({ data: d, w, h }, [x0, y0, x1, y1], each = 1) {
+  const px = (i, j) => d[(clamp(j, 0, h - 1) * w + clamp(i, 0, w - 1)) * each];
   return (x, y) => { const u = (x - x0) / (x1 - x0) * w - .5, v = (y1 - y) / (y1 - y0) * h - .5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
     return (((px(i, j) * (1 - a) + px(i + 1, j) * a) * (1 - b) + (px(i, j + 1) * (1 - a) + px(i + 1, j + 1) * a) * b) / 4) ** 2 / 1000; };
 }

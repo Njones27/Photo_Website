@@ -58,7 +58,7 @@ const MATERIALS = [[.78, .75, .69, 11], [.55, .51, .43, 11], [.42, .41, .39, 3],
 export const ROOF = 10;
 
 /** Everything built, in one mesh: walls that know which way they face and how long they are, roofs of every shape, and the modeled landmarks.
-    Surfaces: 0 to 6 the wall kinds of the place format, 10 a roof, 11 to 15 landmark materials. Returns the geometry, and `upTo(share)`: how much of it to draw for the first share of the blocks. */
+    Surfaces: 0 to 6 the wall kinds of the place format, 10 a roof, 11 to 15 landmark materials. Returns the geometry, and `share`: how much of it to draw for the first n blocks. */
 export function solidMesh(place, max) {
   const palette = place.meta.buildings?.palette ?? [], root = c => Math.sqrt(clamp(c)) * 255, list = []; // square root keeps dark colors apart in 8 bits
   if (place.buildings.length <= max) list.push(...place.buildings);
@@ -116,7 +116,7 @@ export function solidMesh(place, max) {
   }
   const g = new T.BufferGeometry(), put4 = (name, a, n, norm) => g.setAttribute(name, new T.BufferAttribute(a.slice(0, v * n), n, norm));
   g.setIndex(new T.BufferAttribute(idx.slice(0, i), 1)); put4('position', pos, 3); put4('aFoot', foot, 1); put4('aN', nor, 4, true); put4('aC', col, 4); put4('aFace', face, 4); put4('aInfo', info, 4);
-  return { geometry: g, all: i, upTo: part => share[Math.round(clamp(part) * (share.length - 1))] };
+  return { geometry: g, all: i, share };
 }
 
 /** Trees that fill the farther slopes the baked ones do not reach. They take their color, and the baked light in it, from the ground picture. */

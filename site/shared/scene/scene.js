@@ -1,45 +1,27 @@
 // One canvas that can show any place: a block of real terrain with water, trees, buildings and a sky, and one camera.
 //
 //   const stage = createStage(canvas, box);
-//   const place = await stage.load('/loc/cr24/');   // downloads and prepares, shows nothing yet
-//   stage.show(place);                              // swaps it in and frees the one before
+//   const place = await stage.load('/loc/cr24/');   // downloads and prepares in a worker, shows nothing yet
+//   await stage.show(place);                        // swaps it in, a small piece each frame, and frees the one before. Keep the canvas out of sight until it is done
 //   stage.draw({ dive, leg, lift, hold, fade }, turn, dt);
 //
 // box: { vw, vh, ch, photo: { x, y, w, h } }, in page pixels: the screen, the canvas height, and where the cover photo sits.
 import * as T from './three.r187.min.js';
 import { PHONE, COMPUTER, LOOK, SLOW, isPhone } from './settings.js';
 import { SKIES } from './skies.js';
-import { fetchAhead, readPlace } from './place.js';
-import { gridMesh, coarser, skirt, solidMesh, treeMesh, poolMesh, trailMesh, markers } from './geometry.js';
+import { fetchAhead, landOf } from './place.js';
+import { nextFrame, work } from './work.js';
 import { cameraPath } from './camera.js';
 import * as S from './shaders.js';
 T.ColorManagement.enabled = false;
 const { U } = S, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-const rest = () => new Promise(r => setTimeout(r)); // lets the page breathe between heavy steps
-
-function noiseTexture() { // tiling value noise, a different octave in each channel
-  const n = 256, d = new Uint8Array(n * n * 4); let s = 9;
-  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, ease = t => t * t * (3 - 2 * t);
-  [8, 16, 64, 128].forEach((cells, ch) => {
-    const g = Float32Array.from({ length: cells * cells }, rnd), k = cells / n;
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      const fx = x * k, fy = y * k, ix = fx | 0, iy = fy | 0, u = ease(fx - ix), v = ease(fy - iy), jx = (ix + 1) % cells, jy = (iy + 1) % cells;
-      d[(y * n + x) * 4 + ch] = 255 * mix(mix(g[iy * cells + ix], g[iy * cells + jx], u), mix(g[jy * cells + ix], g[jy * cells + jx], u), v);
-    }
-  });
-  const t = new T.DataTexture(d, n, n, T.RGBAFormat, T.UnsignedByteType);
-  t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
-  return t;
+const SPHERE = { center: new T.Vector3(), radius: 1 }; // nothing here is culled or sorted by size, so three.js need not measure every mesh
+function mesh({ index, instances, attributes }) {
+  const g = instances === undefined ? new T.BufferGeometry() : new T.InstancedBufferGeometry(); g.boundingSphere = SPHERE; if (instances !== undefined) g.instanceCount = instances; if (index) g.setIndex(new T.BufferAttribute(index, 1));
+  for (const [k, a] of Object.entries(attributes)) g.setAttribute(k, new (a.each ? T.InstancedBufferAttribute : T.BufferAttribute)(a.array, a.size, a.normalized)); return g;
 }
-
-/** The two pictures every place shares: ground materials and trees. Fetched once, however many places are shown. Each is gray columns side by side, one for each channel. */
-let packed = null;
-const columns = (name, tall, flip) => fetch(new URL('tex/' + name, import.meta.url)).then(r => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.blob(); }).then(b => createImageBitmap(b, { imageOrientation: flip ? 'flipY' : 'none', colorSpaceConversion: 'none' })).then(p => {
-  const w = p.width / 4, h = p.height, c = new OffscreenCanvas(p.width, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(p, 0, 0); p.close(); const from = new Uint32Array(g.getImageData(0, 0, w * 4, h).data.buffer), out = new Uint32Array(w * h);
-  for (let y = 0, i = 0, o = 0; y < h; y++, o += w * 3) for (let x = 0; x < w; x++, i++, o++) out[i] = from[o] & 255 | (from[o + w] & 255) << 8 | (from[o + w * 2] & 255) << 16 | (from[o + w * 3] & 255) << 24;
-  return { data: new Uint8Array(out.buffer), w, h: h / tall, n: tall };
-});
-const shareds = () => packed ??= Promise.all([columns('ground.webp', 7, false), columns('trees.webp', 1, true)]).catch(e => { packed = null; throw e; });
+/** The materials, trees and noise every place shares. Fetched once, however many places are shown. */
+let packed = null; const shareds = () => packed ??= work('shared').catch(e => { packed = null; throw e; });
 
 /** Can this device draw, smoothed, into numbers above 1? Then lamps and glints can glow. */
 function halfFloats(gl) {
@@ -53,18 +35,18 @@ export function createStage(canvas, box) {
   const phone = isPhone(), quality = phone ? PHONE : COMPUTER;
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = T.LinearSRGBColorSpace; // shaders write display values themselves
-  renderer.info.autoReset = false; const bright = halfFloats(renderer.getContext());
+  renderer.info.autoReset = false; const gl = renderer.getContext(), bright = halfFloats(gl), timer = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  renderer.debug.checkShaderErrors = !!new URLSearchParams(location.search).get('shaders'); // asking for errors makes the page wait for the compiler; ?shaders=1 to see them
   const aniso = Math.min(quality.anisotropy, renderer.capabilities.getMaxAnisotropy());
 
   /* ---------- surfaces, built once and kept from place to place ---------- */
   const val = value => ({ value }), vec = () => val(new T.Vector3()), num = (v = 0) => val(v);
   const blank = new T.DataTexture(new Uint8Array(4), 1, 1, T.RGBAFormat, T.UnsignedByteType); blank.needsUpdate = true;
-  const noise = noiseTexture();
   const flatStack = new T.DataArrayTexture(new Uint8Array(4), 1, 1, 1); flatStack.needsUpdate = true;
   const target = (w, h, type, samples = 0) => new T.WebGLRenderTarget(w, h, { type, samples, depthBuffer: samples > 0, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, colorSpace: T.NoColorSpace }), hdr = bright ? T.HalfFloatType : T.UnsignedByteType;
   const cloudMap = target(quality.clouds, Math.round(quality.clouds / 3), T.UnsignedByteType), envMap = target(256, 128, T.UnsignedByteType); cloudMap.texture.wrapS = envMap.texture.wrapS = T.RepeatWrapping;
   const shadeMap = () => { const d = new T.DepthTexture(quality.shadow, quality.shadow, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; return new T.WebGLRenderTarget(quality.shadow, quality.shadow, { depthTexture: d }); }, shadeNear = shadeMap(), shadeAll = shadeMap(), sunCam = new T.OrthographicCamera();
-  const shared = { uSun: vec(), uLight: vec(), uSky: num(), uEx: num(1), uNoise: val(noise), uLow: vec(), uMid: vec(), uHigh: vec(), uGlow: vec(), uGlowAmount: num(), uTint: vec(), uHazeM: num(1), uSunC: vec(), uAmbC: vec(), uSize: num(1), uStars: num(), uCloudLit: vec(), uCloudDark: vec(),
+  const shared = { uSun: vec(), uLight: vec(), uSky: num(), uEx: num(1), uNoise: val(blank), uLow: vec(), uMid: vec(), uHigh: vec(), uGlow: vec(), uGlowAmount: num(), uTint: vec(), uHazeM: num(1), uSunC: vec(), uAmbC: vec(), uSize: num(1), uStars: num(), uCloudLit: vec(), uCloudDark: vec(),
     uCloudMap: val(cloudMap.texture), uEnv: val(envMap.texture), uShadeNear: val(shadeNear.depthTexture), uShadeAll: val(shadeAll.depthTexture), uToNear: val(new T.Matrix4()), uToAll: val(new T.Matrix4()), uShadeOn: val(new T.Vector2(0, 0)) };
   const mirror = target(4, 4, hdr); mirror.depthBuffer = true;
   const own = {
@@ -102,80 +84,119 @@ export function createStage(canvas, box) {
   let size = box, dpr = 1, dprCap = quality.dpr, now = null, gone = false;
   const can = { glow: true, mirror: true, farTrees: true }; // what a slow device has not had to give up yet
 
+  /* ---------- work in small pieces, so that the page keeps scrolling ---------- */
+  const check = signal => { signal?.throwIfAborted(); if (gone) throw new Error('stage is gone'); };
+  /** Let the page draw, and the graphics card finish what it was given. Returns how many frames that took. */
+  async function pause(signal) { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); let n = 0; do { await nextFrame(); n++; } while (!gone && n < 60 && f && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED); gl.deleteSync(f); check(signal); return n; }
+  /** Every shader, compiled side by side by the browser. Starts with the stage, while the first files are still on their way. */
+  const built = (async () => {
+    const jobs = [], all = [...Object.values(meshes).map(m => [m, scene]), ...Object.values(casting).map(m => [m, casters]), ...[cloudScene, settleScene, envScene, brightScene, post].map(x => [x.children[0], x])];
+    for (const [m, x] of all) { await nextFrame(); if (gone) return; jobs.push(renderer.compileAsync(m, cam, x)); } await Promise.all(jobs);
+  })(); built.catch(() => {});
+  /** Put pictures on the graphics card, one tile a frame. `tiles` is { width, height, list: [{ x, y, p }] }, see prepare.js. */
+  async function putTiles(t, { list }, signal) {
+    t.source.dataReady = false; t.mipmapsAutoUpdate = false; t.needsUpdate = true; renderer.initTexture(t); const at = new T.Vector3();
+    for (let i = 0; i < list.length; i++) { const { x, y, p } = list[i], one = new T.Texture(p); one.flipY = false; t.mipmapsAutoUpdate = i === list.length - 1; renderer.copyTextureToTexture(one, t, null, at.set(x, y, 0)); p.close(); await pause(signal); }
+  }
+  const picture = ({ width, height }, mips = true) => { const t = new T.DataTexture(null, width, height); t.colorSpace = T.NoColorSpace; t.anisotropy = aniso; t.magFilter = T.LinearFilter; t.minFilter = mips ? T.LinearMipmapLinearFilter : T.LinearFilter; t.generateMipmaps = mips; return t; };
+  /** The same for plain numbers: one layer, or 1024 rows, a frame. */
+  async function putNumbers(t, data, signal) {
+    const { width: w, height: h, depth } = t.image, stack = !!t.isDataArrayTexture, n = stack ? depth : Math.ceil(h / 1024), size = w * 4 * (stack ? h : 1024); t.source.dataReady = false; t.mipmapsAutoUpdate = false; t.needsUpdate = true; renderer.initTexture(t);
+    for (let i = 0; i < n; i++) { const part = data.subarray(i * size, (i + 1) * size), tall = part.length / w / 4, one = stack ? new T.DataArrayTexture(part, w, tall, 1) : new T.DataTexture(part, w, tall); t.mipmapsAutoUpdate = i === n - 1; renderer.copyTextureToTexture(one, t, null, new T.Vector3(0, stack ? 0 : i * 1024, stack ? i : 0)); await pause(signal); }
+  }
+
   /* ---------- places ---------- */
   /** Download a place and build its meshes. Nothing is on the graphics card until show(). Pass a signal to give up early. */
   async function load(url, signal) {
-    const [place, [stones, leaves]] = await Promise.all([readPlace(url, signal, quality.hd), shareds()]), { meta, half, files } = place, geo = {}, tex = {};
-    const free = () => { for (const g of Object.values(geo)) g.dispose(); for (const t of Object.values(tex)) t.dispose(); place.close(); };
-    const step = async () => { await rest(); signal?.throwIfAborted(); if (gone) throw new Error('stage is gone'); };
+    shareds().catch(() => {}); const p = await work('place', { url: new URL(url, location.href).href, quality }, signal), { meta, pictures } = p, geo = {}, tex = {}; await shareds();
+    const free = () => { for (const g of Object.values(geo)) g.dispose(); for (const t of Object.values(tex)) t.dispose(); for (const x of Object.values(pictures)) for (const { p } of x.list) p.close(); };
     try {
-      if (own.uDetail.value === flatStack) {
-        const d = new T.DataArrayTexture(stones.data, stones.w, stones.h, stones.n), l = new T.DataTexture(leaves.data, leaves.w, leaves.h); d.wrapS = d.wrapT = T.RepeatWrapping;
-        for (const t of [d, l]) { t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; } own.uDetail.value = d; own.uTrees.value = l;
-      }
-      if (place.kind) { const t = tex.kind = new T.DataTexture(place.kind.data, place.kind.n, place.kind.n, T.RedFormat); t.unpackAlignment = 1; t.needsUpdate = true; } // read exactly, never blended
-      for (const k of ['ground', 'near', 'far', 'water']) if (files[k]) {
-        const t = tex[k] = new T.Texture(files[k]); t.flipY = false; t.colorSpace = T.NoColorSpace; t.anisotropy = aniso;
-        t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
-      }
-      geo.ground = gridMesh(place.xs, place.ys, place.H, meta.base_m, quality.gridStep); await step();
-      geo.groundLow = coarser(geo.ground, Math.ceil((place.xs.length - 1) / quality.gridStep) + 1, Math.ceil((place.ys.length - 1) / quality.gridStep) + 1, quality.mirror.step);
-      const path = cameraPath(place); geo.cut = skirt(place, 470 * path.scale);
-      if (meta.far) { const cell = meta.far.size_m / (meta.far.n - 1) * quality.farStep; geo.far = gridMesh(place.fx, place.fx, place.FH, meta.base_m + 3, quality.farStep, (x, y) => Math.max(Math.abs(x), Math.abs(y)) > half - cell / 2 + .5); }
+      for (const [k, g] of Object.entries(p.geo)) if (k !== 'groundLow') geo[k] = mesh(g); geo.groundLow = mesh({ index: p.geo.groundLow.index, attributes: {} }); geo.groundLow.setAttribute('position', geo.ground.attributes.position); // the same corners
       if (meta.water) { geo.water = new T.PlaneGeometry(meta.size_m, meta.size_m); geo.water.rotateX(-Math.PI / 2); }
-      Object.assign(geo, markers(place, path.scale)); await step();
-      let solid = null; if (place.buildings.length || place.models.length) { solid = solidMesh(place, quality.buildings); geo.solid = solid.geometry; await step(); }
-      if (meta.pools?.length) geo.pools = poolMesh(place); if (meta.trail) geo.trail = trailMesh(place);
-      let trees = null; if (place.trees) { trees = await treeMesh(place, quality, step); geo.trees = trees.geometry; await step(); }
-      // keep only what drawing needs; the raw files can go
-      return { meta, path, geo, tex, trees: trees && { near: trees.near, all: trees.all }, solid: solid && { all: solid.all, upTo: solid.upTo }, highest: place.H.reduce((a, b) => Math.max(a, b), 0) - meta.base_m, city: place.buildings.length > 2000, openWater: place.openWater, free, drop: () => place.close() };
+      const { near, all } = p.trees ?? {}, share = p.solid?.share; await nextFrame(); check(signal); const path = cameraPath({ meta, buildings: { length: p.blocks }, ...landOf(p.land) });
+      return { meta, path, geo, tex, pictures, kind: p.kind, trees: p.trees && { near, all }, solid: share && { upTo: part => share[Math.round(clamp(part) * (share.length - 1))] }, highest: p.highest, city: p.blocks > 2000, openWater: p.openWater, free };
     } catch (e) { free(); throw e; }
   }
 
-  function show(p) {
-    const old = now, { meta } = p, sky = SKIES[meta.sky], set = (u, a) => u.value.fromArray(a); now = p;
-    shared.uSun.value.set(meta.sun[0], meta.sun[2], -meta.sun[1]); shared.uSize.value = meta.size_m; shared.uHazeM.value = sky.hazeKm * 1000; shared.uGlowAmount.value = sky.glowAmount;
-    set(shared.uLow, sky.low); set(shared.uMid, sky.mid); set(shared.uHigh, sky.high); set(shared.uGlow, sky.glow); set(shared.uTint, sky.tint); 
-    // trees and buildings take the light that was baked into the ground, warmed as in the pilot; older places fall back to the sky's own
-    const l = meta.light, dir = l?.dir ?? meta.sun; shared.uLight.value.set(dir[0], dir[2], -dir[1]);
-    set(shared.uSunC, l ? l.sun.map((c, i) => c * LOOK.warmSun[i]) : sky.sun); set(shared.uAmbC, l ? l.sky.map((c, i) => c * LOOK.warmShade[i]) : sky.ambient);
-    set(shared.uCloudLit, sky.cloudLit); set(shared.uCloudDark, sky.cloudDark); shared.uStars.value = sky.stars; own.uWindows.value = sky.windows; set(own.uLeaf, sky.leaf); set(own.uGrade, sky.land ?? [1, 1, 1]);
-    set(own.uDeep, sky.deep); set(own.uDeep2, sky.deep2); set(own.uBank, sky.bank); set(own.uShallow, sky.shallow); set(own.uGlint, sky.glint);
-    own.uOpen.value = p.openWater ? 1 : 0; own.uCrown.value = p.trees && !p.city ? 1 : 0; own.uEdge.value = meta.far ? 0 : 1; own.uScale.value = p.path.scale; own.uFarSize.value = meta.far?.size_m ?? 1;
-    own.uBox.value.set(meta.near?.x ?? 0, meta.near?.y ?? 0, meta.near?.size_m ?? 0); own.uJet.value = meta.trail?.kind === 'exhaust' ? 1 : 0;
-    groundMap.value = p.tex.ground; farMap.value = p.tex.far ?? blank; own.uNear.value = p.tex.near ?? blank; own.uMask.value = p.tex.water ?? blank; own.uKind.value = p.tex.kind ?? blank;
-    for (const [k, m] of Object.entries(meshes)) m.geometry = k === 'sky' ? skyBall : p.geo[k] ?? empty;
-    for (const [k, m] of Object.entries(casting)) { m.geometry = p.geo[k] ?? empty; m.visible = !!p.geo[k]; }
-    paintSky(sky); shadedFor = -1; shadeFrom(shadeAll, shared.uToAll.value, 0, 0, meta.size_m * .72, p.highest); shared.uShadeOn.value.set(0, quality.shadow);
-    draw({ dive: .75, leg: 0, lift: 0, hold: 0 }, 0, .016); fresh = true; blur = 0; drawn = ''; // builds every shader and uploads everything now, not mid-dive
-    p.drop(); if (old && old !== p) old.free();
+  async function show(p, signal) {
+    const old = now, { meta, tex } = p, sky = SKIES[meta.sky], set = (u, a) => u.value.fromArray(a); now = null; old?.free();
+    try {
+      check(signal);
+      if (own.uDetail.value === flatStack) {
+        const { stones: a, leaves: b, noise: c } = await shareds(), full = t => { t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; return t; }; check(signal);
+        const d = full(new T.DataArrayTexture(null, a.w, a.h, a.n)), l = full(new T.DataTexture(null, b.w, b.h)), n = full(new T.DataTexture(null, c.w, c.h)); d.wrapS = d.wrapT = n.wrapS = n.wrapT = T.RepeatWrapping; d.anisotropy = l.anisotropy = aniso;
+        try { await putNumbers(n, c.data, signal); await putNumbers(d, a.data, signal); await putNumbers(l, b.data, signal); } catch (e) { for (const t of [d, l, n]) t.dispose(); throw e; }
+        own.uDetail.value = d; own.uTrees.value = l; shared.uNoise.value = n;
+      }
+      if (p.kind) { const { data, w, h } = p.kind, t = tex.kind = new T.DataTexture(data, w, h, T.RedFormat); t.unpackAlignment = 1; t.needsUpdate = true; renderer.initTexture(t); await pause(signal); } // read exactly, never blended
+      for (const k in p.pictures) { tex[k] = picture(p.pictures[k]); await putTiles(tex[k], p.pictures[k], signal); }
+      await built; check(signal);
+
+      shared.uSun.value.set(meta.sun[0], meta.sun[2], -meta.sun[1]); shared.uSize.value = meta.size_m; shared.uHazeM.value = sky.hazeKm * 1000; shared.uGlowAmount.value = sky.glowAmount;
+      set(shared.uLow, sky.low); set(shared.uMid, sky.mid); set(shared.uHigh, sky.high); set(shared.uGlow, sky.glow); set(shared.uTint, sky.tint); 
+      // trees and buildings take the light that was baked into the ground, warmed as in the pilot; older places fall back to the sky's own
+      const l = meta.light, dir = l?.dir ?? meta.sun; shared.uLight.value.set(dir[0], dir[2], -dir[1]);
+      set(shared.uSunC, l ? l.sun.map((c, i) => c * LOOK.warmSun[i]) : sky.sun); set(shared.uAmbC, l ? l.sky.map((c, i) => c * LOOK.warmShade[i]) : sky.ambient);
+      set(shared.uCloudLit, sky.cloudLit); set(shared.uCloudDark, sky.cloudDark); shared.uStars.value = sky.stars; own.uWindows.value = sky.windows; set(own.uLeaf, sky.leaf); set(own.uGrade, sky.land ?? [1, 1, 1]);
+      set(own.uDeep, sky.deep); set(own.uDeep2, sky.deep2); set(own.uBank, sky.bank); set(own.uShallow, sky.shallow); set(own.uGlint, sky.glint);
+      own.uOpen.value = p.openWater ? 1 : 0; own.uCrown.value = p.trees && !p.city ? 1 : 0; own.uEdge.value = meta.far ? 0 : 1; own.uScale.value = p.path.scale; own.uFarSize.value = meta.far?.size_m ?? 1;
+      own.uBox.value.set(meta.near?.x ?? 0, meta.near?.y ?? 0, meta.near?.size_m ?? 0); own.uJet.value = meta.trail?.kind === 'exhaust' ? 1 : 0;
+      groundMap.value = p.tex.ground; farMap.value = p.tex.far ?? blank; own.uNear.value = p.tex.near ?? blank; own.uMask.value = p.tex.water ?? blank; own.uKind.value = p.tex.kind ?? blank;
+      for (const [k, m] of Object.entries(meshes)) m.geometry = k === 'sky' ? skyBall : p.geo[k] ?? empty;
+      for (const [k, m] of Object.entries(casting)) { m.geometry = p.geo[k] ?? empty; m.visible = !!p.geo[k]; }
+      now = p; await paintSky(sky, signal);
+      const names = Object.keys(casting).filter(k => casting[k].visible); shadedFor = -1; renderer.initRenderTarget(shadeNear); renderer.initRenderTarget(shadeAll);
+      for (const [i, k] of names.entries()) { shadeFrom(shadeAll, shared.uToAll.value, 0, 0, meta.size_m * .72, p.highest, k, !i); await pause(signal); } shared.uShadeOn.value.set(0, quality.shadow);
+      for (const [i, k] of names.entries()) { shadeSpot(p.path.spots[0], k, !i); await pause(signal); }
+      // draw everything once, a surface at a time, so that nothing is left to do on the way down
+      const close = { dive: 1, leg: 0, lift: 0, hold: 0 }; for (const k in meshes) if (meshes[k].geometry !== empty) { draw(close, 0, .016, k); await pause(signal); }
+      if (meta.water || p.geo.pools) { draw(close, 0, .016, 'mirror'); await pause(signal); }
+      await settle(close, signal); fresh = true; blur = 0; drawn = '';
+    } catch (e) { if (now === p) now = null; p.free(); throw e; }
   }
 
-  /** Clouds and blurred reflections, painted once. */
-  function paintSky(sky) {
-    cloudU.uHeap.value = sky.clouds; cloudU.uThin.value = sky.thin; envU.uLand.value.fromArray(sky.shallow).lerp(shared.uMid.value, .25);
-    const rough = new T.WebGLRenderTarget(cloudMap.width, cloudMap.height, { depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); settleU.uT.value = rough.texture;
-    renderer.setRenderTarget(rough); renderer.render(cloudScene, flat); renderer.setRenderTarget(cloudMap); renderer.render(settleScene, flat); rough.dispose(); renderer.setRenderTarget(envMap); renderer.render(envScene, flat); renderer.setRenderTarget(null);
+  /** Find what this device can draw in time, before anyone is watching. */
+  async function settle(s, signal) {
+    for (let best = 1e9, i = 0; i < SLOW.tries; i++) { // the first one or two are slow on any machine: its graphics card is still waking up
+      drawn = ''; const f = performance.now(); draw(s, i, .016); const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); const { port1, port2 } = new MessageChannel();
+      while (!gone && sync && gl.getSyncParameter(sync, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - f < 1000) await new Promise(r => { port1.onmessage = r; port2.postMessage(0); });
+      port1.close(); gl.deleteSync(sync); best = Math.min(best, performance.now() - f); await pause(signal); if (best < SLOW.first) return;
+      if (i % 3 === 2) { if (!lighten()) throw new Error('too slow'); best = 1e9; }
+    }
   }
-  /** Shadows over a square of ground, r metres each way. The sun never moves within a place, so this runs once for each square. */
-  function shadeFrom(map, to, x, y, r, high) {
+
+  /** Clouds and blurred reflections, painted once, in upright strips that widen as long as the device keeps up. */
+  async function paintSky(sky, signal) {
+    cloudU.uHeap.value = sky.clouds; cloudU.uThin.value = sky.thin; envU.uLand.value.fromArray(sky.shallow).lerp(shared.uMid.value, .25);
+    const { width: w, height: h } = cloudMap, rough = new T.WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); rough.scissorTest = true; settleU.uT.value = rough.texture;
+    try {
+      for (let x = 0, wide = w >> 5; x < w;) { rough.scissor.set(x, 0, wide, h); renderer.setRenderTarget(rough); renderer.render(cloudScene, flat); renderer.setRenderTarget(null); x += wide; wide = await pause(signal) > 1 ? Math.max(32, wide >> 1) : Math.min(w >> 3, wide * 2); }
+      renderer.setRenderTarget(cloudMap); renderer.render(settleScene, flat); renderer.setRenderTarget(null); await pause(signal); renderer.setRenderTarget(envMap); renderer.render(envScene, flat); renderer.setRenderTarget(null); await pause(signal);
+    } finally { rough.dispose(); }
+  }
+  /** Shadows over a square of ground, r metres each way. The sun never moves within a place, so this runs once for each square. only: one kind of thing at a time, the first of them on a clean sheet. */
+  function shadeFrom(map, to, x, y, r, high, only, first = true) {
     const s = r * U, c = tmp.set(x * U, high * .4 * U, -y * U), reach = 60 + s * 2; sunCam.left = sunCam.bottom = -s; sunCam.right = sunCam.top = s; sunCam.near = 1; sunCam.far = reach * 2; sunCam.updateProjectionMatrix();
     sunCam.position.copy(shared.uLight.value).normalize().multiplyScalar(reach).add(c); sunCam.up.set(0, 1, 0); if (shared.uLight.value.y > .99) sunCam.up.set(0, 0, 1); sunCam.lookAt(c); sunCam.updateMatrixWorld();
     if (casting.trees.visible) casting.trees.geometry.instanceCount = now.trees.near; if (casting.solid.visible) casting.solid.geometry.setDrawRange(0, Infinity);
-    renderer.setRenderTarget(map); renderer.clear(); renderer.render(casters, sunCam); renderer.setRenderTarget(null);
+    const all = Object.entries(casting).filter(([, m]) => m.visible); for (const [k, m] of all) m.visible = !only || k === only;
+    renderer.setRenderTarget(map); if (first) renderer.clear(); renderer.autoClear = false; renderer.render(casters, sunCam); renderer.autoClear = true; renderer.setRenderTarget(null); for (const [, m] of all) m.visible = true;
     to.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(sunCam.projectionMatrix).multiply(sunCam.matrixWorldInverse).multiply(m4.makeScale(U, U, U));
   }
+
+  const shadeSpot = (spot, only, first) => { shadedFor = spot; shadeFrom(shadeNear, shared.uToNear.value, spot.x + Math.sin(spot.yaw / 180 * Math.PI) * 250, spot.y + Math.cos(spot.yaw / 180 * Math.PI) * 250, 800, spot.pos.y, only, first); shared.uShadeOn.value.x = 1; };
 
   /* ---------- drawing ---------- */
   const lastPos = new T.Vector3(), lastQ = new T.Quaternion(), tmp = new T.Vector3(), m4 = new T.Matrix4(), plane = new T.Vector4(), corner = new T.Vector4(); let shadedFor = -1, blur = 0, fresh = true, drawn = '';
   /**
    * s: dive, lift 0..1; leg 0..spots-1; end, the spot to lift out from (default the last); hold 0..1 while a photo covers the scene; fade 1 shown, 0 dark (default 1).
    * Returns true while something is still settling. The same state twice draws nothing.
+   * only: the name of one surface, or 'mirror', to draw nothing else; show() warms up with it.
    */
-  function draw(s, turn, dt) {
+  function draw(s, turn, dt, only) {
     if (!now) return false;
     const { path, meta } = now, fade = s.fade ?? 1, spins = s.lift > 0 || !(s.leg > 0) && s.dive < 1, key = [s.dive, s.leg, s.lift, s.hold, fade, spins ? turn : 0].join();
-    if (key === drawn && !blur) return false; drawn = key;
+    if (key === drawn && !blur && !only) return false; drawn = key; const timed = startTimer();
     renderer.info.reset(); const pose = path.at(s, turn, size), scale = path.scale;
     cam.position.copy(pose.pos); cam.quaternion.copy(pose.quat); cam.updateMatrixWorld();
     // an off-center lens, so the picture lines up with where the photo sits on screen. At street level it also has to focus closer
@@ -191,16 +212,27 @@ export function createStage(canvas, box) {
 
     shared.uSky.value = pose.sky; shared.uEx.value = pose.ex; own.uGrow.value = pose.trees; own.uLow01.value = clamp((25 - above) / 15); // near the ground, below any drone
     own.uA.value = pose.mark; own.uPx.value = dpr * (vw < 700 ? .6 : 1); own.uTrailA.value = pose.trail ?? 0; own.uZoom.value.set(cam.projectionMatrix.elements[0], cam.projectionMatrix.elements[5]);
-    const spot = path.spots[pose.spot ?? 0]; if (shadedFor !== spot && pose.sky > .3) { shadedFor = spot; shadeFrom(shadeNear, shared.uToNear.value, spot.x + Math.sin(spot.yaw / 180 * Math.PI) * 250, spot.y + Math.cos(spot.yaw / 180 * Math.PI) * 250, 800, spot.pos.y); shared.uShadeOn.value.x = 1; }
-    const { geo } = now, on = { sky: true, ground: true, cut: pose.sky < .5, water: meta.water, pools: geo.pools, solid: geo.solid, trees: geo.trees && pose.trees > .01, far: geo.far && pose.sky > .34, trail: geo.trail && pose.trail > .01, dots: pose.mark > .01, stems: pose.mark > .01 };
+    const spot = path.spots[pose.spot ?? 0]; if (shadedFor !== spot && pose.sky > .3) shadeSpot(spot);
+    const { geo } = now, on = { sky: true, ground: true, cut: pose.sky < .5, water: meta.water, pools: geo.pools, solid: geo.solid, trees: geo.trees && pose.trees > .01, far: geo.far && pose.sky > .34, trail: geo.trail && pose.trail > .01, dots: pose.mark > .01, stems: pose.mark > .01 }; if (only && only !== 'mirror') for (const k in meshes) on[k] = k === only;
     const level = spot.mirror === undefined ? 0 : spot.mirror - meta.base_m, high = pose.pos.y / U / pose.ex - level, wet = (meta.water || geo.pools) && pose.sky > .5 && can.mirror ? (1 - smooth(...LOOK.mirrorBelow, high)) * (high > .1 ? 1 : 0) * (pose.level ?? 1) : 0; own.uMirrorOn.value.set(0, level);
-    if (wet > .01 && s.hold < .98) { reflect(level * U, on); own.uMirrorOn.value.x = wet; }
+    if (only ? only === 'mirror' : wet > .01 && s.hold < .98) { reflect(level * U, on); own.uMirrorOn.value.x = wet; }
     for (const name in meshes) meshes[name].visible = !!on[name];
     if (geo.trees) geo.trees.instanceCount = can.farTrees ? now.trees.all : now.trees.near; if (geo.solid) geo.solid.setDrawRange(0, Infinity);
     const glow = can.glow && LOOK.glow > 0 && pose.sky > .3 && s.hold < .5;
     postU.uBlur.value = blur; postU.uSoft.value = s.hold * LOOK.holdBlur; postU.uDim.value = mix(1, LOOK.holdLight, s.hold); postU.uFade.value = fade; postU.uGlowOn.value = glow ? LOOK.glow * pose.sky * (1 - s.hold * 2) : 0;
-    renderer.setRenderTarget(rt); renderer.render(scene, cam); if (glow) { renderer.setRenderTarget(glowMap); renderer.render(brightScene, flat); } renderer.setRenderTarget(null); renderer.render(post, flat);
+    renderer.setRenderTarget(rt); renderer.render(scene, cam); if (glow) { renderer.setRenderTarget(glowMap); renderer.render(brightScene, flat); } renderer.setRenderTarget(null); renderer.render(post, flat); if (timed) gl.endQuery(timer.TIME_ELAPSED_EXT);
     return blur > 0;
+  }
+  let query = null, cost = 0, slow = 0; // cost: milliseconds the graphics card spent on a recent frame, where the browser tells
+  function startTimer() {
+    if (!timer || query && !gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) return false;
+    if (query) { if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) cost = gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(query); }
+    gl.beginQuery(timer.TIME_ELAPSED_EXT, query = gl.createQuery()); return true;
+  }
+  /** Call after each frame with the seconds it took. Lightens the scene when frames keep running slow. Returns true: fine, 'lighter': the canvas needs drawing again, false: nothing left to give up. */
+  function keepUp(dt) {
+    slow = dt > SLOW.frame ? slow + 1 : dt > SLOW.late && cost > SLOW.cost ? slow + 2 : Math.max(0, slow - .5); if (slow <= SLOW.patience) return true;
+    slow = 0; return lighten() ? 'lighter' : false;
   }
   /** Draw the scene as the water at height h sees it: from below, upside down, with everything under the water cut off. */
   function reflect(h, on) {
@@ -230,8 +262,8 @@ export function createStage(canvas, box) {
     if (gone) return; gone = true; now?.free(); now = null;
     for (const m of Object.values(meshes)) m.material.dispose();
     for (const m of Object.values(casting)) m.material.dispose(); for (const x of [cloudScene, settleScene, envScene, brightScene, post]) for (const q of x.children) { q.geometry.dispose(); q.material.dispose(); }
-    for (const x of [skyBall, empty, noise, blank, flatStack, own.uDetail.value, own.uTrees.value, rt, mirror, glowMap, cloudMap, envMap, shadeNear, shadeAll, shadeNear.depthTexture, shadeAll.depthTexture, renderer]) x.dispose();
+    for (const x of [skyBall, empty, shared.uNoise.value, blank, flatStack, own.uDetail.value, own.uTrees.value, rt, mirror, glowMap, cloudMap, envMap, shadeNear, shadeAll, shadeNear.depthTexture, shadeAll.depthTexture, renderer]) x.dispose();
   }
   resize(box);
-  return { load, ahead: (url, signal) => fetchAhead(url, signal, quality.hd), show, draw, resize, lighten, dispose, renderer, can, bright, phone, get place() { return now; } };
+  return { load, ahead: (url, signal) => fetchAhead(url, signal, quality.hd), show, draw, resize, lighten, keepUp, dispose, renderer, can, bright, phone, pause, putTiles, picture, get cost() { return cost; }, get place() { return now; } };
 }

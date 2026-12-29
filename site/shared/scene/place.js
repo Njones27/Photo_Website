@@ -47,14 +47,15 @@ function readModel(buf) {
 }
 
 /** One number a pixel, in the order the picture is stored. */
-function gray(picture) {
-  const n = picture.width, c = new OffscreenCanvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(picture, 0, 0); const p = g.getImageData(0, 0, n, n).data, data = new Uint8Array(n * n);
-  for (let i = 0; i < n * n; i++) data[i] = p[i * 4]; return { data, n };
+export function gray(picture) {
+  const { width: w, height: h } = picture, c = new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(picture, 0, 0); const p = g.getImageData(0, 0, w, h).data, data = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) data[i] = p[i * 4]; return { data, w, h };
 }
 
 /** The tallest roof over each cell of a coarse grid, in metres above base. Keeps trees off roofs and the camera out of walls. */
+const ROOFS = 1024; // cells along each side
 function roofMap(buildings, size) {
-  const N = 1024, cell = size / N, map = new Float32Array(N * N), at = v => clamp((v + size / 2) / cell | 0, 0, N - 1);
+  const N = ROOFS, cell = size / N, map = new Float32Array(N * N), at = v => clamp((v + size / 2) / cell | 0, 0, N - 1);
   for (const { pts, bottom, height } of buildings) {
     const top = bottom + height, n = pts.length / 2; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (let k = 0; k < n; k++) { x0 = Math.min(x0, pts[k * 2]); x1 = Math.max(x1, pts[k * 2]); y0 = Math.min(y0, pts[k * 2 + 1]); y1 = Math.max(y1, pts[k * 2 + 1]); map[at(pts[k * 2 + 1]) * N + at(pts[k * 2])] = Math.max(map[at(pts[k * 2 + 1]) * N + at(pts[k * 2])], top); }
@@ -64,7 +65,22 @@ function roofMap(buildings, size) {
       if (inside) map[j * N + i] = Math.max(map[j * N + i], top);
     }
   }
-  return (x, y) => map[at(y) * N + at(x)];
+  return map;
+}
+
+/** How high the ground and the roofs are, in metres above base, from what readPlace returns. */
+export function landOf({ meta, xs, ys, H, roofs }) {
+  const half = meta.size_m / 2, gw = xs.length, cell = meta.size_m / ROOFS, at = v => clamp((v + half) / cell | 0, 0, ROOFS - 1);
+  // which grid cell a metre falls in, looked up in 1000 steps across the block
+  const table = a => { const t = new Uint16Array(1001); for (let i = 0, k = 0; i < 1001; i++) { while (k < a.length - 2 && a[k + 1] < i * meta.size_m / 1000 - half) k++; t[i] = k; } return t; }, tx = table(xs), ty = table(ys), bin1000 = v => clamp((v + half) / meta.size_m * 1000 | 0, 0, 1000);
+  const heightAt = (x, y) => {
+    const i = tx[bin1000(x)], j = ty[bin1000(y)], u = clamp((x - xs[i]) / (xs[i + 1] - xs[i])), w = clamp((y - ys[j]) / (ys[j + 1] - ys[j])), k = j * gw + i;
+    return Math.max(mix(mix(H[k], H[k + 1], u), mix(H[k + gw], H[k + gw + 1], u), w) - meta.base_m, 0);
+  };
+  const roofAt = roofs ? (x, y) => roofs[at(y) * ROOFS + at(x)] : () => 0, inside = (x, y) => Math.abs(x) <= half && Math.abs(y) <= half;
+  /** The top of whatever stands here, ground or roof. */
+  const topAt = (x, y) => inside(x, y) ? Math.max(heightAt(x, y), roofAt(x, y)) : 0;
+  return { heightAt, roofAt, inside, topAt };
 }
 
 /** The files a place needs besides place.json. hd: the larger ground pictures, which only computers get. */
@@ -103,25 +119,15 @@ export async function readPlace(url, signal, hd) {
     let o = 0; const f32 = n => { const a = new Float32Array(bin.slice(o, o + n * 4)); o += n * 4; return a; }, u8 = n => { const a = new Uint8Array(bin, o, n); o += n; return a; };
     const xs = f32(gw), ys = f32(gh), H = unpack(u8(gw * gh * 2), gw, gh), fx = fn ? f32(fn) : null, FH = fn ? unpack(u8(fn * fn * 2), fn, fn) : null;
 
-    // which grid cell a metre falls in, looked up in 1000 steps across the block
-    const table = a => { const t = new Uint16Array(1001); for (let i = 0, k = 0; i < 1001; i++) { while (k < a.length - 2 && a[k + 1] < i * meta.size_m / 1000 - half) k++; t[i] = k; } return t; }, tx = table(xs), ty = table(ys), bin1000 = v => clamp((v + half) / meta.size_m * 1000 | 0, 0, 1000);
-    /** Ground height in metres above base. */
-    const heightAt = (x, y) => {
-      const i = tx[bin1000(x)], j = ty[bin1000(y)], u = clamp((x - xs[i]) / (xs[i + 1] - xs[i])), w = clamp((y - ys[j]) / (ys[j + 1] - ys[j])), k = j * gw + i;
-      return Math.max(mix(mix(H[k], H[k + 1], u), mix(H[k + gw], H[k + gw + 1], u), w) - meta.base_m, 0);
-    };
     const buildings = (files.blocks ? readBuildings(files.blocks, meta.buildings) : []).filter(b => b.pts.length > 5 && b.height > 0);
     for (const b of buildings) { const n = b.pts.length / 2; b.x = b.y = 0; for (let k = 0; k < n; k++) { b.x += b.pts[k * 2] / n; b.y += b.pts[k * 2 + 1] / n; } }
     let trees = null;
     if (tn) { const f = () => new Float32Array(tn), u = () => new Uint8Array(tn); trees = { n: tn, x: f(), y: f(), z: f(), h: f(), w: f(), light: f(), form: u(), vary: u(), color: u() }; readTrees(new DataView(bin, o, tn * 10), meta, trees); }
     const kind = files.kind ? gray(files.kind) : null;
-    const roofAt = buildings.length ? roofMap(buildings, meta.size_m) : () => 0;
+    const roofs = buildings.length ? roofMap(buildings, meta.size_m) : null;
     // does open water run off one whole side of the block, as on a coast?
     const wet = (n, at) => { let k = 0; for (let i = 0; i < n; i++) k += H[at(i)] <= meta.base_m - 2; return k / n; };
     const openWater = meta.water && Math.max(wet(gw, i => i), wet(gw, i => (gh - 1) * gw + i), wet(gh, j => j * gw), wet(gh, j => j * gw + gw - 1)) > .8;
-    const inside = (x, y) => Math.abs(x) <= half && Math.abs(y) <= half;
-    /** The top of whatever stands here, ground or roof, in metres above base. */
-    const topAt = (x, y) => inside(x, y) ? Math.max(heightAt(x, y), roofAt(x, y)) : 0;
-    return { meta, half, xs, ys, H, fx, FH, trees, kind, buildings, models: files.models, heightAt, roofAt, topAt, inside, openWater, files, close };
+    return { meta, half, xs, ys, H, fx, FH, trees, kind, buildings, roofs, models: files.models, ...landOf({ meta, xs, ys, H, roofs }), openWater, files, close };
   } catch (e) { close(); throw e; }
 }

@@ -11,8 +11,8 @@
 // a square left open for the block. Both use one camera, so the block sits in the map at its true size and place.
 import * as T from './three.r187.min.js';
 import { createStage } from './scene.js';
-import { SLOW } from './settings.js';
-import { KM, R, heights, nameBox, onEarth, placeNames } from './earth.js';
+import { work } from './work.js';
+import { KM, R, heightsIn, nameBox, onEarth, placeNames } from './earth.js';
 const { PI } = Math, rad = d => d * PI / 180, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, over = (a, b, v) => clamp((v - a) / (b - a));
 const root = document.documentElement, LENS = .61;
@@ -44,12 +44,10 @@ const frag = n => /* glsl */`precision highp float; in vec2 vM; in float vFace; 
 const NIGHT = { vertexShader: 'void main() { gl_Position = vec4(position.xy, .99999, 1.); }',
   fragmentShader: 'precision highp float; uniform float uA; uniform vec2 uRes; out vec4 outC; void main() { vec2 q = gl_FragCoord.xy / uRes - .5; outC = vec4(vec3(.024, .029, .038) * (1. - dot(q, q) * .55), uA); }' };
 
-/** The map, drawn with a renderer that is already there. */
-async function readMap(url, lights, renderer, signal) {
-  const base = new URL(url, location.href), get = async (f, as) => { const r = await fetch(new URL(f, base), { signal }); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r[as](); };
-  const meta = await get('atlas.json', 'json'), pics = await Promise.all([...meta.layers, meta.height].map(async l => createImageBitmap(await get(l.file, 'blob'), { imageOrientation: 'flipY', colorSpaceConversion: 'none' })));
-  const high = await createImageBitmap(await get(meta.height.file, 'blob'), { colorSpaceConversion: 'none' });
-  const tex = pics.map((p, i) => { const t = new T.Texture(p); t.flipY = false; t.colorSpace = T.NoColorSpace; t.magFilter = T.LinearFilter; t.generateMipmaps = i < 3; t.minFilter = i < 3 ? T.LinearMipmapLinearFilter : T.LinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; });
+/** The map, drawn with the stage's renderer. Its pictures reach the graphics card a tile at a time. */
+async function readMap(url, lights, stage, signal) {
+  const { meta, pictures, heights } = await work('map', { url: new URL(url, location.href).href }, signal), tex = pictures.map((p, i) => stage.picture(p, i < 3));
+  const drop = () => { for (const p of pictures) for (const x of p.list) x.p.close(); for (const t of tex) t.dispose(); };
   const [x0, y0, x1, y1] = meta.layers[0].box, nx = 236, ny = 188, pos = new Float32Array((nx + 1) * (ny + 1) * 3), idx = new Uint32Array(nx * ny * 6);
   for (let j = 0, o = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { pos[o++] = mix(x0, x1, i / nx); pos[o++] = mix(y0, y1, j / ny); o++; }
   for (let j = 0, o = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; idx.set([a, a + 1, b, a + 1, b + 1, b], o); o += 6; }
@@ -59,12 +57,12 @@ async function readMap(url, lights, renderer, signal) {
   const mat = o => new T.ShaderMaterial({ glslVersion: T.GLSL3, transparent: true, ...o }), scene = new T.Scene();
   const night = new T.Mesh(new T.PlaneGeometry(2, 2), mat({ ...NIGHT, uniforms: { uA: u.uA, uRes: u.uRes }, depthWrite: false })), land = new T.Mesh(g, mat({ vertexShader: VERT, fragmentShader: frag(n), uniforms: u }));
   night.renderOrder = 1; /* after the land, and only where there is none: the opening for the block counts as land */ night.frustumCulled = land.frustumCulled = false; scene.add(night); scene.add(land);
-  return { meta, u, scene, height: heights(high, meta.layers[0].box), free() { g.dispose(); night.geometry.dispose(); night.material.dispose(); land.material.dispose(); for (const t of tex) t.dispose(); for (const p of [...pics, high]) p.close(); } };
+  return { meta, u, scene, height: heightsIn(heights, meta.layers[0].box), async upload() { for (const [i, t] of tex.entries()) await stage.putTiles(t, pictures[i], signal); }, free() { g.dispose(); night.geometry.dispose(); night.material.dispose(); land.material.dispose(); drop(); } };
 }
 
 export function createAtlas({ canvas, section, pin, img, copy, block, map, lights, place, data, still }) {
   const job = new AbortController(), cam = new T.PerspectiveCamera(), FAR = 400, at = new T.Vector3(), aim = new T.Vector3(), home = new T.Vector3(), v = new T.Vector3(), m4 = new T.Matrix4(), UP = new T.Vector3(0, 1, 0);
-  let stage = null, land = null, box = null, ready = false, gone = false, raf = 0, last = 0, ys = 0, turn = 0, slow = 0, tick = 0, shown = null, waited = 0, way = null, view = null;
+  let stage = null, land = null, box = null, ready = false, gone = false, raf = 0, last = 0, ys = 0, turn = 0, tick = 0, shown = null, waited = 0, way = null, view = null;
 
   function measure() {
     const r = section.getBoundingClientRect(), vw = pin.clientWidth, ch = pin.offsetHeight, ar = img.naturalWidth / img.naturalHeight || 16 / 9, w = Math.max(vw, ch * ar), [px, py] = getComputedStyle(img).objectPosition.split(' ').map(s => parseFloat(s) / 100);
@@ -146,8 +144,7 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
     const idle = ready && !below && s.dive === 0 && s.out === 0; if (idle) turn += dt;
     if (ready && !below) {
       settling = draw(s, dt);
-      slow = dt > SLOW.frame ? slow + 1 : Math.max(0, slow - .5);
-      if (slow > SLOW.patience) { slow = 0; if (!stage.lighten()) return giveUp('too slow'); shown = null; settling = true; }
+      const ok = stage.keepUp(dt); if (!ok) return giveUp('too slow'); if (ok === 'lighter') { shown = null; settling = true; }
     }
     paint(s); // after drawing: the lights stand where this picture has them
     if (settling || idle || ys !== target) wake();
@@ -168,10 +165,11 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
     try {
       await img.decode().catch(() => {}); if (gone) return; measure(); ys = box.top; paint(stateAt(ys)); wake();
       stage = createStage(canvas, box); canvas.addEventListener('webglcontextlost', () => giveUp('graphics context lost'), { once: true });
-      const [p, l] = await Promise.all([stage.load(place, job.signal), readMap(data, lights, stage.renderer, job.signal)]); land = l; if (gone) { p.free(); return l.free(); }
+      const [p, l] = await Promise.all([stage.load(place, job.signal), readMap(data, lights, stage, job.signal)]); land = l; if (gone) { p.free(); return l.free(); }
       const own = p.path, extra = { sky: 0, ex: 1, trees: 0, mark: 1 };
       p.path = { ...own, overview: (t, size) => { const o = own.at({ dive: 0, leg: 0, lift: 0 }, t, size); extra.ex = o.ex; extra.mark = o.mark; return o; }, at: (s, t, size) => path ? { ...extra, ...path } : own.at(s, t, size), clearance: () => path ? 1e4 : own.clearance() };
-      stage.show(p); draw({ ...stateAt(box.top), out: .5, dive: 0, lights: 0 }, .016); shown = null; // builds the map's shader now, behind the photo
+      const maps = stage.renderer.compileAsync(l.scene, cam); await stage.show(p, job.signal); await l.upload(); await maps; if (gone) return;
+      draw({ ...stateAt(box.top), out: .5, dive: 0, lights: 0 }, .016); shown = null; await stage.pause(job.signal); // everything has been drawn once, behind the photo
       measure(); ready = true; root.classList.add('atlas-live'); wake();
     } catch (e) { giveUp(e); }
   })();

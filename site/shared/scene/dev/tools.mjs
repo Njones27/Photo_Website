@@ -1,7 +1,7 @@
 // Small helpers for the scripts here: a file server for site/, and a headless Chrome driven over its debugging port. No packages needed (Node 24).
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,12 +11,15 @@ const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/M
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg' };
 export const wait = ms => new Promise(r => setTimeout(r, ms));
 
+/** What build_dist.mjs writes into the page: every album with a place, and its name if it is only shown from high above. */
+const placesIn = async dir => Object.fromEntries((await Promise.all((await readdir(dir)).map(async k => { try { const m = JSON.parse(await readFile(join(dir, k, 'place.json'))); return [k, m.wide ? m.name ?? m.place ?? '' : '']; } catch { return null; } }))).filter(Boolean));
+
 /** Serve site/ plus extra folders: { '/loc-test/': '/abs/folder' }. PILOT_PHOTOS points at the pilot's photos, which are not in git; LOC at the real places. */
 export async function serve(extra = {}, port = 0) {
   const roots = { '/3d-pilot/photos/': process.env.PILOT_PHOTOS, '/shared/scene/dev/loc/': process.env.LOC ?? join(SITE, 'loc'), '/pilot-photos/': process.env.PILOT_PHOTOS ?? join(SITE, '3d-pilot/photos'), ...extra, '/': SITE };
   const server = createServer(async (req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname), at = Object.keys(roots).find(k => roots[k] && path.startsWith(k)), root = normalize(roots[at] + sep), file = normalize(join(root, path.slice(at.length)));
-    try { if (!file.startsWith(root)) throw 0; const body = await readFile(file); res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' }).end(body); } catch { res.writeHead(404).end(); }
+    try { if (!file.startsWith(root)) throw 0; let body = await readFile(file); if (path === '/gallery.html') body = String(body).replace('const PLACES = {};', `const PLACES = ${JSON.stringify(await placesIn(join(SITE, 'loc')))};`); res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' }).end(body); } catch { res.writeHead(404).end(); }
   });
   await new Promise(r => server.listen(port, '127.0.0.1', r));
   return { url: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } };

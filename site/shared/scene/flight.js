@@ -31,7 +31,7 @@ export function canRun({ force = false } = {}) {
 
 export function createFlight({ canvas, backdrop, still = false, force = false }) {
   let able = !still && canRun({ force }), stage = null, story = null, box = null, job = null, shown = false;
-  let ys = scrollY, last = 0, raf = 0, slow = 0, turn = 0, fade = 1, fadeTo = 1, onDark = null, rested = false, told = null, early = null;
+  let ys = scrollY, last = 0, raf = 0, turn = 0, fade = 1, fadeTo = 1, onDark = null, rested = false, told = null, early = null;
 
   /** Layout in page pixels, measured once per resize so scrolling never forces a reflow. */
   function measure() {
@@ -92,8 +92,7 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
     let settling = false;
     if (stage && shown) {
       const began = performance.now(); settling = stage.draw(s, turn, dt); stats?.(stage, gapT, performance.now() - began, woke); woke = false;
-      slow = dt > SLOW.frame ? slow + 1 : Math.max(0, slow - .5);
-      if (slow > SLOW.patience) { slow = 0; if (!stage.lighten()) return giveUp('too slow'); settling = true; } // lightening clears the canvas, so draw once more
+      const ok = stage.keepUp(dt); if (!ok) return giveUp('too slow'); if (ok === 'lighter') settling = true; // lightening clears the canvas, so draw once more
       rested = out && !settling;
     }
     if (fade === 0 && onDark) onDark();
@@ -127,7 +126,7 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
       if (stale()) return; onDark = null; // a newer call may already be waiting here
     }
     shown = false; root.classList.remove('has-scene', 'holding');
-    story = null; next.enter?.(); story = next; ys = scrollY; turn = 0; slow = 0; rested = false; told = null;
+    story = null; next.enter?.(); story = next; ys = scrollY; turn = 0; rested = false; told = null;
     if (!able || !next.place) return goStill(able ? 'no place' : 'not on this device');
     root.classList.remove('still'); root.classList.add('live'); measure(); paintPage(stateAt(ys));
     try {
@@ -136,11 +135,11 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
       const { createStage } = await import('./scene.js'); if (stale()) return;
       if (!stage) { stage = createStage(canvas, box); canvas.addEventListener('webglcontextlost', () => stage && giveUp('graphics context lost'), { once: true }); }
       const place = await stage.load(next.place, mine.signal); if (stale() || !stage) return place.free();
-      measure(); stage.show(place); fade = fadeTo = 1; ys = scrollY;
+      measure(); await stage.show(place, mine.signal); if (stale() || !stage) return; measure(); fade = fadeTo = 1; ys = scrollY;
       stage.draw(stateAt(ys), turn, .016); shown = true; root.classList.add('has-scene'); last = performance.now(); wake();
     } catch (e) {
       if (stale()) return;
-      if (!stage) return giveUp(e); // no graphics at all
+      if (!stage || /too slow/.test(e.message)) return giveUp(e.message); // no graphics to speak of
       console.warn('no 3D for this story:', e); goStill(e);
     }
   }
