@@ -1,17 +1,19 @@
 // A small read-out for testing on real devices, loaded only when the address has ?stats. One screenshot of it says how the scene runs there.
-function box() {
-  const el = document.createElement('pre');
+let shownBox = null;
+function box(about) {
+  shownBox?.remove(); const el = document.createElement('pre');
   el.style.cssText = 'position:fixed;z-index:99;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));margin:0;padding:8px 10px;font:12px/1.45 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.72);border-radius:6px;pointer-events:none;white-space:pre-wrap;max-width:min(92vw,420px)';
-  document.body.append(el); return el;
+  el.dataset.about = about; document.body.append(el); return shownBox = el;
 }
-/** The same box for a page without 3D: why it is off, and what the device says about itself. */
+/** The same box for a page without 3D: why it is off, and what the device says about itself. '' takes it away, once the 3D is on. */
 export function showWhy(why) {
+  if (!why) { if (shownBox?.dataset.about === 'why') shownBox.remove(); return; }
   const gl = document.createElement('canvas').getContext('webgl2'), dbg = gl?.getExtension('WEBGL_debug_renderer_info'), yes = v => v ? 'yes' : 'no';
-  box().textContent = `3D is off: ${why}\nasks for less motion: ${yes(matchMedia('(prefers-reduced-motion: reduce)').matches)}\ndata saver: ${yes(navigator.connection?.saveData)}\nmemory ${navigator.deviceMemory ?? '?'} GB, ${navigator.hardwareConcurrency ?? '?'} processor threads\n${gl ? gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : 'no WebGL2'}\n${navigator.userAgent}`;
+  box('why').textContent = `3D is off: ${why}\nasks for less motion: ${yes(matchMedia('(prefers-reduced-motion: reduce)').matches)}\ndata saver: ${yes(navigator.connection?.saveData)}\nmemory ${navigator.deviceMemory ?? '?'} GB, ${navigator.hardwareConcurrency ?? '?'} processor threads\n${gl ? gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : 'no WebGL2'}\n${navigator.userAgent}`;
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
 }
 export function createStats() {
-  const el = box(), frames = []; let longest = 0, over = 0, all = 0, shown = 0;
+  const el = box('speed'), frames = []; let longest = 0, over = 0, all = 0, shown = 0;
   /** After each frame drawn. dt: seconds since the one before; ms: how long the page itself worked on it. first: the scene was asleep before, so dt says nothing. */
   return (stage, dt, ms, first) => {
     if (!first) { frames.push([dt * 1000, ms]); if (frames.length > 120) frames.shift(); all++; longest = Math.max(longest, dt * 1000); if (dt > .0335) over++; }

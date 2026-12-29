@@ -1037,7 +1037,7 @@ const WHY = { motion: 'Cinematics is off because this device asks for less motio
   graphics: 'Cinematics needs graphics acceleration, which looks to be off in this browser. You can turn it on in the browser’s system settings.' };
 /** Set whether the 3D runs from here on. why: the reason it does not, or ''. asked: the visitor just used the switch, so an answer is due. */
 function decide(why, asked = false) {
-  scene = why ? null : code; cine.setAttribute('aria-checked', !why); if (why && flags.has('stats')) sayWhy(why);
+  scene = why ? null : code; cine.setAttribute('aria-checked', !why); if (flags.has('stats')) sayWhy(why);
   const note = $('#still-note'); note.hidden = !WHY[why] || !asked && kept('nj-3d-note') === why; if (note.hidden) return;
   note.querySelector('p').textContent = WHY[why]; const on = note.querySelector('.on'); on.hidden = why === 'graphics'; on.onclick = () => setCinematics(true);
   note.querySelector('.no').onclick = () => { keep('nj-3d-note', why); note.hidden = true; };
@@ -1140,7 +1140,7 @@ const getAtlas = () => atlasData ??= Promise.all([...['loc/atlas/atlas.json', 'l
 /** Put the lights on the still map: the same camera as in the picture (atlas.json keeps its matrix), on the same ground. */
 async function placeStill() {
   const a = await getAtlas(), box = a.layers[0].box, { earth } = a; if ($('#places').hidden) return;
-  a.ground ??= await fetch('loc/atlas/' + a.height.file).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none' })).then(p => earth.heights(p, box));
+  a.ground ??= await fetch('loc/atlas/' + a.height.file).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none' })).then(p => earth.heights(p, box)); if ($('#places').hidden) return; // switched on meanwhile
   const { m, ex } = a.still[matchMedia('(max-aspect-ratio: 1/1) and (max-width: 760px)').matches ? 'tall' : 'wide'], w = homeMap.clientWidth, h = homeMap.clientHeight, els = [...$('#lights').children]; if (!w) return;
   const at = a.lights.map((l, i) => { const [x, y, z] = earth.onEarth(l.x, l.y, a.ground(l.x, l.y) * ex), q = m[3] * x + m[7] * y + m[11] * z + m[15];
     return { x: ((m[0] * x + m[4] * y + m[8] * z + m[12]) / q * .5 + .5) * w, y: (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / q * .5) * h, w: els[i].querySelector('span').offsetWidth }; });
@@ -1166,10 +1166,12 @@ placeSheet.addEventListener('click', e => {
 });
 /** Change the height of the home page's opening without moving what is on screen below it. */
 function setHome(flies) {
-  const next = $('.collections'), was = next.getBoundingClientRect().top, inside = scrollY > 0 && was > innerHeight;
+  const next = $('.collections'), was = next.getBoundingClientRect().top, inside = scrollY > 0 && was > innerHeight, atMap = flies && !$('#places').hidden && homeMap.getBoundingClientRect().top < innerHeight / 2;
   homeSec.classList.toggle('flies', flies); $('#places').hidden = flies;
   flies ? $('.hero-pin').append(homeMap) : $('#places').append(homeMap);
-  if (scrollY > 0 && was <= innerHeight) scrollBy({ top: next.getBoundingClientRect().top - was, behavior: 'instant' });
+  if (flies) for (const li of $('#lights').children) li.style.left = li.style.top = ''; // where the still map had them: atlas.js places them from the corner
+  if (atMap && was > innerHeight / 2) scrollTo({ top: innerHeight * 3.5, behavior: 'instant' }); // to the same map at the end of the way out
+  else if (scrollY > 0 && was <= innerHeight) scrollBy({ top: next.getBoundingClientRect().top - was, behavior: 'instant' });
   else if (inside && !flies) scrollTo({ top: Math.min(scrollY, innerHeight), behavior: 'instant' });
   if (!flies) placeStill();
 }
