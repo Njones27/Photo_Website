@@ -117,8 +117,15 @@ for (const [empty, full] of [['const PLACES = {};', `const PLACES = ${JSON.strin
   filled = filled.replace(empty, () => full);
 }
 // The 3D code, its pictures and the map get permanent addresses. The pictures have their own, so a change to the code keeps them.
-const tex = permanent('tex', 'shared/scene/tex', /\.webp$/);
-const code = permanent('scene', 'shared/scene', /\.js$/, (path, data) => (path.endsWith('/prepare.js') ? Buffer.from(swap(String(data), "'tex/'", `'../${tex.slice(2)}/'`)) : data));
+const tex = permanent('tex', 'shared/scene/tex', /\.(webp|bin)$/);
+const TEX_URL = /new URL\('tex\/([^']*)'/g; // how the 3D code asks for them, with the name of the file or the name added later
+let asked = 0;
+const code = permanent('scene', 'shared/scene', /\.js$/, (path, data) => String(data).replace(TEX_URL, (_, name) => {
+  if (name && !existsSync(join(DIST, tex, name))) throw new Error(`[build] ${path} loads tex/${name}, which is not in ${tex}`);
+  asked += 1;
+  return `new URL('../${tex.slice(2)}/${name}'`;
+}));
+if (!asked) throw new Error('[build] the 3D code asks for nothing in tex/');
 const atlas = permanent('atlas', 'loc/atlas', /\.(json|bin|webp|png)$/);
 filled = swap(swap(filled, './shared/scene/', `./${code}/`), 'loc/atlas/', `${atlas}/`);
 writeFileSync(page, filled);
