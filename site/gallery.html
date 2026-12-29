@@ -117,9 +117,10 @@ img { max-width: 100%; }
 .lights :is(a, button) { position: absolute; top: -22px; left: -17px; display: flex; align-items: center; gap: 3px; height: 44px; padding: 0 8px 0 0; border: 0; background: none; cursor: pointer; text-decoration: none; white-space: nowrap;
   font: 500 14px var(--text); color: var(--ink); text-shadow: 0 0 3px #06080b, 0 1px 10px #06080b; }
 .lights li[data-side="l"] > * { left: auto; right: -17px; flex-direction: row-reverse; padding: 0 0 0 8px; }
-.lights li[data-side="t"] > * { top: -48px; padding: 0 0 18px; left: 0; translate: -30% 0; } .lights li[data-side="b"] > * { top: 4px; padding: 18px 0 0; left: 0; translate: -50% 0; }
+.lights li[data-side="t"] > * { top: -48px; padding: 0 0 18px; left: 0; translate: -50% 0; } .lights li[data-side="b"] > * { top: 4px; padding: 18px 0 0; left: 0; translate: -50% 0; }
 .lights li:is([data-side="t"], [data-side="b"]) i { position: absolute; }
-.lights li[data-side="t"] i { left: calc(30% - 17px); bottom: -13px; } .lights li[data-side="b"] i { left: calc(50% - 17px); top: -21px; }
+.lights li[data-side="t"] i { left: calc(50% - 17px); bottom: -13px; } .lights li[data-side="b"] i { left: calc(50% - 17px); top: -21px; }
+.lights small { margin-left: 5px; font-size: 12px; font-weight: 500; color: #ffd696; }
 .lights i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle, #fff6e2 0 3px, rgba(255, 214, 150, .55) 4px, rgba(255, 190, 110, .16) 9px, transparent 16px); transition: scale .3s var(--ease-out); }
 .lights :is(a, button):is(:hover, :focus-visible) { color: #ffe3b3; } .lights :is(a, button):is(:hover, :focus-visible) i { scale: 1.5; }
 .map-data { position: absolute; right: var(--gr); top: calc(100vh - 62px); top: calc(100svh - 62px); font-size: 12px; text-align: right; color: var(--muted); }
@@ -129,9 +130,8 @@ img { max-width: 100%; }
 .places { position: relative; margin: 0 calc(-1 * var(--page-edge, 0px)); }
 .places .map { position: relative; inset: auto; visibility: visible; aspect-ratio: 16 / 9; max-height: none; }
 .places .map-still { display: block; position: absolute; inset: 0; mask-image: linear-gradient(transparent, #000 16%, #000 82%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 82%, transparent); } .places .map-still img { width: 100%; height: 100%; }
-.places .lights li { left: calc(var(--xw) * 1%); top: calc(var(--yw) * 1%); }
 .places .map-copy { top: auto; bottom: 28px; } .places .map-data { top: auto; bottom: 10px; }
-@media (max-aspect-ratio: 1 / 1) { .places .map { aspect-ratio: 3 / 4; } .places .lights li { left: calc(var(--xt) * 1%); top: calc(var(--yt) * 1%); } }
+@media (max-aspect-ratio: 1 / 1) { .places .map { aspect-ratio: 3 / 4; } }
 @media (max-width: 760px) { .lights :is(a, button) { font-size: 13px; } }
 @media (max-height: 500px) { .map-copy { top: calc(100svh - 92px); } .map-copy p { display: none; } }
 
@@ -965,32 +965,52 @@ function followScroll() {
 document.addEventListener('click', e => { if (e.target.closest('.fly-again')) scrollTo({ top: e.target.closest('.story').getBoundingClientRect().top + scrollY, behavior: 'instant' }); });
 
 /* ---------- the way out of the home photo ---------- */
-/* Lights come from loc/atlas/atlas.json (made by scripts/bake/atlas.py): one for each place, with the albums shot there. */
+/* Lights come from loc/atlas/lights.json, which the build makes from the pins in content/locations.json (scripts/map_lights.mjs).
+   An album without a pin whose place is named on the site joins the light of that town. */
 const homeSec = $('.hero'), homeMap = $('#map');
 let atlas = null, atlasData = null, homeNo = 0;
 const storyFor = k => Object.values(STORY).find(e => e.s.album === k)?.s;
-const getAtlas = () => atlasData ??= Promise.all(['loc/atlas/atlas.json', 'loc/cr24/place.json'].map(u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status)))).then(([a, p]) => {
-  const credit = [...new Map([...a.credit, ...p.credit].map(c => [c.text, c])).values()];
+const getAtlas = () => atlasData ??= Promise.all([...['loc/atlas/atlas.json', 'loc/atlas/lights.json', 'loc/cr24/place.json'].map(u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status))), import('./shared/scene/earth.js')]).then(([a, lights, p, earth]) => {
+  const credit = [...new Map([...a.credit, ...p.credit].map(c => [c.text, c])).values()], pinned = new Set(lights.flatMap(l => l.albums)), placeOf = k => D.albums[k].place, last = t => t.split(', ').at(-1);
   $('#map-credit').innerHTML = credit.map(c => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.text)}</a>, ${esc(c.license)}</li>`).join('');
-  a.lights = a.lights.map(l => ({ ...l, stories: l.albums.map(storyFor).filter(Boolean) })).filter(l => l.stories.length);
+  a.earth = earth;
+  a.lights = lights.map(l => {
+    const known = l.albums.filter(k => D.albums[k] && inAlbum(k).length), albums = known.concat(Object.keys(D.albums).filter(k => !pinned.has(k) && placeOf(k).includes(',') && inAlbum(k).length && known.some(o => placeOf(o) === placeOf(k)))).sort((x, y) => !storyFor(x) - !storyFor(y));
+    if (!albums.length) return null;
+    const names = [...new Set(albums.map(placeOf))], same = names.length > 1 && new Set(names.map(last)).size === 1, full = same ? last(names[0]) : names[0], [x, y] = earth.toKm(l.lat, l.lng, a.center); // photos from two places in one state: the light is named for the state
+    return { ...l, x, y, albums, full, name: /D\.C\.$/.test(full) ? full : full.split(',')[0] };
+  }).filter(Boolean);
   $('#lights').innerHTML = a.lights.map((l, i) => {
-    const place = D.albums[l.stories[0].album].place, nm = `<i></i><span>${esc(/D\.C\.$/.test(place) ? place : place.split(',')[0])}</span>`, one = l.stories.length === 1 && l.stories[0];
-    const at = a.still ? `--xw:${a.still.wide[l.id][0]};--yw:${a.still.wide[l.id][1]};--xt:${a.still.tall[l.id][0]};--yt:${a.still.tall[l.id][1]}` : '';
-    return `<li style="${at}" data-side="${a.still?.wide[l.id][2] ?? 'r'}">${one ? `<a href="#${one.id}" aria-label="${esc(`${place}: ${titleOf(one)}`)}">${nm}</a>` : `<button type="button" data-light="${i}" aria-haspopup="dialog" aria-label="${esc(`${place}: ${l.stories.length} stories`)}">${nm}</button>`}</li>`;
+    const n = l.albums.length, one = n === 1 && storyFor(l.albums[0]), nm = `<i></i><span>${esc(l.name)}${n > 1 ? `<small>${n}</small>` : ''}</span>`;
+    return `<li>${one ? `<a href="#${one.id}" aria-label="${esc(`${l.full}: ${titleOf(one)}`)}">${nm}</a>` : `<button type="button" data-light="${i}" aria-haspopup="dialog" aria-label="${esc(`${l.full}: ${n} ${n === 1 ? 'shoot' : 'shoots'}`)}">${nm}</button>`}</li>`;
   }).join('');
   const s = storyFor('cr24');
   $('#home-block').innerHTML = `<p class="ttl">${esc(titleOf(s))}</p><div class="where">${esc(whereOf(D.albums.cr24))}</div><a href="#${s.id}">See the story</a>`;
   return a;
 }).catch(e => { atlasData = null; throw e; });
+/** Put the lights on the still map: the same camera as in the picture (atlas.json keeps its matrix), on the same ground. */
+async function placeStill() {
+  const a = await getAtlas(), box = a.layers[0].box, { earth } = a; if ($('#places').hidden) return;
+  a.ground ??= await fetch('loc/atlas/' + a.height.file).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none' })).then(p => earth.heights(p, box));
+  const { m, ex } = a.still[matchMedia('(max-aspect-ratio: 1/1)').matches ? 'tall' : 'wide'], w = homeMap.clientWidth, h = homeMap.clientHeight, els = [...$('#lights').children]; if (!w) return;
+  const at = a.lights.map((l, i) => { const [x, y, z] = earth.onEarth(l.x, l.y, a.ground(l.x, l.y) * ex), q = m[3] * x + m[7] * y + m[11] * z + m[15];
+    return { x: ((m[0] * x + m[4] * y + m[8] * z + m[12]) / q * .5 + .5) * w, y: (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / q * .5) * h, w: els[i].querySelector('span').offsetWidth }; });
+  const sides = earth.placeNames(at, [10, 10, w - 10, h - 10]); els.forEach((el, i) => { el.style.left = `${at[i].x / w * 100}%`; el.style.top = `${at[i].y / h * 100}%`; el.dataset.side = sides[i]; });
+}
+addEventListener('resize', () => { if (!$('#places').hidden && atlasData) placeStill(); });
 const placeSheet = $('#place-sheet');
 $('#lights').addEventListener('click', async e => {
   const b = e.target.closest('[data-light]'); if (!b) return;
   const l = (await getAtlas()).lights[+b.dataset.light];
-  $('#place-nm').textContent = D.albums[l.stories[0].album].place;
-  $('#place-list').innerHTML = l.stories.map(s => `<li><a href="#${s.id}"><span class="nm">${esc(titleOf(s))}</span><span class="wh">${esc(D.albums[s.album].season || '')}</span></a></li>`).join('');
+  $('#place-nm').textContent = l.full;
+  $('#place-list').innerHTML = l.albums.map(k => { const s = storyFor(k), al = D.albums[k]; // photos without a story of their own open in the archive
+    return `<li><a href="#${s ? s.id : 'archive'}"${s ? '' : ` data-album="${k}"`}><span class="nm">${esc(s ? titleOf(s) : al.title)}</span><span class="wh">${esc([al.place === l.full ? '' : al.place, al.season].filter(Boolean).join(', '))}</span></a></li>`; }).join('');
   placeSheet.showModal();
 });
-placeSheet.addEventListener('click', e => { if (e.target === placeSheet || e.target.closest('a')) placeSheet.close(); });
+placeSheet.addEventListener('click', e => {
+  const a = e.target.closest('a'); if (e.target === placeSheet || a) placeSheet.close();
+  if (a?.dataset.album) $(`#all-archive [data-shoot="${a.dataset.album}"]`).click();
+});
 /** Change the height of the home page's opening without moving what is on screen below it. */
 function setHome(flies) {
   const next = $('.collections'), was = next.getBoundingClientRect().top, inside = scrollY > 0 && was > innerHeight;
@@ -998,6 +1018,7 @@ function setHome(flies) {
   flies ? $('.hero-pin').append(homeMap) : $('#places').append(homeMap);
   if (scrollY > 0 && was <= innerHeight) scrollBy({ top: next.getBoundingClientRect().top - was, behavior: 'instant' });
   else if (inside && !flies) scrollTo({ top: Math.min(scrollY, innerHeight), behavior: 'instant' });
+  if (!flies) placeStill();
 }
 function leaveHome() {
   homeNo++; if (!atlas) return;
@@ -1016,7 +1037,7 @@ async function enterHome() {
     const { createAtlas } = await import('./shared/scene/atlas.js'); if (mine !== homeNo) return;
     const canvas = document.createElement('canvas'); $('.hero-pin').prepend(canvas);
     atlas = Object.assign(createAtlas({ canvas, section: homeSec, pin: $('.hero-pin'), img: $('#hero-img'), copy: $('.hero-copy'), block: $('#home-block'), map: homeMap,
-      lights: a.lights.map((l, i) => ({ id: l.id, el: $('#lights').children[i] })), place: 'loc/cr24/', data: 'loc/atlas/', still: why => { if (/slow|graphics/.test(why)) scene = null; stay(); } }), { canvas });
+      lights: a.lights.map((l, i) => ({ x: l.x, y: l.y, el: $('#lights').children[i] })), place: 'loc/cr24/', data: 'loc/atlas/', still: why => { if (/slow|graphics/.test(why)) scene = null; stay(); } }), { canvas });
   } catch (e) { console.warn('no map:', e); if (mine === homeNo) { homeSec.classList.remove('flies'); $('#places').hidden = true; } }
 }
 

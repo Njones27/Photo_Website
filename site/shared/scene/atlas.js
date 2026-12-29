@@ -4,7 +4,7 @@
 //   const atlas = createAtlas({ canvas, section, pin, img, copy, block, map, lights, place: 'loc/cr24/', data: 'loc/atlas/', still });
 //
 // section: the tall part of the page, pin: what sticks to the screen in it, img: the cover photo filling the pin (object-fit: cover).
-// copy, block, map: the words over the photo, over the block and over the map. lights: [{ id, el }], a link for each light, placed here.
+// copy, block, map: the words over the photo, over the block and over the map. lights: [{ x, y, el }], a link for each light, with its km on the map (toKm in earth.js), placed here.
 // still(why): called when this device ends up without 3D. <html> gets the class atlas-live while the 3D is on screen.
 //
 // The place itself is drawn by scene.js, unchanged. Only its camera path is wrapped, so that it can go on past the overview, and the map is drawn over it with
@@ -12,24 +12,17 @@
 import * as T from './three.r187.min.js';
 import { createStage } from './scene.js';
 import { SLOW } from './settings.js';
+import { KM, R, heights, nameBox, onEarth, placeNames } from './earth.js';
 const { PI } = Math, rad = d => d * PI / 180, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, over = (a, b, v) => clamp((v - a) / (b - a));
-const root = document.documentElement, KM = 10, R = 6371, LENS = .61; // 1 km is 10 scene units
+const root = document.documentElement, LENS = .61;
 
 /** Where the scroll is, in screen heights from the top of the section. The section is 5.8 screens tall. */
 export const STEPS = { words: [.02, .42], close: [.10, .85], lift: [.66, 2.45], name: [2.1, 2.45], out: [2.75, 4.35], lights: [4.05, 4.35] };
 /** The view of the whole map, for each shape of screen: heading and tilt. Upright phones look north-west, so that the far coast recedes up the screen
     and the towns close together in the east get the room. How far out it sits follows from fitting every light and its name on the screen. */
 export const VIEWS = { wide: { heading: -4, tilt: 58 }, tall: { heading: -34, tilt: 54 }, low: { heading: -4, tilt: 38 } }; // low: a phone on its side
-/** Which side of its light a name stands on: left, right, top or bottom. */
-const SIDE = { wide: { lexington: 'l', indianapolis: 'l', chicago: 'l', huntsville: 'l', smokies: 'b', washington: 't' }, tall: { lexington: 'l', indianapolis: 'l', chicago: 'l', huntsville: 'l', smokies: 'b', washington: 't', 'pax-river': 'b' }, low: { lexington: 'l', indianapolis: 'l', chicago: 'l', huntsville: 'l', smokies: 'b', washington: 't' } };
 export const shapeOf = (w, h) => w < h ? 'tall' : h < 500 ? 'low' : 'wide';
-
-/** Km on the map to the scene: the map is wrapped onto the round Earth, with the block on top of it. */
-function onEarth([x, y], out = new T.Vector3()) {
-  const rho = Math.hypot(x, y), c = 2 * Math.asin(rho / 2 / R), s = rho ? Math.sin(c) / rho : 1 / R;
-  return out.set(x * s * R, (Math.cos(c) - 1) * R, -y * s * R).multiplyScalar(KM);
-}
 
 const VERT = /* glsl */`uniform sampler2D uH; uniform vec4 uBox; uniform float uEx, uRaise; out vec2 vM; out float vFace;
   void main() { vM = position.xy; float rho = length(vM), c = 2. * asin(rho / 2. / ${R}.), s = rho > 0. ? sin(c) / rho : 1. / ${R}.;
@@ -52,20 +45,21 @@ const NIGHT = { vertexShader: 'void main() { gl_Position = vec4(position.xy, .99
   fragmentShader: 'precision highp float; uniform float uA; uniform vec2 uRes; out vec4 outC; void main() { vec2 q = gl_FragCoord.xy / uRes - .5; outC = vec4(vec3(.024, .029, .038) * (1. - dot(q, q) * .55), uA); }' };
 
 /** The map, drawn with a renderer that is already there. */
-async function readMap(url, renderer, signal) {
+async function readMap(url, lights, renderer, signal) {
   const base = new URL(url, location.href), get = async (f, as) => { const r = await fetch(new URL(f, base), { signal }); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r[as](); };
   const meta = await get('atlas.json', 'json'), pics = await Promise.all([...meta.layers, meta.height].map(async l => createImageBitmap(await get(l.file, 'blob'), { imageOrientation: 'flipY', colorSpaceConversion: 'none' })));
+  const high = await createImageBitmap(await get(meta.height.file, 'blob'), { colorSpaceConversion: 'none' });
   const tex = pics.map((p, i) => { const t = new T.Texture(p); t.flipY = false; t.colorSpace = T.NoColorSpace; t.magFilter = T.LinearFilter; t.generateMipmaps = i < 3; t.minFilter = i < 3 ? T.LinearMipmapLinearFilter : T.LinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t; });
   const [x0, y0, x1, y1] = meta.layers[0].box, nx = 236, ny = 188, pos = new Float32Array((nx + 1) * (ny + 1) * 3), idx = new Uint32Array(nx * ny * 6);
   for (let j = 0, o = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { pos[o++] = mix(x0, x1, i / nx); pos[o++] = mix(y0, y1, j / ny); o++; }
   for (let j = 0, o = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; idx.set([a, a + 1, b, a + 1, b + 1, b], o); o += 6; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setIndex(new T.BufferAttribute(idx, 1));
-  const val = value => ({ value }), box = i => val(new T.Vector4(...meta.layers[i].box)), n = meta.lights.length;
-  const u = { uWide: val(tex[0]), uEast: val(tex[1]), uNear: val(tex[2]), uH: val(tex[3]), uBox: box(0), uBoxE: box(1), uBoxN: box(2), uL: val(meta.lights.map(l => new T.Vector2(l.x, l.y))), uRes: val(new T.Vector2()), uA: val(0), uHole: val(1), uGlow: val(0), uReach: val(60), uFar: val(0), uClose: val(1), uEx: val(0), uRaise: val(0) };
+  const val = value => ({ value }), box = i => val(new T.Vector4(...meta.layers[i].box)), n = lights.length;
+  const u = { uWide: val(tex[0]), uEast: val(tex[1]), uNear: val(tex[2]), uH: val(tex[3]), uBox: box(0), uBoxE: box(1), uBoxN: box(2), uL: val(lights.map(l => new T.Vector2(l.x, l.y))), uRes: val(new T.Vector2()), uA: val(0), uHole: val(1), uGlow: val(0), uReach: val(60), uFar: val(0), uClose: val(1), uEx: val(0), uRaise: val(0) };
   const mat = o => new T.ShaderMaterial({ glslVersion: T.GLSL3, transparent: true, ...o }), scene = new T.Scene();
   const night = new T.Mesh(new T.PlaneGeometry(2, 2), mat({ ...NIGHT, uniforms: { uA: u.uA, uRes: u.uRes }, depthWrite: false })), land = new T.Mesh(g, mat({ vertexShader: VERT, fragmentShader: frag(n), uniforms: u }));
   night.renderOrder = 1; /* after the land, and only where there is none: the opening for the block counts as land */ night.frustumCulled = land.frustumCulled = false; scene.add(night); scene.add(land);
-  return { meta, u, scene, free() { g.dispose(); night.geometry.dispose(); night.material.dispose(); land.material.dispose(); for (const t of tex) t.dispose(); for (const p of pics) p.close(); } };
+  return { meta, u, scene, height: heights(high, meta.layers[0].box), free() { g.dispose(); night.geometry.dispose(); night.material.dispose(); land.material.dispose(); for (const t of tex) t.dispose(); for (const p of [...pics, high]) p.close(); } };
 }
 
 export function createAtlas({ canvas, section, pin, img, copy, block, map, lights, place, data, still }) {
@@ -83,7 +77,7 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
   function aimCamera(e, V) {
     const { vw, vh } = box, az1 = rad(180 + V.heading), D = way.d * Math.pow(V.km * KM / way.d, e), far = (D - way.d) / (V.km * KM - way.d);
     const az = way.az + Math.atan2(Math.sin(az1 - way.az), Math.cos(az1 - way.az)) * smooth(0, .92, e), el = mix(way.el, rad(V.tilt), smooth(0, 1, e));
-    aim.copy(home).lerp(onEarth(V.at, v), far); at.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).multiplyScalar(D).add(aim);
+    aim.copy(home).lerp(v.set(...onEarth(...V.at)), far); at.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).multiplyScalar(D).add(aim);
     cam.position.copy(at); cam.quaternion.setFromRotationMatrix(m4.lookAt(at, aim, UP)); cam.updateMatrixWorld();
     const k = Math.exp(mix(Math.log(way.k), Math.log(LENS / Math.max(vw * .62, vh)), e)), cx = mix(way.cx, vw / 2, e), cy = mix(way.cy, vh / 2, e), n = D * .04;
     cam.projectionMatrix.makePerspective(-cx * k * n, (vw - cx) * k * n, cy * k * n, -(box.ch - cy) * k * n, n, D * 12, cam.coordinateSystem); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
@@ -92,9 +86,10 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
   /** How far out, and over what, the last view sits: every light and its name on the screen, clear of the top bar and the words below. */
   function fitMap() {
     const { vw, vh } = box, shape = shapeOf(vw, vh), V = { ...VIEWS[shape], km: 3600, at: [-700, 0] }, low = shape === 'low', room = { l: 14, r: vw - 14, t: low ? 58 : 84, b: vh - (shape === 'tall' ? 170 : low ? 24 : 56) };
-    const names = lights.map(({ id, el }) => { const l = land.meta.lights.find(l => l.id === id), w = el.firstElementChild.offsetWidth, side = SIDE[shape][id] ?? 'r'; return { p: onEarth([l.x, l.y]), l: side === 'l' ? w - 17 : side === 'r' ? 10 : w / 2, r: side === 'r' ? w - 17 : side === 'l' ? 10 : w / 2 }; });
+    const names = lights.map(l => ({ l, w: l.el.querySelector('span').offsetWidth }));
     for (let i = 0; i < 60; i++) {
-      const { k, D } = aimCamera(1, V), q = names.map(n => ({ ...toScreen(v.copy(n.p)), n })), l = Math.min(...q.map(a => a.x - a.n.l)), r = Math.max(...q.map(a => a.x + a.n.r)), t = Math.min(...q.map(a => a.y - 24)), b = Math.max(...q.map(a => a.y + 24));
+      const { k, D } = aimCamera(1, V), ex = lift(D / KM), q = names.map(({ l, w }) => ({ ...toScreen(spot(l, ex)), w })); if (i % 15 === 0 && i < 45) V.sides = placeNames(q, [room.l, room.t, room.r, room.b]);
+      const all = q.map((a, n) => nameBox(a, V.sides[n])), l = Math.min(...q.map(a => a.x - 9), ...all.map(a => a[0])), r = Math.max(...q.map(a => a.x + 9), ...all.map(a => a[2])), t = Math.min(...q.map(a => a.y - 14), ...all.map(a => a[1])), b = Math.max(...q.map(a => a.y + 14), ...all.map(a => a[3]));
       const kmpx = k * D / KM, dx = ((l + r) - (room.l + room.r)) / 2 * kmpx * .6, dy = -((t + b) - (room.t + room.b)) / 2 * kmpx * .6 / Math.sin(rad(V.tilt)), h = rad(V.heading);
       V.at = [V.at[0] + dx * Math.cos(h) + dy * Math.sin(h), V.at[1] - dx * Math.sin(h) + dy * Math.cos(h)];
       V.km *= clamp(Math.max((r - l) / (room.r - room.l), (b - t) / (room.b - room.t)), .9, 1.1);
@@ -112,6 +107,8 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
     const away = at.distanceTo(home), s1 = Math.max(1, away / FAR), q = toScreen(v.copy(home));
     return { D, px: 100 / away / k, pose: { pos: at.clone().sub(home).multiplyScalar(1 / s1).add(home), quat: cam.quaternion, k: k * s1, cx: q.x - (q.x - cx) / s1, cy: q.y - (q.y - cy) / s1, mark: 1 - smooth(0, .2, s.out) } };
   }
+  /** How much taller than life the ground is drawn, by how far out the camera is. */
+  const lift = km => clamp(km / 260 - .3, 0, 14), spot = (l, ex) => v.set(...onEarth(l.x, l.y, land.height(l.x, l.y) * ex));
   const toScreen = p => { p.project(cam); return { x: (p.x * .5 + .5) * box.vw, y: (.5 - p.y * .5) * box.ch }; };
 
   function draw(s, dt) {
@@ -121,7 +118,7 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
     const f = flyOut(s, stage.place.path.overview(turn, box)), { u } = land, r = stage.renderer, km = f.D / KM; path = f.pose;
     if (f.px > 5) settling = stage.draw({ dive: 0, leg: 0, lift: 0, hold: 0 }, ++tick, dt); else r.clear(); // tick: the scene skips a picture it thinks it has drawn already
     path = null; u.uRes.value.set(r.domElement.width, r.domElement.height);
-    u.uA.value = smooth(Math.log(26), Math.log(110), Math.log(km)); u.uHole.value = smooth(7, 22, f.px); u.uGlow.value = smooth(.45, 1, s.out); u.uReach.value = km * .017; u.uEx.value = clamp(km / 260 - .3, 0, 14); u.uRaise.value = 1.2; u.uClose.value = 1 - smooth(Math.log(220), Math.log(520), Math.log(km)); u.uFar.value = smooth(Math.log(120), Math.log(1500), Math.log(km));
+    u.uA.value = smooth(Math.log(26), Math.log(110), Math.log(km)); u.uHole.value = smooth(7, 22, f.px); u.uGlow.value = smooth(.45, 1, s.out); u.uReach.value = km * .017; u.uEx.value = lift(km); u.uRaise.value = 1.2; u.uClose.value = 1 - smooth(Math.log(220), Math.log(520), Math.log(km)); u.uFar.value = smooth(Math.log(120), Math.log(1500), Math.log(km));
     r.autoClear = false; r.render(land.scene, cam); r.autoClear = true;
     if (settling) shown = null; return settling; // the speed blur is still fading
   }
@@ -134,8 +131,8 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
     if (s.lights > 0 && land) placeLights();
   }
   function placeLights() {
-    const side = SIDE[shapeOf(box.vw, box.vh)];
-    for (const { id, el } of lights) { const l = land.meta.lights.find(l => l.id === id); if (!l) continue; const p = toScreen(onEarth([l.x, l.y], v)); el.style.translate = `${p.x.toFixed(1)}px ${p.y.toFixed(1)}px`; el.dataset.side = side[id] ?? 'r'; }
+    const ex = land.u.uEx.value;
+    lights.forEach((l, i) => { const p = toScreen(spot(l, ex)); l.el.style.translate = `${p.x.toFixed(1)}px ${p.y.toFixed(1)}px`; l.el.dataset.side = view.sides[i]; });
   }
 
   function frame(now) {
@@ -159,12 +156,11 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
   let rt = 0; const remeasure = () => { clearTimeout(rt); rt = setTimeout(() => { if (gone) return; measure(); wake(); }, 60); };
   addEventListener('scroll', wake, { passive: true }); addEventListener('resize', remeasure); document.addEventListener('visibilitychange', wake);
 
-  const sides = lights.map(({ el }) => el.dataset.side); // as the still map has them
   function dispose() {
     if (gone) return; gone = true; job.abort(); cancelAnimationFrame(raf); clearTimeout(rt); root.classList.remove('atlas-live');
     removeEventListener('scroll', wake); removeEventListener('resize', remeasure); document.removeEventListener('visibilitychange', wake);
     land?.free(); stage?.dispose(); for (const el of [img, copy, block, map]) for (const k of ['opacity', 'visibility', 'clip-path']) el.style.removeProperty(k); pin.style.removeProperty('--veil');
-    lights.forEach(({ el }, i) => { el.style.removeProperty('translate'); el.dataset.side = sides[i]; });
+    for (const { el } of lights) el.style.removeProperty('translate');
   }
   function giveUp(why) { if (gone) return; console.warn('3D home off:', why); dispose(); still?.(String(why?.message ?? why)); }
 
@@ -172,12 +168,12 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
     try {
       await img.decode().catch(() => {}); if (gone) return; measure(); ys = box.top; paint(stateAt(ys)); wake();
       stage = createStage(canvas, box); canvas.addEventListener('webglcontextlost', () => giveUp('graphics context lost'), { once: true });
-      const [p, l] = await Promise.all([stage.load(place, job.signal), readMap(data, stage.renderer, job.signal)]); land = l; if (gone) { p.free(); return l.free(); }
+      const [p, l] = await Promise.all([stage.load(place, job.signal), readMap(data, lights, stage.renderer, job.signal)]); land = l; if (gone) { p.free(); return l.free(); }
       const own = p.path, extra = { sky: 0, ex: 1, trees: 0, mark: 1 };
       p.path = { ...own, overview: (t, size) => { const o = own.at({ dive: 0, leg: 0, lift: 0 }, t, size); extra.ex = o.ex; extra.mark = o.mark; return o; }, at: (s, t, size) => path ? { ...extra, ...path } : own.at(s, t, size), clearance: () => path ? 1e4 : own.clearance() };
       stage.show(p); draw({ ...stateAt(box.top), out: .5, dive: 0, lights: 0 }, .016); shown = null; // builds the map's shader now, behind the photo
       measure(); ready = true; root.classList.add('atlas-live'); wake();
     } catch (e) { giveUp(e); }
   })();
-  return { dispose, stateAt, get ready() { return ready; }, get box() { return box; }, get stage() { return stage; }, get land() { return land; }, draw, placeLights };
+  return { dispose, stateAt, get ready() { return ready; }, get box() { return box; }, get stage() { return stage; }, get land() { return land; }, get cam() { return cam; }, draw, placeLights };
 }
