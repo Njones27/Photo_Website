@@ -69,6 +69,25 @@ if (!/^\s*<!doctype/i.test(source)) {
   writeFileSync(page, `${head}\n${source.replace(/^\s*<meta name="claude:[^>]*>\n?/m, '')}`);
 }
 
+// Tell the page which albums have a 3D place: every folder in site/loc/ with a place.json, so that a new bake needs no edit there.
+// The value is the town or area to show for a place that may only be seen from high above, and empty for the others. It comes from the
+// lights on the map (scripts/map_lights.mjs), which name the same albums. A place that shows more or less than that stops the build.
+const areas = Object.assign({}, ...JSON.parse(readFileSync(join(SITE, 'loc/atlas/lights.json'), 'utf8')).map((light) => light.near));
+const places = {};
+for (const file of FILES.filter((path) => path.endsWith('/place.json'))) {
+  const id = file.split('/')[1];
+  const { wide, spots } = JSON.parse(readFileSync(join(SITE, file), 'utf8'));
+  for (const poster of ['poster.webp', 'poster-tall.webp']) {
+    if (!FILES.includes(`loc/${id}/${poster}`)) throw new Error(`[build] site/loc/${id}/${poster} is missing: make it with site/shared/scene/dev/poster.mjs`);
+  }
+  if (Boolean(wide) !== id in areas) throw new Error(`[build] site/loc/${id}/ is ${wide ? 'a wide place, but no area for it is' : 'not a wide place, but only an area for it is'} in site/loc/atlas/lights.json`);
+  if (wide && spots.some((spot) => spot.arrive !== 'over')) throw new Error(`[build] site/loc/${id}/ may only be seen from high above, but has a spot at street level`);
+  places[id] = areas[id] ?? '';
+}
+const filled = readFileSync(page, 'utf8').replace('const PLACES = {};', () => `const PLACES = ${JSON.stringify(places)};`);
+if (!filled.includes(`const PLACES = ${JSON.stringify(places)};`)) throw new Error('[build] gallery.html has no "const PLACES = {};" to fill in');
+writeFileSync(page, filled);
+
 // The Cave Run 3D pilot goes to beta only, at /3d-pilot/index.html, so it can be tried on real devices before any of it
 // joins the site. Its photos are not in git; they are the same files the site already serves from the media bucket.
 if (/app-config-beta\.json$/.test(process.env.APP_CONFIG ?? '')) {
@@ -93,9 +112,6 @@ const version = process.env.APP_VERSION ?? 'local';
 writeFileSync(join(DIST, 'version.json'), `${JSON.stringify({ version, built: new Date().toISOString() })}\n`);
 
 const html = readFileSync(join(DIST, 'gallery.html'), 'utf8');
-for (const [, id] of (html.match(/const PLACES = \[([^\]]*)\]/)?.[1] ?? '').matchAll(/'([^']+)'/g)) {
-  if (!existsSync(join(DIST, 'loc', id, 'place.json'))) throw new Error(`[build] gallery.html lists a 3D place for ${id}, but site/loc/${id}/ is missing`);
-}
 for (const [, ref] of html.matchAll(/<(?:script[^>]*\bsrc|link[^>]*\bhref)="(?!https?:)([^"?$]+)"/g)) {
   if (!existsSync(join(DIST, ref))) throw new Error(`[build] gallery.html loads ${ref}, which is not in FILES`);
 }
