@@ -22,7 +22,7 @@ python3 -m venv ~/.venvs/bake && ~/.venvs/bake/bin/pip install numpy scipy pillo
    - `spots.<id>.pitch`, `hfov`, `lat`, `lng`: set by hand. `sky`: photos of the sky only, so the view looks up.
    - `spots.<id>.clear`: trees higher in the picture than this far below its middle (part of its height) are left out in front of the camera.
 
-A pin on top of a building is moved out in the direction the camera faced. Everything not measured is listed in the spot's `estimated`.
+A pin on top of a building is moved out in the direction the camera faced, at least `spots.<id>.step_m` metres when that is set. Everything not measured is listed in the spot's `estimated`.
 
 ## Format, version 1
 

@@ -239,7 +239,7 @@ class Bake:
                 else: q["hfov"] = math.degrees(2 * math.atan(lead["w"] * SEA_PIXEL / 2 / lead["exif"]["focal"]))     # counts pixels, so a crop narrows the view
                 if drone: q["z"] = self.cfg["takeoff_m"] + s["height_m"]; guess += ["z", "yaw"]
                 else: guess += ["yaw"] * (s["heading_from"] != "drone") + ["pitch"] + ["hfov"] * ("hfov" in c)
-            q.update(id=s["id"], photos=ids, _up=s["height_m"], _ties=c.get("ties"), _clear=c.get("clear", .22), _aspect=lead["h"] / lead["w"], _cover=self.cover in ids)
+            q.update(id=s["id"], photos=ids, _up=s["height_m"], _step=c.get("step_m", 0), _ties=c.get("ties"), _clear=c.get("clear", .22), _aspect=lead["h"] / lead["w"], _cover=self.cover in ids)
             if c.get("sky"): q["sky"] = True
             if guess: q["estimated"] = guess
             q["_far"] = max(abs(x), abs(y)) > self.half; out.append(q)
@@ -251,8 +251,8 @@ class Bake:
         for s in self.spots:
             inside = next((b.shape for b in self.blocks if s["_up"] < 5 and s["z"] is None and b.shape.buffer(4).contains(shapely.Point(s["x"], s["y"]))), None)
             if inside is not None:      # a pin on a building: step out of its near side, the way the camera faced
-                a = math.radians(s["yaw"]); d = next(d for d in range(1, 400) if all(not b.shape.buffer(4).contains(shapely.Point(s["x"] + math.sin(a) * d, s["y"] + math.cos(a) * d)) for b in self.blocks))
-                s["x"] += math.sin(a) * d; s["y"] += math.cos(a) * d; s["estimated"] = sorted({*(s.get("estimated") or []), "x", "y"}); print(f"  {s['id']}: the pin is on a building, moved {d} m to its edge")
+                a = math.radians(s["yaw"]); d = next(d for d in range(1, 400) if all(not b.shape.buffer(4).contains(shapely.Point(s["x"] + math.sin(a) * d, s["y"] + math.cos(a) * d)) for b in self.blocks)); d = max(d, s["_step"])
+                s["x"] += math.sin(a) * d; s["y"] += math.cos(a) * d; s["estimated"] = sorted({*(s.get("estimated") or []), "x", "y"}); print(f"  {s['id']}: the pin is on a building, moved {d} m off it")
             if s["z"] is None: s["z"] = self.ground_at(s["x"], s["y"]) + s["_up"]
             if not s["_ties"]: continue
             f = .5 / math.tan(math.radians(s["hfov"] / 2)); yaws, ups = [], []
