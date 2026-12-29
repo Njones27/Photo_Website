@@ -1,11 +1,12 @@
 // Copies the files the live site needs from site/ into dist/, which the Web stack uploads to the site bucket.
-// Only files in git are copied: the generated photos (site/p, site/k, site/t) go to the media bucket instead, through
-// infra/script/publish_photos.sh, and site/ on Nathan's Mac also holds design experiments that are not the site.
+// Only files in git are copied: the generated photos (site/p, site/k, site/t) and the heavy files
+// of the 3D places (site/w) go to the media bucket instead, through infra/script/publish_photos.sh, and site/ on Nathan's Mac also holds design experiments that are not the site.
 //
 //   npm run build            (APP_VERSION=<sha> stamps the build, as CI does)
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readLights } from './map_lights.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = join(ROOT, 'site');
@@ -27,7 +28,8 @@ const FILES = [
   'est/events.jpg',
   // the 3D places behind some stories, and the code that shows them (not its test tools in dev/)
   ...listFiles('shared/scene', /\.js$/),
-  ...listFiles('loc', /\.(json|bin|webp|png)$/),
+  ...listFiles('loc/atlas', /\.(json|bin|webp|png)$/),
+  ...listFiles('loc', /^(place\.json|poster(-tall)?\.webp)$/),
 ];
 
 /** Files under a folder of site/ whose names match. dev/ folders are left out. */
@@ -46,6 +48,9 @@ for (const file of FILES) {
   mkdirSync(dirname(join(DIST, file)), { recursive: true });
   cpSync(from, join(DIST, file));
 }
+
+// the lights on the home page's map, from the pins as they are now
+writeFileSync(join(DIST, 'loc/atlas/lights.json'), `${JSON.stringify(readLights())}\n`);
 
 // gallery.html is written as a fragment for the artifact host, which adds the document skeleton. On S3 nothing does,
 // so add it here: without the charset the browser may decode the page as Latin-1 (and the CSP script hash no longer

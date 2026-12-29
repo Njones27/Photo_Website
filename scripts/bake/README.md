@@ -1,15 +1,15 @@
 # Bake a place
 
-Turns one story into the 3D place around its photos, in `site/loc/<album id>/`.
+Turns one story into the 3D place around its photos: `site/loc/<album id>/` in git, and the heavy files in `site/w/<album id>/`, which are not in git and go to the media bucket with `infra/script/publish_photos.sh`.
 
 ```
 python3 -m venv ~/.venvs/bake && ~/.venvs/bake/bin/pip install numpy scipy pillow shapely rasterio duckdb
-~/.venvs/bake/bin/python scripts/bake/bake.py <album id>          # one to five minutes, and 150 to 300 MB of downloads, deleted at the end
+~/.venvs/bake/bin/python scripts/bake/bake.py <album id>          # two to five minutes, and 200 to 400 MB of downloads, deleted at the end
 ~/.venvs/bake/bin/python scripts/bake/check.py <album id> --out /tmp/check --views overview,0,1    # pictures of the result, needs Google Chrome
 ```
 
 `--keep` leaves the downloads in `scripts/bake/cache/` for the next try. Stories in the same city with the same center share them.
-`check.py --posters` also writes stand-in posters. A bake never replaces posters that are already there, and stops if a place is over 3 MB compressed.
+`check.py --posters` also writes stand-in posters. A bake never replaces posters that are already there, and keeps the last good place if the new one is over the limits below.
 
 ## Adding a story
 
@@ -18,37 +18,129 @@ python3 -m venv ~/.venvs/bake && ~/.venvs/bake/bin/pip install numpy scipy pillo
 3. Only if needed, add the story to `stories.json`:
    - `center`, `size_m`: another block than the one in `locations.json`.
    - `spots.<id>.ties`: `[u, v, landmark]`, where a landmark's top sits in the lead photo, from its top-left corner (0 to 1). This fits heading and pitch. `lead` picks another photo.
-   - `landmarks.<name>`: its place and the height of its top. `plain`: a monument, drawn without windows.
+   - `city`: false for open country, where forests close over the land and dark green counts as trees. `season`, `conifer` (tree form for the dark ones) and `forms` (`{form: share}`) change the trees.
    - `spots.<id>.pitch`, `hfov`, `lat`, `lng`: set by hand. `sky`: photos of the sky only, so the view looks up.
    - `spots.<id>.clear`: trees higher in the picture than this far below its middle (part of its height) are left out in front of the camera.
 
 A pin on top of a building is moved out in the direction the camera faced, at least `spots.<id>.step_m` metres when that is set. Everything not measured is listed in the spot's `estimated`.
 
+## Landmarks
+
+`landmarks.json` holds where each landmark stands, the height of its top (used by `ties`), the way its front faces, and `clear_m`, how far around it plain blocks are left out. `erase` lists outlines, in metres from it, of its lean and shadow in the aerial photo. `landmarks.py` builds the ones that have a function there, from public dimensions; run it alone to write just those files.
+
 ## The map on the home page
 
-`atlas.py` makes `site/loc/atlas/`: the relief map of the US in three sharpnesses, its heights, and a light for each place in `content/locations.json` that has an exact spot (places within 15 km share one). Run it again after adding a place, then `node site/shared/scene/dev/home.mjs still` for the version without 3D. `atlas.py near` or another layer name bakes only that picture.
+`atlas.py` makes `site/loc/atlas/`: the relief map of the US in three sharpnesses and its heights. `atlas.py near` or another layer name bakes only that picture. After a bake, run `node site/shared/scene/dev/home.mjs still` for the version without 3D.
 
-## Format, version 1
+The lights need no bake. The build makes them from the pins in `content/locations.json` (`scripts/map_lights.mjs`), so a new pin shows up with the next build. To see it without a build, run `node scripts/map_lights.mjs`. Places within 20 km share a light, and a place marked `area_only` never uses a pin.
 
-Positions are metres east (`x`) and north (`y`) of the block's center, and heights are metres above sea level. Numbers are little endian. `place.json` describes the rest:
+Checked against the 2023 Census Bureau state boundaries: half of the state lines are within 0.4 km and 90% within 1.3 km. A pixel of the map is 2.5 km wide.
 
-| File | What |
+## Format 2
+
+A place is one album. Positions are metres east (`x`) and north (`y`) of the block's center. Heights (`z`) are metres above sea level. Angles are degrees; `yaw` is clockwise from north. Numbers in `.bin` files are little endian. Pictures have north at the top.
+
+In git, `site/loc/<album>/`: `place.json`, `poster.webp`, `poster-tall.webp`.
+In the media bucket, `site/w/<album>/<hash>/`: everything else. `<hash>` is the first 8 hex digits of the SHA-256 of those files joined in name order, so a changed place gets a new address.
+Landmarks shared by places: `site/w/landmarks/<hash>/<id>.bin`, with the hash of that one file.
+
+| File | Read by | What it is |
+|---|---|---|
+| `ground.webp` | phone | the block, 2048 px, light baked in |
+| `ground-hd.webp` | computer, instead | the same, 4096 px |
+| `near.webp` | phone | the `near` square, 2048 px, light baked in |
+| `near-hd.webp` | computer, instead | the same, 4096 px |
+| `kind.png` | both | ground material over the `near` square, 1024 px, 8-bit gray |
+| `far.webp` | both | the land around the block, 1024 px |
+| `water.png` | both, only if `water` | metres inside the water's edge = `(v - 128) / 2.2`, 1024 px, surface at `base_m` |
+| `place.bin` | both | block heights, far heights, trees |
+| `buildings.bin` | both, only if `buildings` | building blocks |
+
+`kind.png` values: 0 unknown, 1 grass, 2 forest floor, 3 sand, 4 bare soil, 5 rock, 6 pavement, 7 wet shore. Any other value counts as 0.
+
+`place.bin`, in order:
+1. grid x lines, then grid y lines (float32), an odd number of each
+2. block heights, `grid[0] * grid[1]` values, packed
+3. far lines (float32), then far heights, `far.n * far.n` values, packed (left out when `far` is null)
+4. trees, `trees.count` records of 10 bytes, most important first, so a phone can stop early
+
+Packed heights are unchanged from format 1: steps of 0.125 m as `(z - 100) * 8`, rows south to north to match the grid y lines, each value stored as the difference from the one before it in the row, the first of each row as the difference from the first of the row before. Differences are zigzag coded to uint16; all low bytes come first, then all high bytes.
+
+Tree, 10 bytes:
+| Byte | Type | Value |
+|---|---|---|
+| 0 | int16 | `(x - trees.origin[0]) * 4` |
+| 2 | int16 | `(y - trees.origin[1]) * 4` |
+| 4 | uint16 | `(z - trees.z0) * 32`, z is the ground at the trunk, in every kind of place |
+| 6 | uint8 | height in metres `* 4` |
+| 7 | uint8 | crown width in metres `* 8` |
+| 8 | uint8 | form in the top 3 bits, variation 0 to 31 in the low 5 |
+| 9 | uint8 | palette color in the top 3 bits, baked sunlight 0 to 31 in the low 5 |
+
+Tree forms: 0 round broadleaf, 1 tall broadleaf, 2 spruce or fir, 3 pine, 4 palm, 5 bare, 6 shrub. 7 is unused.
+
+`buildings.bin`: `buildings.count` blocks, most visible first. Each is 16 bytes, then its corners:
+| Byte | Type | Value |
+|---|---|---|
+| 0 | uint8 | number of corners, 3 to 255 |
+| 1 | uint8 | wall color, index in `buildings.palette` |
+| 2 | uint8 | roof color, index in `buildings.palette` |
+| 3 | uint8 | wall kind: 0 plain, 1 brick, 2 stone, 3 concrete, 4 glass, 5 metal, 6 painted wood |
+| 4 | uint8 | roof shape: 0 flat, 1 flat with a raised edge, 2 gabled, 3 hipped, 4 pyramid, 5 dome, 6 cone |
+| 5 | uint8 | ridge direction: degrees from north `* 256 / 180`, used by gabled and hipped |
+| 6 | uint8 | flags: bit 0 no windows, bit 1 floodlit after dark |
+| 7 | uint8 | storey height in decimetres, 0 means 36 |
+| 8 | int16 | bottom, decimetres from `base_m` |
+| 10 | uint16 | full height with roof, decimetres |
+| 12 | uint16 | height of the roof alone, decimetres, 0 for shape 0 |
+| 14 | uint8 | size of the top outline: 255 straight walls, 0 a point. Below 255 only with roof shape 0 |
+| 15 | uint8 | 0 |
+
+Corners are int16 `x * 4`, int16 `y * 4`, counterclockwise seen from above, the first not repeated, no holes. A gabled or hipped roof needs exactly 4 corners; anything else is written as shape 1.
+
+Landmark file `<id>.bin`:
+1. uint32 vertex count, at most 65535; uint32 index count, a multiple of 3 and at most 36000; float32 `size` in metres
+2. vertices, 10 bytes each: int16 x, y, z (`metres / size * 32767`, x east, y north, z up, from the center of its base, with its front facing north), int8 normal x, y, z (`* 127`), uint8 material
+3. indices, uint16, counterclockwise from outside
+
+Landmark materials: 0 white marble, 1 light stone, 2 concrete, 3 glass, 4 bright metal, 5 dark metal, 6 white paint, 7 dark paint, 8 brick, 9 green copper, 10 lamp.
+
+`place.json`:
+| Key | Value |
 |---|---|
-| `ground.webp` | The block from above, light and season painted in |
-| `near.webp`, `far.webp` | The same, sharper around the spots (`near.x`, `near.y` is its north-west corner) and coarser out to 30 km |
-| `water.png` | Metres inside the water's edge: `(v - 128) / 2.2`. Only when `water` is true, at height `base_m` |
-| `place.bin` | Heights of the block, heights of the far land, then trees |
-| `buildings.bin` | Buildings, when `buildings` is there |
+| `version` | 2 |
+| `story` | album id |
+| `files` | folder of the files above, such as `/w/f22/1a2b3c4d/` |
+| `size_m`, `base_m` | width of the block; height of the main water, or the lowest land when there is none |
+| `grid` | `[x lines, y lines]` |
+| `far` | `{n, size_m}` or null |
+| `near` | `{x, y, size_m}`, x and y its north-west corner |
+| `water` | true or false |
+| `pools` | list of `{z, ring: [[x, y], ...]}`, smaller water at its own height, may be empty |
+| `wide` | true when no exact spot may be shown: no markers and no trail between spots |
+| `sun` | `[east, north, up]`, toward the sun, length 1 |
+| `light` | `{dir, sun, sky}`, the light baked into the ground, colors linear |
+| `sky` | `day`, `golden`, `dusk`, `night` or `overcast` |
+| `season` | `spring`, `summer`, `fall` or `winter` |
+| `trees` | `{count, origin: [x, y], z0, palette}` or null, palette up to 8 linear colors |
+| `buildings` | `{count, bytes, palette}` or null, palette up to 255 linear colors |
+| `models` | list of `{file, x, y, z, yaw}`, may be empty; blocks they replace are left out of `buildings.bin` |
+| `trail` | `{kind: "smoke" or "exhaust", points: [[x, y, z], ...]}` or null |
+| `spots` | list, the cover's spot first |
+| `credit` | list of `{text, url, license}` |
 
-- Heights are `v / 8 + 100`. Each row holds the difference from the point before, as int16: all low bytes, then all high bytes. Rows run north to south and span the full block.
-- A tree is 8 bytes: int16 `x * 8`, int16 `y * 8` (from `trees`' origin), uint16 height of the ground `(z - trees.z0) * 32`, uint8 size `* 16`, uint8 color in the top 3 bits and light in the low 5.
-- A building block is uint8 corner count, uint8 color, uint8 taper (255 straight walls, 0 a point), uint8 flags (bit 0: no windows, for monuments, domes, spires, columns and walls), int16 bottom and uint16 height in decimetres (bottom counts from `base_m`), then int16 `x * 4`, `y * 4` for each corner, counterclockwise.
-- `light` is the baked sun: direction to it, its color, the sky's color. `season`, `sky` and `spots` are what they say. No capture times are written.
+Spot: `{id, photos, x, y, z, yaw, pitch, hfov}`, and when they apply:
+- `arrive`: `"stand"` (default) or `"over"`. `"over"` is a view the bake picked at least 250 m above the ground. Every spot in a `wide` place is `"over"`, and its position says nothing about where the photo was taken.
+- `mirror`: height of the water this view should mirror, when it is not `base_m`.
+- `sky`: true for a photo of only sky.
+- `estimated`: names of values that were guessed. Left out in a `wide` place.
+
+Limits, compressed, without posters: 3.5 MB for the files a phone reads, 8 MB for the files a computer reads. The bake stops above either.
 
 ## Credits
 
 `place.json` carries `credit`, a list the page must show on screen or one tap away:
 
-- USGS elevation and imagery: public domain, credit asked for.
+- USGS elevation, and NAIP aerial photos: public domain, credit asked for. Where NAIP does not answer, the older USGS picture is used.
 - Meta and World Resources Institute tree heights: CC BY 4.0, credit required.
-- OpenStreetMap through Overture Maps: ODbL, credit with a link to openstreetmap.org/copyright required. `buildings.bin` and `water.png` are derived from it, so those files are offered under the ODbL too.
+- OpenStreetMap through Overture Maps: ODbL, credit with a link to openstreetmap.org/copyright required. `buildings.bin`, `water.png` and `kind.png` are derived from it, so those files are offered under the ODbL too.

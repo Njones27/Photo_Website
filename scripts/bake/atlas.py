@@ -86,25 +86,17 @@ def draw(layer, w, h, names, line=None, keep=lambda p: True):
             for r in rings:
                 c = np.array([p[:2] for p in r]); x, y = to_map(c[:, 1], c[:, 0]); pts = list(zip((x - x0) * k, (y1 - y) * k))
                 far = np.hypot(c[:, 1] - LAT0, (c[:, 0] - LNG0 + 180) % 360 - 180)
-                if far.min() > 75 and len(c) < 5000 or len(pts) < 2: continue
+                if far.min() > 75 and len(c) < 40000 or len(pts) < 2: continue
                 if line: d.line(pts, fill=255, width=line, joint="curve")
-                else: one = Image.new("1", im.size); ImageDraw.Draw(one).polygon(pts, fill=1); a ^= np.array(one)
+                else: # only the part of the picture the ring touches; specks smaller than a pixel are left out
+                    l, t, r1, b1 = max(0, math.floor(min(p[0] for p in pts))), max(0, math.floor(min(p[1] for p in pts))), min(w * 2, math.ceil(max(p[0] for p in pts)) + 1), min(h * 2, math.ceil(max(p[1] for p in pts)) + 1)
+                    if r1 - l < 3 or b1 - t < 3: continue
+                    one = Image.new("1", (r1 - l, b1 - t)); ImageDraw.Draw(one).polygon([(x - l, y - t) for x, y in pts], fill=1); a[t:b1, l:r1] ^= np.array(one)
     return np.asarray((im if line else Image.fromarray((a * 255).astype("u1"))).resize((w, h), Image.LANCZOS), "f4") / 255
 
 
-def lights():
-    """One light for each place in locations.json, as km on the map. Stories in the same town share one. An animal's home is never marked: a place without an exact spot keeps its town, and one that is only a state is left out."""
-    out = []
-    for key, p in json.load(open(os.path.join(ROOT, "content/locations.json")))["places"].items():
-        if p["area_only"] and "," not in p["name"]: continue
-        x, y = (round(float(v), 1) for v in to_map(p["lat"], p["lng"])); near = next((o for o in out if math.hypot(o["x"] - x, o["y"] - y) < 15), None)
-        if near: near["albums"] += p["albums"]
-        else: out.append(dict(id=key, x=x, y=y, albums=list(p["albums"])))
-    return out
-
-
 def bake(only=None):
-    os.makedirs(CACHE, exist_ok=True); os.makedirs(OUT, exist_ok=True); meta = dict(version=1, center=[LAT0, LNG0], layers=[], lights=lights(), credit=CREDIT)
+    os.makedirs(CACHE, exist_ok=True); os.makedirs(OUT, exist_ok=True); meta = dict(version=1, center=[LAT0, LNG0], layers=[], credit=CREDIT)
     for L in LAYERS:
         meta["layers"].append(dict(file=L["name"] + ".webp", box=L["box"]))
         if L["name"] == "wide": meta["height"] = dict(file="height.png", w=295, h=235)
@@ -112,7 +104,7 @@ def bake(only=None):
         x0, y0, x1, y1 = L["box"]; w, h = round((x1 - x0) * L["px"]), round((y1 - y0) * L["px"]); X, Y = np.meshgrid(x0 + (np.arange(w) + .5) / L["px"], y1 - (np.arange(h) + .5) / L["px"]); lat, lng = from_map(X, Y)
         pad = .1; la, lo, z = (dep if L["src"] == "3dep" else lambda *b: etopo(L["src"], *b))(max(lat.min() - pad, 5), min(lat.max() + pad, 72), max(lng.min() - pad, -175), min(lng.max() + pad, -35))
         z = map_coordinates(z, [(lat - la[0]) / (la[1] - la[0]), (lng - lo[0]) / (lo[1] - lo[0])], order=1, mode="nearest")
-        scale = "50m" if L["name"] == "wide" else "10m"; land = draw(L, w, h, [f"ne_{scale}_land"]); lakes = draw(L, w, h, [f"ne_{scale}_lakes"], keep=lambda p: p.get("scalerank", 9) <= (3 if scale == "50m" else 9))
+        scale = "10m"; land = draw(L, w, h, [f"ne_{scale}_land"]); lakes = draw(L, w, h, [f"ne_{scale}_lakes"], keep=lambda p: p.get("scalerank", 9) <= (3 if L["name"] == "wide" else 9))
         wet = 1 - np.clip(land - lakes, 0, 1); lines = draw(L, w, h, [f"ne_{scale}_admin_1_states_provinces_lines"], line=2, keep=lambda p: p.get("adm0_a3", p.get("ADM0_A3")) == "USA") * (1 - wet)
         lines = np.maximum(lines, draw(L, w, h, [f"ne_{scale}_admin_0_boundary_lines_land"], line=2) * (1 - wet))
         # light from the north-west, steep slopes compressed so that the Rockies do not drown the Appalachians
@@ -128,6 +120,8 @@ def bake(only=None):
         if L["name"] == "wide": # ground shape, square root of metres so that low hills keep their steps
             n = (meta["height"]["w"], meta["height"]["h"]); hz = np.asarray(Image.fromarray(gaussian_filter(zs, 4)).resize(n, Image.BOX)); Image.fromarray(np.clip(np.sqrt(np.maximum(hz, 0)) * 4, 0, 255).astype("u1")).save(os.path.join(OUT, "height.png"), optimize=True)
         print(L["name"], w, h, os.path.getsize(os.path.join(OUT, L["name"] + ".webp")) // 1000, "kB", flush=True)
+    old = os.path.join(OUT, "atlas.json") # the still maps' cameras, which home.mjs writes, stay
+    if os.path.exists(old) and "still" in (was := json.load(open(old))): meta["still"] = was["still"]
     json.dump(meta, open(os.path.join(OUT, "atlas.json"), "w"))
 
 
