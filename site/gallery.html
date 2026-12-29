@@ -369,6 +369,20 @@ textarea { min-height: 120px; resize: vertical; }
 footer { padding: 28px var(--gr) calc(96px + env(safe-area-inset-bottom, 0px)) var(--gl); border-top: 1px solid var(--faint);
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--muted); }
 
+footer button { padding: 10px 0; margin: -10px 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+/* ---------- why there is no 3D ---------- */
+.still-note { position: fixed; z-index: 16; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; box-sizing: border-box; width: max-content; max-width: min(620px, calc(100vw - 24px));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; padding: 8px 20px; border-radius: 14px; border: 1px solid var(--faint); background: color-mix(in oklab, var(--deep) 95%, transparent); font-size: 14px; color: var(--ink); }
+.still-note[hidden] { display: none; }
+@media (min-width: 761px) { .still-note { left: auto; right: var(--gr); bottom: auto; top: calc(72px + env(safe-area-inset-top, 0px)); translate: none; max-width: 480px; } }
+@media (max-width: 760px) { .still-note { width: calc(100vw - 24px); padding-inline: 16px; } body:has(#v-home:not([hidden])) .still-note { bottom: auto; top: calc(66px + env(safe-area-inset-top, 0px)); } /* over the sky, clear of the name */
+  .still-note:not([hidden]) ~ .pill { display: none; } } /* they share a spot */
+.still-note p { margin: 0; padding: 6px 0; flex: 1 1 260px; }
+.still-note button { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; }
+.still-note .on { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.still-note .no { color: var(--muted); }
+
 /* ---------- story pill + list ---------- */
 .pill { position: fixed; z-index: 15; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); translate: -50% 0;
   display: inline-flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px);
@@ -582,7 +596,10 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
 <footer>
   <span>© 2026 Nathan Jones Photography</span>
   <a href="https://www.instagram.com/nathanjones.jpeg" target="_blank" rel="noopener">Instagram</a>
+  <button type="button" id="toggle-3d" hidden>Turn 3D off</button>
 </footer>
+
+<div class="still-note" id="still-note" role="status" hidden><p></p><button type="button" class="on">Turn it on</button><button type="button" class="no" aria-label="Close this note">Close</button></div>
 
 <button class="pill" id="pill" aria-haspopup="dialog" aria-label="Show stories in this collection"><span class="ic"></span><span class="nm" id="pill-nm"></span></button>
 <dialog class="sheet" id="sheet" aria-label="Stories in this collection"><div class="grab"></div><ol id="sheet-list"></ol></dialog>
@@ -954,7 +971,22 @@ const places = {}, placeJobs = {};
 const getPlace = k => placeJobs[k] ??= fetch(`loc/${k}/place.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(p => {
   places[k] = { credit: p.credit, spotOf: Object.fromEntries(p.spots.flatMap((spot, i) => spot.photos.map(id => [id, i]))) };
 }).catch(e => { delete placeJobs[k]; console.warn(`no 3D place for ${k}:`, e); });
-const getScene = () => sceneCode ??= import('./shared/scene/flight.js').then(m => { if (!flags.has('still') && m.canRun({ force: flags.has('force') })) scene = m; }).catch(e => console.warn('3D scene off:', e));
+const getScene = () => sceneCode ??= import('./shared/scene/flight.js').then(m => { const why = flags.has('still') ? 'still' : m.whyStill({ force: flags.has('force') }); if (!why) scene = m; offer(m, why); }).catch(e => console.warn('3D scene off:', e));
+/** Tell a visitor whose device keeps the 3D off why, and let them turn it on. The switch in the footer stays for later, and turns it off again. */
+const WHY = { motion: 'The 3D is off because this device asks for less motion.', data: 'The 3D is off because this device is saving data.', weak: 'The 3D is off because it may run slowly on this device.',
+  graphics: 'The 3D needs graphics acceleration, which looks to be off in this browser. You can turn it on in the browser’s system settings.' };
+function offer(m, why) {
+  const note = $('#still-note'), toggle = $('#toggle-3d'), keep = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
+  const choose = v => { if (keep(m.CHOICE, v)) location.reload(); };
+  if (why && flags.has('stats')) sayWhy(why);
+  if (why === 'still') return;
+  toggle.hidden = why === 'graphics'; toggle.textContent = why ? 'Turn 3D on' : 'Turn 3D off'; toggle.onclick = () => choose(why ? 'on' : 'off');
+  let seen = false; try { seen = localStorage.getItem('nj-3d-note') === why; } catch {}
+  if (!WHY[why] || seen) return;
+  note.querySelector('p').textContent = WHY[why]; const on = note.querySelector('.on'); on.hidden = why === 'graphics'; on.onclick = () => choose('on');
+  note.querySelector('.no').onclick = () => { keep('nj-3d-note', why); note.hidden = true; }; note.hidden = false;
+}
+const sayWhy = why => import('./shared/scene/stats.js').then(s => s.showWhy(why));
 /** What the layout depends on, asked for before it is drawn so nothing shifts later. A slow answer means the page without the place. */
 const getReady = albums => Promise.race([Promise.all([getScene(), ...albums.map(getPlace)]), new Promise(r => setTimeout(r, 4000))]);
 const placed = c => c.stories.map(s => s.album).filter(k => k in PLACES);
@@ -965,7 +997,7 @@ function land() { // stop the 3D and free its memory
 }
 /** Switch one story to the version without 3D, keeping what is on screen where it is. */
 function stayStill(el, why) {
-  if (/slow|graphics/.test(why)) scene = null; // not on this device, so later collections open without it
+  if (/slow|graphics/.test(why)) { scene = null; if (flags.has('stats')) sayWhy(why); } // not on this device, so later collections open without it
   if (!el.classList.contains('flies')) return;
   const mid = r => Math.abs((r.top + r.bottom) / 2 - innerHeight / 2);
   const [mark] = el.getBoundingClientRect().top > -2 ? [el] : [...el.querySelectorAll('.intro, .cover, .hang, .outro'), el.nextElementSibling].filter(x => x && getComputedStyle(x).visibility !== 'hidden').sort((a, b) => mid(a.getBoundingClientRect()) - mid(b.getBoundingClientRect()));
