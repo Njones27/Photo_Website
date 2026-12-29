@@ -2,7 +2,7 @@
 // Runs in a worker (worker.js), or on the page where workers are not to be had. Results are plain numbers and pictures, so they can be handed over without copying.
 import { readPlace, gray } from './place.js';
 import { gridMesh, coarser, skirt, solidMesh, treeMesh, poolMesh, trailMesh, markers } from './geometry.js';
-import { grassMesh, heroTrees } from './near.js';
+import { grassMesh, heroTrees, scannedTree } from './near.js';
 const rest = () => new Promise(r => setTimeout(r)), PLAIN = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
 const TILE = 1024; // pixels: a picture goes to the graphics card in squares of this size, one a frame
 
@@ -26,8 +26,9 @@ async function place({ url, quality }, signal) {
     let solid = null; if (at.buildings.length || at.models.length) { solid = solidMesh(at, quality.buildings, quality.roofGear); geo.solid = pack(solid.geometry); await step(); }
     if (meta.pools?.length) geo.pools = pack(poolMesh(at)); if (meta.trail) geo.trail = pack(trailMesh(at));
     let trees = null; if (at.trees) { trees = await treeMesh(at, quality, step); geo.trees = pack(trees.geometry); await step(); }
+    if (meta.rich && quality.hero) at.tree = await scannedTree(quality.crown);
     if (meta.rich) for (const [i, s] of meta.spots.entries()) { const g = grassMesh(at, s, quality), h = heroTrees(at, s, quality); if (g) geo['grass' + i] = pack(g); if (h) { geo['hero' + i] = pack(h); reach[i] = h.reach; } await step(); }
-    const pictures = {}; for (const k of ['ground', 'near', 'far', 'water']) if (files[k]) { pictures[k] = await tiles(files[k]); files[k] = null; await step(); }
+    const pictures = {}; for (const k of ['ground', 'near', 'far', 'water', 'dome']) if (files[k]) { pictures[k] = await tiles(files[k]); files[k] = null; await step(); }
     return { meta, geo, reach, pictures, kind: at.kind, paths: at.paths, land: { meta, xs: at.xs, ys: at.ys, H: at.H, roofs: at.roofs }, blocks: at.buildings.length, openWater: at.openWater, highest: at.H.reduce((a, b) => Math.max(a, b), 0) - meta.base_m,
       trees: trees && { near: trees.near, all: trees.all }, solid: solid && { share: solid.share } };
   } catch (e) { at.close(); throw e; }
@@ -57,10 +58,12 @@ async function columns(name, n, imageOrientation) {
     }
     return { data: new Uint8Array(out.buffer), w, h: h / n, n };
 }
-/** What every place shares: ground materials, trees, and noise. */
+/** What every place shares: ground materials and noise. */
 async function shared() {
-  const [stones, leaves] = await Promise.all([columns('ground.webp', 7, 'none'), columns('trees.webp', 1, 'flipY')]); return { stones, leaves, noise: noise() };
+  return { stones: await columns('ground.webp', 7, 'none'), noise: noise() };
 }
+/** Drawn trees, for places without a rich part. */
+const drawn = async () => columns('trees.webp', 1, 'flipY');
 
 /** The home page's map: its pictures in tiles, and its heights as numbers. */
 async function map({ url, hd }, signal) {
@@ -68,6 +71,6 @@ async function map({ url, hd }, signal) {
   const pictures = await Promise.all([...meta.layers, meta.height].map(async l => tiles(await createImageBitmap(await get(hd && l.hd || l.file, 'blob'), { imageOrientation: 'flipY', ...PLAIN }))));
   const p = await createImageBitmap(await get(meta.height.file, 'blob'), PLAIN), heights = gray(p); p.close(); return { meta, pictures, heights };
 }
-/** Stone, concrete, bronze and brick, for places with a rich part. */
-const scans = async () => columns('scans.webp', 5, 'none');
-export const jobs = { place, shared, scans, map };
+/** Stone, concrete, bronze and brick, and pictures of scanned trees, for places with a rich part. */
+const scans = async ({ hd }) => { const [stone, trees] = await Promise.all([columns('scans.webp', 5, 'none'), columns(hd ? 'trees-real-hd.webp' : 'trees-real.webp', 1, 'flipY')]); return { stone, trees }; };
+export const jobs = { place, shared, drawn, scans, map };

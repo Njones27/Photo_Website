@@ -6,9 +6,10 @@ RICH=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'was
 def webp(im,q): b=io.BytesIO(); im.save(b,'webp',quality=q,method=6); return b.getvalue()
 out['paths.webp']=open(W+'/paths-phone.webp','rb').read(); out['paths-hd.webp']=open(W+'/paths-hd.webp','rb').read()
 out['kind.png']=KIND
+for n in('sky.webp','sky-hd.webp'): out[n]=open(W+'/'+n,'rb').read() # from site/shared/scene/dev/skies.py
 if RICH.get('ground_q'): out['ground.webp']=webp(Image.open(src+'ground-hd.webp').convert('RGB').resize((2048,2048),Image.LANCZOS),RICH['ground_q'])
-out['ground-hd.webp']=webp(Image.open(src+'ground-hd.webp').convert('RGB'),55)
-for name,size,q in(('near-hd.webp',2048,60),('near.webp',1024,58)): out[name]=webp(Image.open(src+'near-hd.webp').convert('RGB').resize((size,size),Image.LANCZOS),q) # under clean lawns and streets it only gives the color
+out['ground-hd.webp']=webp(Image.open(src+'ground-hd.webp').convert('RGB'),36)
+for name,size,q in(('near-hd.webp',2048,50),('near.webp',1024,54)): out[name]=webp(Image.open(src+'near-hd.webp').convert('RGB').resize((size,size),Image.LANCZOS),q) # under clean lawns and streets it only gives the color
 tn=old['trees']['count']; b=out['place.bin']; body=len(b)-tn*10
 # trees planted by hand come first, so that a phone has them too
 PLANTS=json.load(open(W+'/plants.json')); ox,oy=old['trees']['origin']; T=[b[body+k*10:body+k*10+10] for k in range(tn)]; clear=lambda r:(lambda x,y:all(np.hypot(x-g[0],y-g[1])>5 for g in PLANTS['grove']))(*(np.frombuffer(r[:4],'<i2')/4+[ox,oy]))
@@ -43,9 +44,9 @@ new=json.loads(json.dumps(old)); stand=json.load(open(W+'/stand.json'))
 for s in new['spots']: s.update(stand.get(s['id'],{}))
 new['files']=f; new['buildings']={**old['buildings'],'count':len(recs),'bytes':len(out['buildings.bin'])}
 new['models']=RICH.get('models') or old['models']; new['credit']=old['credit']+RICH.get('credit',[])
-new['rich']={'lite':lite,'sky':RICH['sky'],'beds':PLANTS['beds']}; new['light']={**old['light'],**RICH['light']}; new['trees']['count']=tn
+new['rich']={'lite':lite,'sky':RICH['sky'],'beds':PLANTS['beds'],'dome':True}; new['light']={**old['light'],**RICH['light']}; new['trees']['count']=tn
 json.dump(new,open(R+'/loc/dc/place.json','w'),separators=(',',':'))
 gz=lambda n:len(gzip.compress(out[n],9)) if n.endswith('.bin') else len(out[n])
 m=lambda k:sum(len(gzip.compress(open(R+x,'rb').read(),9)) for x in {(q.get('lite') or q['file']) if k else q['file'] for q in new['models'] if not(k and q.get('hd'))})
-ph=[n for n in out if n in('place-lite.bin','buildings-lite.bin','ground.webp','near.webp','kind.png','far.webp','water.png','paths.webp')]; hd=[n for n in out if n in('place.bin','buildings.bin','ground-hd.webp','near-hd.webp','kind.png','far.webp','water.png','paths-hd.webp')]
+ph=[n for n in out if n in('place-lite.bin','buildings-lite.bin','ground.webp','near.webp','kind.png','far.webp','water.png','paths.webp','sky.webp')]; hd=[n for n in out if n in('place.bin','buildings.bin','ground-hd.webp','near-hd.webp','kind.png','far.webp','water.png','paths-hd.webp','sky-hd.webp')]
 print('phone %.2f MB'%((sum(map(gz,ph))+m(1))/1e6),'computer %.2f MB'%((sum(map(gz,hd))+m(0))/1e6), {n:gz(n)//1000 for n in ph})

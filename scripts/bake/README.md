@@ -157,7 +157,9 @@ A bake in the cloud cannot add files to the `places` release. Its two `.tar` fil
 
 `figure.py` makes the people of the statues: a posed body, dressed by Blender's cloth simulation. The first run takes several minutes a figure and keeps the result in `RICH_WORK` as `patrol0.blend` and so on. Delete those files after a change to `figure.py`.
 
-In a rich place `site/shared/scene/near.js` draws blades of grass and whole trees around the photo spot the page is at, and walls and statues take their grain from `tex/scans.webp`.
+In a rich place `site/shared/scene/near.js` draws blades of grass and, on computers, whole trees around the photo spot the page is at. Walls and statues take their grain from `tex/scans.webp`, and trees are pictures of scanned trees, `tex/trees-real.webp` (made by `site/shared/scene/dev/scantrees.py`).
+
+The sky is a photograph. `python3 site/shared/scene/dev/skies.py <a pure sky from polyhaven.com, .hdr, 4k> <heading of the sun> $RICH_WORK 1` writes `sky.webp` and `sky-hd.webp`, which `pack.py` puts with the place. Washington uses `kloppenheim_06_puresky` with the sun at 301.9 degrees. It prints the light of that sky, which is what `light.sky` in `washington.json` should come to. With a photographed sky the shaders work in light instead of display colors, and the last pass turns that into a picture with the curve of a camera.
 
 What `rich` adds to format 2:
 
@@ -166,6 +168,8 @@ What `rich` adds to format 2:
 | `rich.sky` | values that replace those of the named sky in `skies.js` |
 | `rich.lite` | how many trees and buildings are in `place-lite.bin` and `buildings-lite.bin`, which a phone loads instead |
 | `paths.webp`, `paths-hd.webp` | over the `near` square: left half roads, right half walks, gray = 128 + 20 for every metre inside the edge |
+| `rich.dome` | true when the place has `sky.webp` and `sky-hd.webp` |
+| `spots[].wall` | `[x1, y1, x2, y2]`, a polished upright wall by the spot that mirrors the scene |
 | `rich.beds` | outlines of beds with low bushes, each a list of `[x, y]` |
 | `light.sun`, `light.sky` | how strong the light of the sun and of the sky is, red, green and blue |
 | `spots[].expose` | how much brighter the picture gets while the page stands at that spot, for places under trees |
@@ -184,4 +188,4 @@ Shapes come from public dimensions, the photos in the story and OpenStreetMap. G
 - Meta and World Resources Institute tree heights: CC BY 4.0, credit required.
 - OpenStreetMap through Overture Maps: ODbL, credit with a link to openstreetmap.org/copyright required. `buildings.bin`, `water.png` and `kind.png` are derived from it, so those files are offered under the ODbL too.
 
-The scanned stone, brick, concrete and metal (Poly Haven) and the body under the statues (MakeHuman) are CC0 and ask for no credit.
+The scanned stone, brick, concrete, metal and trees and the photographed sky (Poly Haven) and the body under the statues (MakeHuman) are CC0 and ask for no credit.
