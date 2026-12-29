@@ -2,6 +2,7 @@
 // Runs in a worker (worker.js), or on the page where workers are not to be had. Results are plain numbers and pictures, so they can be handed over without copying.
 import { readPlace, gray } from './place.js';
 import { gridMesh, coarser, skirt, solidMesh, treeMesh, poolMesh, trailMesh, markers } from './geometry.js';
+import { grassMesh, heroTrees } from './near.js';
 const rest = () => new Promise(r => setTimeout(r)), PLAIN = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
 const TILE = 1024; // pixels: a picture goes to the graphics card in squares of this size, one a frame
 
@@ -16,7 +17,7 @@ const pack = g => ({ index: g.index?.array, instances: g.instanceCount, attribut
 
 async function place({ url, quality }, signal) {
   const step = async () => { await rest(); signal.throwIfAborted(); };
-  const at = await readPlace(url, signal, quality.hd), { meta, half, files } = at, scale = meta.size_m / 10000, geo = {};
+  const at = await readPlace(url, signal, quality.hd), { meta, half, files } = at, scale = meta.size_m / 10000, geo = {}, reach = {};
   try {
     const count = a => Math.ceil((a.length - 1) / quality.gridStep) + 1, ground = gridMesh(at.xs, at.ys, at.H, meta.base_m, quality.gridStep); geo.ground = pack(ground); await step();
     geo.groundLow = { index: coarser(ground, count(at.xs), count(at.ys), quality.mirror.step).index.array }; geo.cut = pack(skirt(at, 470 * scale)); await step();
@@ -25,8 +26,9 @@ async function place({ url, quality }, signal) {
     let solid = null; if (at.buildings.length || at.models.length) { solid = solidMesh(at, quality.buildings, quality.roofGear); geo.solid = pack(solid.geometry); await step(); }
     if (meta.pools?.length) geo.pools = pack(poolMesh(at)); if (meta.trail) geo.trail = pack(trailMesh(at));
     let trees = null; if (at.trees) { trees = await treeMesh(at, quality, step); geo.trees = pack(trees.geometry); await step(); }
+    if (meta.rich) for (const [i, s] of meta.spots.entries()) { const g = grassMesh(at, s, quality), h = heroTrees(at, s, quality); if (g) geo['grass' + i] = pack(g); if (h) { geo['hero' + i] = pack(h); reach[i] = h.reach; } await step(); }
     const pictures = {}; for (const k of ['ground', 'near', 'far', 'water']) if (files[k]) { pictures[k] = await tiles(files[k]); files[k] = null; await step(); }
-    return { meta, geo, pictures, kind: at.kind, paths: at.paths, land: { meta, xs: at.xs, ys: at.ys, H: at.H, roofs: at.roofs }, blocks: at.buildings.length, openWater: at.openWater, highest: at.H.reduce((a, b) => Math.max(a, b), 0) - meta.base_m,
+    return { meta, geo, reach, pictures, kind: at.kind, paths: at.paths, land: { meta, xs: at.xs, ys: at.ys, H: at.H, roofs: at.roofs }, blocks: at.buildings.length, openWater: at.openWater, highest: at.H.reduce((a, b) => Math.max(a, b), 0) - meta.base_m,
       trees: trees && { near: trees.near, all: trees.all }, solid: solid && { share: solid.share } };
   } catch (e) { at.close(); throw e; }
 }
@@ -44,9 +46,8 @@ function noise() {
   });
   return { data: d, w: n, h: n };
 }
-/** What every place shares: ground materials, trees, and noise. Each picture is gray columns side by side, one for each channel. */
-async function shared() {
-  const columns = async (name, n, imageOrientation) => {
+/** A picture made of gray columns side by side, one for each channel, as numbers. */
+async function columns(name, n, imageOrientation) {
     const r = await fetch(new URL('tex/' + name, import.meta.url)); if (!r.ok) throw new Error(`${name}: ${r.status}`); const p = await createImageBitmap(await r.blob(), { imageOrientation, colorSpaceConversion: 'none' });
     const w = p.width / 4, h = p.height, c = new OffscreenCanvas(p.width, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(p, 0, 0); p.close(); const out = new Uint32Array(w * h);
     for (let top = 0; top < h; top += 512) { // a strip at a time, for pages that have to do this themselves
@@ -55,7 +56,9 @@ async function shared() {
       await rest();
     }
     return { data: new Uint8Array(out.buffer), w, h: h / n, n };
-  };
+}
+/** What every place shares: ground materials, trees, and noise. */
+async function shared() {
   const [stones, leaves] = await Promise.all([columns('ground.webp', 7, 'none'), columns('trees.webp', 1, 'flipY')]); return { stones, leaves, noise: noise() };
 }
 
@@ -65,4 +68,6 @@ async function map({ url, hd }, signal) {
   const pictures = await Promise.all([...meta.layers, meta.height].map(async l => tiles(await createImageBitmap(await get(hd && l.hd || l.file, 'blob'), { imageOrientation: 'flipY', ...PLAIN }))));
   const p = await createImageBitmap(await get(meta.height.file, 'blob'), PLAIN), heights = gray(p); p.close(); return { meta, pictures, heights };
 }
-export const jobs = { place, shared, map };
+/** Stone, concrete, bronze and brick, for places with a rich part. */
+const scans = async () => columns('scans.webp', 5, 'none');
+export const jobs = { place, shared, scans, map };

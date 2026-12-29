@@ -48,7 +48,7 @@ def loft(m, rows, mat, flip=False):
 for q in P["models"]:
     n = q["file"].split("/")[-1][:-4]
     if n == "monument": one(n, q["x"], q["y"], q["z"], 0, monument(), monument(False), longest=12, reach=20)
-    if n == "lincoln": one(n, q["x"], q["y"], q["z"], 90, lincoln(), lincoln(False), front=90, longest=4.6)
+    if n == "lincoln": one(n, q["x"], q["y"], q["z"], 90, lincoln(), lincoln(False), front=90, longest=4.2)
     if n in ("jefferson", "capitol"):
         import landmarks
         a = turned(getattr(landmarks, n)(), q["yaw"]); f = finish(a, n, longest=5 if n == "capitol" else 3.2, ground=0, reach=18); OUT.append(dict(file=f, lite=q["file"], x=q["x"], y=q["y"], z=q["z"], yaw=q["yaw"]))
@@ -62,17 +62,25 @@ GONE += [[round(x, 1), round(y, 1), 2] for _, (x, y) in ring] + [[-390.8, 989, 9
 
 # ---- Korean War Veterans Memorial: nineteen soldiers crossing a field toward the pool, and the wall beside them
 men = sorted(p for p in map(pt, of("artwork")) if -1042 < p[0] < -990 and 856 < p[1] < 886); print("soldiers", len(men))
-for k in range(3): many(f"soldier-{k}", [(x, y, 98 + rnd.uniform(-16, 16), 1 + rnd.uniform(-.03, .03), .1) for x, y in men[k::3]], soldier(k), soldier(k, False))
+for k in range(3): many(f"soldier-{k}", [(x, y, 98 + rnd.uniform(-16, 16), 1 + rnd.uniform(-.03, .03), .1) for x, y in men[k::3]], soldier(k), soldier(k, False), n=64, reach=3)
 m = Mesh(); a, b = (-1041.8, 853.2), (-991.6, 853.8); h = min(z(*a), z(*b)); rail(m, a, b, h - 1, h + 2.5, .4, GRANITE); a, b = (-1042.3, 902.5), (-995.8, 869.4); rail(m, a, b, z(*a) - 1, z(*a) + .45, .6, GRANITE)
 c = [(-977 + 11 * math.cos(t), 858 + 11 * math.sin(t)) for t in np.linspace(0, TAU, 33)]
 for p, q in zip(c, c[1:]): rail(m, p, q, z(-977, 858) - 1, z(-977, 858) + .4, .8, GRANITE)
+for a, b in (((-1040, 860.6), (-994, 858.6)), ((-1041, 867.2), (-995.4, 862.4)), ((-1041.5, 874.6), (-997.5, 866.2)), ((-1041.8, 884), (-1002, 870.6))):       # strips of granite the patrol walks across
+    q = [np.array(a) + (np.array(b) - a) * t for t in np.linspace(0, 1, 9)]
+    for u, v in zip(q, q[1:]): rail(m, u, v, min(z(*u), z(*v)) - .5, max(z(*u), z(*v)) + .07, .62, PALE)
 world("korean-walls", m, longest=4)
+STAND = {"dc-korean-memorial": dict(x=-994.2, y=867.2, z=round(z(-994.2, 867.2) + 1.62, 2), yaw=254, pitch=2, expose=1.5), "dc-three-servicemen": dict(expose=1.4)}                                             # where the photo of the soldiers was taken: they come toward it
+GROVE = [(-1009.5, 870.8, 9.5, 8), (-1016, 874.6, 10, 8.5), (-1023.5, 879.6, 9.5, 8), (-1031.5, 884.6, 10, 8.5), (-1008, 855.4, 9.5, 7.5), (-1016.5, 855.6, 10, 8), (-1025, 855.8, 9.5, 8), (-1033.5, 856, 10, 8.5), (-1045, 860, 10.5, 9), (-1046.5, 868, 10, 8.5), (-1047, 876.5, 10.5, 9), (-1046, 885, 10, 8.5)]   # the lindens around them
+s = next(s for s in P["spots"] if s["id"] == "dc-three-servicemen"); t = math.radians(s["yaw"]); GROVE += [(s["x"] + d * math.sin(t + a), s["y"] + d * math.cos(t + a), h, w) for d, a, h, w in ((21, -.33, 11, 9), (24, -.10, 12, 10), (22, .16, 11, 9.5), (26, .36, 12, 10), (31, .02, 13, 11), (31, -.24, 13, 11), (32, .24, 13, 11))]                    # and the trees behind the three
+BEDS = [[(-1042, 854.6), (-991.6, 855.2), (-996.4, 867.6), (-1042.2, 900.4)], [(round(s["x"] + d * math.sin(t + a), 1), round(s["y"] + d * math.cos(t + a), 1)) for d, a in ((7.2, -.32), (7.2, .32), (8.9, .30), (8.9, -.30))]]
+json.dump(dict(grove=[[round(x, 2), round(y, 2), h, w, round(z(x, y), 2)] for x, y, h, w in GROVE], beds=BEDS), open(WORK + "/plants.json", "w"))
 
 # ---- The Three Servicemen, facing the wall
 s = next(s for s in P["spots"] if s["id"] == "dc-three-servicemen"); t = math.radians(s["yaw"]); many("servicemen", [(s["x"] + 11 * math.sin(t), s["y"] + 11 * math.cos(t), s["yaw"] + 180 + 12, 1.05, .1)], servicemen(), servicemen(False), n=64, reach=4)
 
 # ---- Vietnam Veterans Memorial: polished black granite in two arms, a lawn that comes down behind it, a stone walk before it
-line = [np.array(p) for p in ((-1068.8, 1199.6), (-1015.0, 1252.7), (-941.3, 1239.5))]; m = Mesh(); apex = line[1]; STAND = None
+line = [np.array(p) for p in ((-1068.8, 1199.6), (-1015.0, 1252.7), (-941.3, 1239.5))]; m = Mesh(); apex = line[1]; there = None
 for arm, end in ((0, line[0]), (1, line[2])):
     d = end - apex; L = np.hypot(*d); d = d / L; back = np.array([-d[1], d[0]]); back = back if back[1] > 0 else -back; n = 74 if arm else 74
     ts = np.linspace(0, 1, 26); walk = np.array([max(z(*(apex + d * L * t - back * w)) for w in (0, 1.6, 3.2)) + .10 for t in ts]); low = lambda t: float(np.interp(t, ts, walk)); up = lambda t: low(t) + .25 + 2.95 * (1 - t); q3 = lambda t, w, h: (*(apex + d * L * t - back * w), h); quad = lambda f, mat, want: m.face(f if np.dot(np.cross(np.subtract(f[1], f[0]), np.subtract(f[2], f[0])), want) > 0 else f[::-1], mat); out = (*-back, 0); sky = (0, 0, 1)
@@ -82,14 +90,14 @@ for arm, end in ((0, line[0]), (1, line[2])):
         quad([q3(t0, .5, low(t0) + .12), q3(t1, .5, low(t1) + .12), q3(t1, 0, low(t1) + .16), q3(t0, 0, low(t0) + .16)], GRANITE, sky); quad([q3(t0, .5, low(t0) - .1), q3(t1, .5, low(t1) - .1), q3(t1, .5, low(t1) + .12), q3(t0, .5, low(t0) + .12)], GRANITE, out)
         for s in range(9):                                   # the walk, of stone setts
             a0, a1 = .55 + s * .33, .55 + s * .33 + .31
-            for h in range(3): v0, v1 = t0 + (t1 - t0) * h / 3, t0 + (t1 - t0) * (h + .95) / 3; lift = rnd.uniform(0, .012); quad([q3(v0, a0, low(v0) + .02 + lift), q3(v1, a0, low(v1) + .02 + lift), q3(v1, a1, low(v1) + .02 + lift), q3(v0, a1, low(v0) + .02 + lift)], rnd.choice((WEATHERED, WEATHERED, PALE, WARM)), sky)
+            for h in range(3): v0, v1 = t0 + (t1 - t0) * h / 3, t0 + (t1 - t0) * (h + .95) / 3; lift = rnd.uniform(0, .012); quad([q3(v0, a0, low(v0) + .02 + lift), q3(v1, a0, low(v1) + .02 + lift), q3(v1, a1, low(v1) + .02 + lift), q3(v0, a1, low(v0) + .02 + lift)], rnd.choice((WEATHERED, WEATHERED, WEATHERED, PALE)), sky)
         quad([q3(t0, .5, low(t0)), q3(t1, .5, low(t1)), q3(t1, 3.6, low(t1)), q3(t0, 3.6, low(t0))], WEATHERED, sky); quad([q3(t0, 3.6, low(t0)), q3(t1, 3.6, low(t1)), q3(t1, 3.7, low(t1) - .9), q3(t0, 3.7, low(t0) - .9)], WARM, out)
     rows = []
     for w in (.3, 3, 7, 12, 18, 24): rows.append([q3(t, -w, up(t) - .03 + (z(*(apex + d * L * t + back * w)) - .4 - up(t)) * ((w - .3) / 23.7) ** 1.4) for t in np.linspace(0, 1, 20)])
     for A_, B_ in zip(rows, rows[1:]):
         for k in range(19): quad([A_[k], A_[k + 1], B_[k + 1], B_[k]], HEDGE, sky)
-    if arm: c = q3(.035, 1.75, low(.035) + 1.55); STAND = dict(x=round(float(c[0]), 2), y=round(float(c[1]), 2), z=round(c[2], 2), yaw=94, pitch=0)
-print("stand", STAND); json.dump({"dc-vietnam-wall": STAND}, open(WORK + "/stand.json", "w"))
+    if arm: c = q3(.035, 1.75, low(.035) + 1.55); there = dict(x=round(float(c[0]), 2), y=round(float(c[1]), 2), z=round(c[2], 2), yaw=94, pitch=0)
+print("stand", there); json.dump(STAND | {"dc-vietnam-wall": there}, open(WORK + "/stand.json", "w"))
 world("vietnam-wall", m, reach=5, n=32)
 
 # ---- the stone edge of the Reflecting Pool
@@ -215,8 +223,8 @@ street = [(x, y, w, .06) for x, y, w in spread([p for p in along(road, 13, 1.9, 
 rnd.shuffle(street); rnd.shuffle(cars); paints = ((WHITE, .3), (DARK, .3), (SILVER, .25), (RED, .15)); print("cars", len(street), len(cars))
 i = j = 0
 for k, (c, share) in enumerate(paints):
-    n1, n2 = int(len(street) * share), int(len(cars) * share); mesh = finish(car(c), f"car-{k}", ground=0); s_, b_ = street[i:i + n1], cars[j:j + n2]; i += n1; j += n2; r1 = lambda v: [round(q, 2) for q in v]
-    near_first = sorted(s_, key=lambda p: near(*p[:2])); few = len(near_first) // 4; OUT += [dict(file=mesh, at=[r1((x, y, w % 360, 1, h)) for x, y, w, h in near_first[:few]]), dict(file=mesh, at=[r1((x, y, w % 360, 1, h)) for x, y, w, h in near_first[few:]], hd=True), dict(file=mesh, at=[r1((x, y, w % 360, 1, h)) for x, y, w, h in b_], level=True)]
+    n1, n2 = int(len(street) * share), int(len(cars) * share); mesh = finish(car(c, False), f"car-{k}", ground=0); best = finish(car(c), f"car-{k}-near", ground=0); s_, b_ = street[i:i + n1], cars[j:j + n2]; i += n1; j += n2; r1 = lambda v: [round(q, 2) for q in v]
+    near_first = sorted(s_, key=lambda p: near(*p[:2])); few = len(near_first) // 4; OUT += [dict(file=best, lite=mesh, at=[r1((x, y, w % 360, 1, h)) for x, y, w, h in near_first[:few]]), dict(file=mesh, at=[r1((x, y, w % 360, 1, h)) for x, y, w, h in near_first[few:]], hd=True), dict(file=mesh, at=[r1((x, y, w % 360, 1, h)) for x, y, w, h in b_], level=True)]
 
 json.dump(OUT, open(WORK + "/models.json", "w"), separators=(",", ":")); json.dump(GONE, open(WORK + "/gone.json", "w"))
 print(len(OUT), "models,", len(json.dumps(OUT)) // 1024, "KB of list")

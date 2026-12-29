@@ -3,6 +3,7 @@
 //
 //   node scripts/places.mjs pack      on Nathan's Mac: release what the place.json files and portfolio.js need and list it
 //   node scripts/places.mjs fetch     anywhere: download what site/w lacks, checked against the list
+//                                     (fetch dc: only what that place shows now)
 //   node scripts/places.mjs check     every folder they need is on the list (needs no download)
 //
 // `pack` needs `gh` signed in. A folder is named after its content, so a released file never changes and is never replaced.
@@ -45,10 +46,10 @@ function photoFolders() {
   return folders;
 }
 
-/** The files under site/w that the place.json files and portfolio.js name, by folder: `{ 'f22/1a2b3c4d': ['place.bin'] }`. */
-export function neededFolders() {
-  const folders = photoFolders();
-  for (const id of [...placesInGit(), ...comparedPlaces().map((id) => `${id}/present`)]) {
+/** The files under site/w that the place.json files and portfolio.js name, by folder: `{ 'f22/1a2b3c4d': ['place.bin'] }`. `only`: one place, without photos. */
+export function neededFolders(only) {
+  const folders = only ? {} : photoFolders();
+  for (const id of only ? [only] : [...placesInGit(), ...comparedPlaces().map((id) => `${id}/present`)]) {
     const place = JSON.parse(readFileSync(join(ROOT, 'site', 'loc', id, 'place.json'), 'utf8'));
     for (const path of [...(place.files ? [`${place.files}place.bin`] : []), ...(place.models ?? []).flatMap((m) => [m.file, ...(m.lite ? [m.lite] : [])])]) {
       const [, folder, name] = path.match(/^\/w\/([\w-]+\/[0-9a-f]+)\/([\w.-]+)$/) ?? [];
@@ -110,12 +111,12 @@ async function download(url) {
   }
 }
 
-async function fetchAll() {
+async function fetchAll(only) {
   mkdirSync(HEAVY, { recursive: true });
   let count = 0;
-  const list = checkedList();
+  const list = checkedList(), needed = neededFolders(only);
   for (const [folder, { file, bytes, sha256: want }] of Object.entries(list)) {
-    if (existsSync(join(HEAVY, folder))) continue;
+    if ((only && !needed[folder]) || existsSync(join(HEAVY, folder))) continue;
     const waiting = join(ROOT, 'content', 'unreleased', file); // baked away from Nathan's Mac and not in the release yet
     const data = existsSync(waiting) ? readFileSync(waiting) : await download(`https://github.com/${REPO}/releases/download/${RELEASE}/${file}`);
     if (data.length !== bytes || sha256(data) !== want) throw new Error(`[places] ${file} is not the file content/places.json lists`);
@@ -131,7 +132,7 @@ async function fetchAll() {
     }
     count += 1;
   }
-  for (const [folder, names] of Object.entries(neededFolders())) {
+  for (const [folder, names] of Object.entries(needed)) {
     for (const name of names) if (!statSync(join(HEAVY, folder, name)).size) throw new Error(`[places] site/w/${folder}/${name} is empty`);
   }
   console.log(`Downloaded ${count} folders, ${Object.keys(list).length} on the list`);
@@ -140,5 +141,5 @@ async function fetchAll() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const run = { pack, fetch: fetchAll, check: checkedList }[process.argv[2]];
   if (!run) { console.error('Usage: node scripts/places.mjs pack|fetch|check'); process.exit(64); }
-  await run();
+  await run(process.argv[3]);
 }

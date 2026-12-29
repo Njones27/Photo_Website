@@ -146,6 +146,7 @@ pip install bpy numpy scipy pillow shapely rasterio pyarrow mapbox_earcut      #
 cd scripts/bake/rich && export RICH_WORK=/tmp/rich
 python3 overture.py                    # map data, about 100 MB
 python3 paths.py; python3 kind.py      # streets and paths; the kinds of ground
+pip download anny --no-deps -d /tmp/anny; unzip -q /tmp/anny/anny-*.whl -d /tmp/anny/x; export HUMAN=/tmp/anny/x/anny/data/mpfb2      # MakeHuman's body shapes, for the statues
 python3 washington.py                  # draws the models, bakes soft shadows into them and says where they stand
 python3 pack.py                        # writes site/w/dc/<hash>/, site/w/dc-models/<hash>/ and place.json, and prints the download sizes
 ```
@@ -154,6 +155,10 @@ python3 pack.py                        # writes site/w/dc/<hash>/, site/w/dc-mod
 
 A bake in the cloud cannot add files to the `places` release. Its two `.tar` files wait in `content/unreleased/`, where `places.mjs fetch` takes them from. Before the pull request is merged, run `gh release upload places content/unreleased/*.tar -R Njones27/Photo_Website` on Nathan's Mac and delete that folder in the branch, so that they stay out of the history of `main` (pull requests are squashed).
 
+`figure.py` makes the people of the statues: a posed body, dressed by Blender's cloth simulation. The first run takes several minutes a figure and keeps the result in `RICH_WORK` as `patrol0.blend` and so on. Delete those files after a change to `figure.py`.
+
+In a rich place `site/shared/scene/near.js` draws blades of grass and whole trees around the photo spot the page is at, and walls and statues take their grain from `tex/scans.webp`.
+
 What `rich` adds to format 2:
 
 | | |
@@ -161,6 +166,9 @@ What `rich` adds to format 2:
 | `rich.sky` | values that replace those of the named sky in `skies.js` |
 | `rich.lite` | how many trees and buildings are in `place-lite.bin` and `buildings-lite.bin`, which a phone loads instead |
 | `paths.webp`, `paths-hd.webp` | over the `near` square: left half roads, right half walks, gray = 128 + 20 for every metre inside the edge |
+| `rich.beds` | outlines of beds with low bushes, each a list of `[x, y]` |
+| `light.sun`, `light.sky` | how strong the light of the sun and of the sky is, red, green and blue |
+| `spots[].expose` | how much brighter the picture gets while the page stands at that spot, for places under trees |
 | `models[].lite` | the file a phone loads instead of `file` |
 | `models[].hd` | true: only on a computer |
 | `models[].at` | many spots, each `[x, y, yaw, size, height above the ground]`; with `level` true the height is above sea level |
@@ -175,3 +183,5 @@ Shapes come from public dimensions, the photos in the story and OpenStreetMap. G
 - USGS elevation, and NAIP aerial photos: public domain, credit asked for. Where NAIP does not answer, the older USGS picture is used.
 - Meta and World Resources Institute tree heights: CC BY 4.0, credit required.
 - OpenStreetMap through Overture Maps: ODbL, credit with a link to openstreetmap.org/copyright required. `buildings.bin`, `water.png` and `kind.png` are derived from it, so those files are offered under the ODbL too.
+
+The scanned stone, brick, concrete and metal (Poly Haven) and the body under the statues (MakeHuman) are CC0 and ask for no credit.
