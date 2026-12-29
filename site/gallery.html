@@ -121,16 +121,16 @@ img { max-width: 100%; }
   background: linear-gradient(to top, color-mix(in oklab, var(--deep) 90%, transparent) 0%, color-mix(in oklab, var(--deep) 30%, transparent) 45%, transparent 65%); }
 .opener-copy { position: absolute; z-index: 1; left: var(--gl); right: var(--gr); bottom: calc(max(84px, 9vh) + env(safe-area-inset-bottom, 0px)); max-width: 980px; pointer-events: none; }
 .opener h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(44px, min(9.5vw, 17vh), 148px); line-height: .92; letter-spacing: -.03em; text-wrap: balance; }
-.opener .where { margin-top: 12px; font-size: 14px; color: var(--muted); }
-.opener .note { margin: 12px 0 0; max-width: 32em; font-size: clamp(15px, 1.4vw, 19px); color: color-mix(in oklab, var(--ink) 86%, transparent); }
-.opener .quote { margin: 16px 0 0; }
-.opener .quote, .opener .note, .opener .where { text-shadow: 0 1px 16px rgba(0, 0, 0, .55); } /* stays legible over bright skies */
-.opener .quote blockquote { margin: 0; font-family: var(--display); font-style: italic; font-size: clamp(19px, 2vw, 28px); line-height: 1.3; text-wrap: pretty; color: var(--ink); }
-.opener .quote figcaption { margin-top: 8px; font-size: 14px; color: var(--muted); }
-.opener .quote figcaption::before { content: "– "; }
+:is(.opener, .fly-copy) .where { margin-top: 12px; font-size: 14px; color: var(--muted); }
+:is(.opener, .fly-copy) .note { margin: 12px 0 0; max-width: 32em; font-size: clamp(15px, 1.4vw, 19px); color: color-mix(in oklab, var(--ink) 86%, transparent); }
+:is(.opener, .fly-copy) .quote { margin: 16px 0 0; }
+:is(.opener, .fly-copy) :is(.quote, .note, .where) { text-shadow: 0 1px 16px rgba(0, 0, 0, .55); } /* stays legible over bright skies */
+:is(.opener, .fly-copy) .quote blockquote { margin: 0; font-family: var(--display); font-style: italic; font-size: clamp(19px, 2vw, 28px); line-height: 1.3; text-wrap: pretty; color: var(--ink); }
+:is(.opener, .fly-copy) .quote figcaption { margin-top: 8px; font-size: 14px; color: var(--muted); }
+:is(.opener, .fly-copy) .quote figcaption::before { content: "– "; }
 /* covers whose subject fills the lower frame: sit the copy closer to the bottom edge, still clear of the pill */
 @media (min-width: 720px) and (min-height: 501px) { .opener-copy.is-low { bottom: calc(40px + env(safe-area-inset-bottom, 0px)); } }
-@media (max-height: 500px) { .opener .note { display: none; } .opener-copy { bottom: 72px; } }
+@media (max-height: 500px) { :is(.opener, .fly-copy) .note { display: none; } .opener-copy { bottom: 72px; } }
 /* a vertical cover on a wide screen: hang the whole photo to the right, lit by a blur of itself, title on the left */
 @media (min-aspect-ratio: 1 / 1) {
   .opener-pin.is-tall::before { content: ""; position: absolute; inset: -12%; background: inherit; filter: blur(48px) saturate(1.25) brightness(.42); }
@@ -389,6 +389,67 @@ svg.trail { position: absolute; inset: 0; width: 100%; height: 100%; overflow: v
 svg.trail path { fill: none; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0 10; }
 svg.trail .t-base { stroke: color-mix(in oklab, var(--ink) 9%, transparent); }
 svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
+
+/* ---------- stories with a 3D place ---------- */
+/* The story opens on a model of where it was shot, scrolling flies down to where Nathan stood, and the cover opens from that view.
+   One view sticks to the screen for the whole story, behind the photos. shared/scene/flight.js moves the camera and sets the inline styles.
+   .flies: the 3D runs. .stays: no 3D (reduced motion, weak device, failed download), so a still picture opens the story and the photos follow. */
+.place-back { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.place-view { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: #090b0e; }
+.place-view img, .place-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.place-view img { object-fit: cover; }
+.place-view canvas { opacity: 0; transition: opacity .9s ease; }
+.has-scene .place-view canvas { opacity: 1; }
+.fly, .lift { position: relative; z-index: 1; }
+.fly .pin, .lift .pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.flies .fly { height: 640vh; height: 640svh; }
+.flies .lift { height: 330vh; height: 330svh; }
+
+.fly-copy { position: absolute; left: max(var(--gl), 4vw); right: var(--gr); bottom: calc(max(84px, 9vh) + env(safe-area-inset-bottom, 0px)); max-width: 760px; }
+.fly-copy .ttl { margin: 0; font-family: var(--display); font-weight: 500; font-variation-settings: "opsz" 24; font-size: clamp(44px, min(6.9vw, 16vh), 124px); line-height: .94; letter-spacing: -.03em; max-width: 7em; text-wrap: balance; text-shadow: 0 2px 28px rgba(0, 0, 0, .5); }
+.fly-again { margin: 14px 0 0; padding: 10px 0; min-height: 44px; border: 0; background: none; font: 500 15px var(--text); color: var(--ink); text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
+.credit { list-style: none; margin: 10px 0 0; padding: 0; font-size: 12px; line-height: 1.6; color: var(--muted); text-shadow: 0 1px 10px rgba(0, 0, 0, .8); }
+.credit a { text-underline-offset: 3px; text-decoration-color: var(--faint); }
+
+/* the cover, always whole. --pw is its width: the largest that fits between the top bar and its label */
+.fly-cover { --head: 64px; --foot: 112px; --pw: min(100vw, (100svh - var(--head) - var(--foot)) * var(--ar)); position: absolute; inset: 0; margin: 0; }
+.fly-cover .cover { position: absolute; left: 50%; top: calc(50% + (var(--head) - var(--foot)) / 2); width: var(--pw); translate: -50% -50%; }
+.fly-cover .print { width: 100%; }
+.fly-cover .print::before { content: none; }
+.fly-cover .print img { width: 100%; box-shadow: none; outline: 0; transition: none; translate: none; }
+.fly-cover .print:focus-visible img { outline: 2px solid var(--glow); outline-offset: -4px; }
+.fly-cover .label { position: absolute; left: max(var(--gl), calc(50% - var(--pw) / 2)); right: var(--gr); top: calc(50% + (var(--head) - var(--foot)) / 2 + var(--pw) / var(--ar) / 2 + 10px); }
+.flies .label { text-shadow: 0 1px 12px rgba(0, 0, 0, .8); }
+.flies .cover { visibility: hidden; }
+.flies .fly-cover .label { opacity: 0; }
+.flies .wall { padding-top: 0; padding-bottom: 0; }
+.flies .wall > .hang:first-child { margin-top: clamp(88px, 16vh, 180px); }
+.flies .wall > .hang.moves { margin-top: calc(130vh - clamp(88px, 16vh, 180px)); margin-top: calc(130svh - clamp(88px, 16vh, 180px)); } /* room for the view to travel to where the next photo was taken */
+
+@media (max-width: 760px) { .fly-cover { --foot: 136px; } .flies .wall > .hang.moves { margin-top: calc(130svh - 72px); } }
+@media (min-aspect-ratio: 1 / 1) { /* a vertical cover on a wide screen: the label stands beside it */
+  .fly-cover.is-tall { --foot: 28px; }
+  .fly-cover.is-tall .label { left: calc(50% + var(--pw) / 2 + 28px); top: auto; bottom: var(--foot); max-width: 300px; }
+}
+@media (max-height: 500px) { /* phone on its side: the photo takes the height, the label stands beside it */
+  .fly-cover { --head: 58px; --foot: 10px; --pw: min(100vw - var(--gl) - var(--gr) - 190px, (100svh - var(--head) - var(--foot)) * var(--ar)); }
+  .fly-cover:not(.is-tall) .cover { left: calc(var(--gl) + var(--pw) / 2); }
+  .fly-cover:not(.is-tall) .label { left: calc(var(--gl) + var(--pw) + 18px); top: auto; bottom: 14px; }
+  .fly-cover.is-tall .label { left: calc(50% + var(--pw) / 2 + 18px); }
+  .fly-copy { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .fly-copy .ttl { font-size: 15vh; }
+  .fly-copy.outro { bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+}
+
+.stays .place-back { bottom: auto; }
+.stays .place-view { position: relative; height: 100vh; height: 100svh; background: none; -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
+.stays :is(.fly, .lift) .pin { position: relative; height: auto; overflow: visible; }
+.stays .intro { position: relative; left: auto; right: auto; bottom: auto; max-width: none; box-sizing: border-box; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--gr) max(84px, 9vh) max(var(--gl), 4vw); }
+.stays .fly-cover { position: relative; padding-top: 6vh; }
+.stays .fly-cover .cover { position: static; translate: none; margin: 0 auto; }
+.stays .fly-cover .label { position: static; max-width: none; width: var(--pw); box-sizing: border-box; margin: 14px auto 0; padding: 0 max(0px, var(--gl) - (100vw - var(--pw)) / 2); }
+.stays .outro { position: static; padding: 0 var(--gr) 96px max(var(--gl), 4vw); }
+.stays .outro > :not(.credit) { display: none; }
 </style>
 
 <header class="top">
@@ -749,13 +810,31 @@ function hangPlan(s) {
 const printBtn = (p, s, all) => `<button class="print" data-story-id="${s.id}" data-i="${all.indexOf(p.id)}" data-photo="${p.id}" style="--pglow:${p.color.glow}" aria-label="Open ${esc(capOf(p))}">
   <img src="${src(p)}" alt="${esc(capOf(p))}" width="${p.w}" height="${p.h}" loading="lazy" decoding="async" style="background-image:url(${p.lqip});--ar:${(p.w / p.h).toFixed(4)}"></button>`;
 const LOW_COPY = new Set(['raptor']); // stories whose opener copy sits lower so it clears the subject
+const quoteHTML = s => s.quote ? `<figure class="note quote"><blockquote>“${esc(s.quote)}”</blockquote><figcaption>Nathan Jones</figcaption></figure>`
+  : s.note ? `<p class="note">${esc(s.note)}</p>` : '';
 function storyHTML(s, si) {
   const a = D.albums[s.album], cover = byId[s.cover], all = [s.cover, ...s.photos];
+  let spot = 0; // where the last photo was taken: the view travels only when the next one is from somewhere else
   const hangs = hangPlan(s).map(h => {
-    if (h.type === 'pair') return `<div class="hang pair">${h.ps.map(p => `<figure>${printBtn(p, s, all)}<figcaption class="label">${labelHTML(p)}</figcaption></figure>`).join('')}</div>`;
+    const next = s.place?.spotOf[h.ps[0].id] ?? spot, moves = next !== spot ? ' moves' : ''; spot = next;
+    if (h.type === 'pair') return `<div class="hang pair${moves}">${h.ps.map(p => `<figure>${printBtn(p, s, all)}<figcaption class="label">${labelHTML(p)}</figcaption></figure>`).join('')}</div>`;
     const p = h.ps[0];
-    return `<figure class="hang ${h.type}${h.flip ? ' flip' : ''}">${printBtn(p, s, all)}<figcaption class="label">${labelHTML(p)}</figcaption></figure>`;
+    return `<figure class="hang ${h.type}${h.flip ? ' flip' : ''}${moves}">${printBtn(p, s, all)}<figcaption class="label">${labelHTML(p)}</figcaption></figure>`;
   }).join('');
+  if (s.place) return `
+  <article class="story has-place ${scene ? 'flies' : 'stays'}" id="${s.id}" data-story="${si}" aria-labelledby="${s.id}-h">
+    <div class="place-back" aria-hidden="true"><div class="place-view"><picture><source media="(max-aspect-ratio: 1/1)" srcset="loc/${s.album}/poster-tall.webp"><img src="loc/${s.album}/poster.webp" alt="" loading="lazy" decoding="async"></picture></div></div>
+    <div class="fly"><div class="pin">
+      <div class="fly-copy intro"><h2 class="ttl" id="${s.id}-h">${esc(titleOf(s))}</h2><div class="where">${esc(whereOf(a))}</div>${quoteHTML(s)}</div>
+      <figure class="fly-cover${isPortrait(cover) ? ' is-tall' : ''}" style="--ar:${(cover.w / cover.h).toFixed(4)}"><div class="cover">${printBtn(cover, s, all)}</div><figcaption class="label">${labelHTML(cover)}</figcaption></figure>
+    </div></div>
+    <div class="wall">${hangs}</div>
+    <div class="lift"><div class="pin"><div class="fly-copy outro">
+      <p class="ttl">${esc(titleOf(s))}</p><div class="where">${esc(a.place)}</div>
+      <button type="button" class="fly-again">Fly it again</button>
+      <ul class="credit" aria-label="Map data">${s.place.credit.map(c => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.text)}</a>, ${esc(c.license)}</li>`).join('')}</ul>
+    </div></div></div>
+  </article>`;
   return `
   <article class="story" id="${s.id}" data-story="${si}" aria-labelledby="${s.id}-h">
     <div class="opener">
@@ -764,14 +843,62 @@ function storyHTML(s, si) {
         <div class="opener-copy${LOW_COPY.has(s.id) ? ' is-low' : ''}">
           <h2 id="${s.id}-h">${esc(titleOf(s))}</h2>
           <div class="where">${esc(whereOf(a))}</div>
-          ${s.quote ? `<figure class="note quote"><blockquote>“${esc(s.quote)}”</blockquote><figcaption>Nathan Jones</figcaption></figure>`
-            : s.note ? `<p class="note">${esc(s.note)}</p>` : ''}
+          ${quoteHTML(s)}
         </div>
       </div>
     </div>
     <div class="wall">${hangs}</div>
   </article>`;
 }
+
+/* ---------- 3D places ---------- */
+/* PLACES: albums with a folder in loc/ (made by scripts/bake). Their place.json says where each photo was taken and whom to credit.
+   One canvas and one flight serve the whole page, moving to whichever of these stories is on screen.
+   ?still shows the version without 3D, ?force skips the weak-device check. */
+const PLACES = ['cr24', 'f22', 'dc', 'america-250-washington-dc'];
+const flags = new URLSearchParams(location.search);
+let scene = null, sceneCode = null, flight = null, flying = null; // scene: flight.js once we know this device can run it; flying: the story it is showing
+const getPlace = s => s.placeJob ??= fetch(`loc/${s.album}/place.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(p => {
+  s.place = { credit: p.credit, spotOf: Object.fromEntries(p.spots.flatMap((spot, i) => spot.photos.map(id => [id, i]))) };
+}).catch(e => { s.placeJob = null; console.warn(`no 3D place for ${s.album}:`, e); });
+const getScene = () => sceneCode ??= import('./shared/scene/flight.js').then(m => { if (!flags.has('still') && m.canRun({ force: flags.has('force') })) scene = m; }).catch(e => console.warn('3D scene off:', e));
+/** What a collection's layout depends on, asked for before it is drawn so nothing shifts later. A slow answer means the photo opener instead. */
+const placed = c => c.stories.filter(s => PLACES.includes(s.album));
+function prepare(c) {
+  return c.prepared ??= Promise.race([Promise.all([getScene(), ...placed(c).map(getPlace)]), new Promise(r => setTimeout(r, 4000))]).then(() => { c.isReady = true; });
+}
+function land() { // stop the 3D and free its memory
+  if (!flight) return;
+  const { canvas } = flight; flight.dispose(); canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove(); flight = flying = null;
+}
+/** Switch one story to the version without 3D, keeping what is on screen where it is. */
+function stayStill(el) {
+  if (!el.classList.contains('flies')) return;
+  const mid = r => Math.abs((r.top + r.bottom) / 2 - innerHeight / 2);
+  const [mark] = [...el.querySelectorAll('.intro, .cover, .hang, .outro'), el.nextElementSibling].filter(x => x && getComputedStyle(x).visibility !== 'hidden').sort((a, b) => mid(a.getBoundingClientRect()) - mid(b.getBoundingClientRect()));
+  const was = mark.getBoundingClientRect().top;
+  el.classList.replace('flies', 'stays'); drawTrails();
+  scrollBy({ top: mark.getBoundingClientRect().top - was, behavior: 'instant' });
+}
+/** Take the 3D to the story on screen or about to be. */
+function followScroll() {
+  if (!scene || !cat || $('#v-cat').hidden) return;
+  let near = null, best = innerHeight * 1.25;
+  for (const el of document.querySelectorAll('#v-cat .flies')) {
+    const r = el.getBoundingClientRect(), away = Math.max(r.top - innerHeight, -r.bottom, 0);
+    if (away < best || (away === best && el === flying)) { best = away; near = el; }
+  }
+  if (!near || near === flying) return;
+  flying = near;
+  if (!flight) { const canvas = document.createElement('canvas'); flight = Object.assign(scene.createFlight({ canvas, backdrop: canvas, force: flags.has('force') }), { canvas }); }
+  const el = near, s = cat.stories[+el.dataset.story], q = x => el.querySelector(x), { canvas } = flight, poster = q('.place-view img'), cover = q('.cover');
+  poster.loading = cover.querySelector('img').loading = 'eager';
+  let spot = 0;
+  const stops = [...el.querySelectorAll('.wall > .hang')].map(h => ({ el: h, spot: spot = s.place.spotOf[h.querySelector('[data-photo]').dataset.photo] ?? spot }));
+  flight.to({ place: `loc/${s.album}/`, poster, cover, stops, fly: q('.fly'), lift: q('.lift'), label: q('.fly-cover .label'), intro: q('.intro'), outro: q('.outro'),
+    enter: () => q('.place-view').append(canvas), still: () => stayStill(el) });
+}
+document.addEventListener('click', e => { if (e.target.closest('.fly-again')) scrollTo({ top: e.target.closest('.story').getBoundingClientRect().top + scrollY, behavior: 'instant' }); });
 
 /* ---------- the trail: a faint dotted line that runs behind the prints and fills in as you scroll ---------- */
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -795,7 +922,7 @@ function titleLines(el) {
   return rows;
 }
 function fitTitles() {
-  document.querySelectorAll('#v-cat .opener h2').forEach(h => {
+  document.querySelectorAll('#v-cat .opener h2, #v-cat .fly-copy .ttl').forEach(h => {
     h.style.fontSize = '';
     const base = parseFloat(getComputedStyle(h).fontSize);
     for (let s = base; s >= base * .6; s -= base * .04) {
@@ -808,7 +935,7 @@ function fitTitles() {
 }
 function drawTrails() {
   fitTitles(); // titles first: the trail is measured after layout settles
-  document.querySelectorAll('#v-cat .wall').forEach((wall, n) => {
+  document.querySelectorAll('#v-cat .story:not(.flies) .wall').forEach((wall, n) => {
     wall.querySelector(':scope > svg.trail')?.remove();
     const W = wall.getBoundingClientRect(), imgs = [...wall.querySelectorAll('.print img')];
     if (!imgs.length) return;
@@ -860,7 +987,7 @@ let cat = null;
 const pill = $('#pill'), sheet = $('#sheet');
 function showCollection(c) {
   if (cat === c) return;
-  cat = c;
+  land(); cat = c;
   $('#cat-h').textContent = c.title;
   $('#cat-p').textContent = c.stories.length ? `${plural(c.stories.length, 'story')} and ${c.photoCount} photos. Tap any photo to see it full screen.` : `${c.blurb || ''} ${c.photoCount} photos.`.trim();
   $('#cat-stories').innerHTML = c.stories.map(s => `<li><a href="#${s.id}"><span class="nm">${esc(titleOf(s))}</span><span class="wh">${esc(whereOf(D.albums[s.album], false))}</span>${thumbHTML(byId[s.cover], { square: true })}</a></li>`).join('');
@@ -878,7 +1005,7 @@ function showCollection(c) {
 }
 function show(view) {
   document.querySelectorAll('.view').forEach(v => { v.hidden = v.id !== view; });
-  if (view !== 'v-cat') { pill.classList.remove('is-on'); }
+  if (view !== 'v-cat') { pill.classList.remove('is-on'); land(); }
 }
 /* back: a trail of the screens you came through, and how far down each one you were */
 const trail = [], scrolls = {}, here = () => decodeURIComponent(location.hash.slice(1)) || 'home';
@@ -894,12 +1021,19 @@ function setBack(h) { // home is the root, so it never shows Back
   backBtn.setAttribute('aria-label', 'Back to ' + label(trail.at(-1) ?? 'home'));
 }
 const label = h => CAT[h]?.title ?? (STORY[h] ? titleOf(STORY[h].s) : h === 'archive' ? 'the archive' : 'the home page');
+let routed = false; // the first screen is up
 let fresh = false; // landed here from a shared link: Back goes home without leaving a trail behind
 backBtn.addEventListener('click', () => { if (!trail.length) fresh = true; location.hash = trail.at(-1) ?? 'home'; });
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   const now = h || 'home';
-  leaving = false;
+  const c = CAT[h] || STORY[h]?.c;
+  if (c && !c.isReady && placed(c).length) { // first visit: ask about the 3D places, then come back here
+    if (!routed) show('v-cat');
+    prepare(c).then(() => { if (decodeURIComponent(location.hash.slice(1)) === h) route(); });
+    return;
+  }
+  routed = true; leaving = false;
   if (now !== at) {
     if (trail.at(-1) === now) { trail.pop(); restoring = true; } // our Back button or the browser's
     else if (fresh) { fresh = false; }
@@ -916,6 +1050,7 @@ function route() {
   if (y !== undefined) requestAnimationFrame(() => scrollTo({ top: y, behavior: 'instant' }));
   else if (target) target.scrollIntoView(); else scrollTo(0, 0);
   setBack(now);
+  requestAnimationFrame(followScroll);
   if (h && !target && !CAT[h] && h !== 'archive' && h !== 'home') history.replaceState(null, '', '#home');
 }
 addEventListener('hashchange', route);
@@ -957,7 +1092,7 @@ sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closes
 /* top bar and pill tuck away while scrolling down; the trail fills in */
 let lastY = scrollY, tucked = false, raf = 0;
 addEventListener('scroll', () => {
-  if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (cat && !$('#v-cat').hidden) fillTrails(); });
+  if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (cat && !$('#v-cat').hidden) { fillTrails(); followScroll(); } });
   const y = scrollY, dy = y - lastY;
   if (!leaving) scrolls[at] = y;
   document.documentElement.classList.toggle('is-scrolled', y > 24);
@@ -967,8 +1102,10 @@ addEventListener('scroll', () => {
   lastY = y;
 }, { passive: true });
 let rt = 0;
-addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (cat) drawTrails(); }, 150); });
+addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (cat) { drawTrails(); followScroll(); } }, 150); });
 document.fonts?.ready.then(() => { if (cat) drawTrails(); });
 
 route();
+/* have the 3D answers in hand before a collection is opened, so it draws at once */
+addEventListener('load', () => (window.requestIdleCallback ?? setTimeout)(() => CATS.filter(c => placed(c).length).forEach(prepare)));
 </script>

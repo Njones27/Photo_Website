@@ -3,7 +3,7 @@
 // infra/script/publish_photos.sh, and site/ on Nathan's Mac also holds design experiments that are not the site.
 //
 //   npm run build            (APP_VERSION=<sha> stamps the build, as CI does)
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,7 +25,19 @@ const FILES = [
   'est/senior.jpg',
   'est/engagement.jpg',
   'est/events.jpg',
+  // the 3D places behind some stories, and the code that shows them (not its test tools in dev/)
+  ...listFiles('shared/scene', /\.js$/),
+  ...listFiles('loc', /\.(json|bin|webp|png)$/),
 ];
+
+/** Files under a folder of site/ whose names match. dev/ folders are left out. */
+function listFiles(folder, wanted) {
+  return readdirSync(join(SITE, folder), { withFileTypes: true }).flatMap((entry) => {
+    const path = `${folder}/${entry.name}`;
+    if (entry.isDirectory()) return entry.name === 'dev' ? [] : listFiles(path, wanted);
+    return wanted.test(entry.name) ? [path] : [];
+  });
+}
 
 rmSync(DIST, { recursive: true, force: true });
 for (const file of FILES) {
@@ -75,6 +87,9 @@ const version = process.env.APP_VERSION ?? 'local';
 writeFileSync(join(DIST, 'version.json'), `${JSON.stringify({ version, built: new Date().toISOString() })}\n`);
 
 const html = readFileSync(join(DIST, 'gallery.html'), 'utf8');
+for (const [, id] of (html.match(/const PLACES = \[([^\]]*)\]/)?.[1] ?? '').matchAll(/'([^']+)'/g)) {
+  if (!existsSync(join(DIST, 'loc', id, 'place.json'))) throw new Error(`[build] gallery.html lists a 3D place for ${id}, but site/loc/${id}/ is missing`);
+}
 for (const [, ref] of html.matchAll(/<(?:script[^>]*\bsrc|link[^>]*\bhref)="(?!https?:)([^"?$]+)"/g)) {
   if (!existsSync(join(DIST, ref))) throw new Error(`[build] gallery.html loads ${ref}, which is not in FILES`);
 }
