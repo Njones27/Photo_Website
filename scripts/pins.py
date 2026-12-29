@@ -41,6 +41,9 @@ LOCATIONS = os.path.join(ROOT, "content", "locations.json")
 PORTFOLIO = os.path.join(ROOT, "site", "portfolio.js")
 ORIGINALS = os.path.expanduser("~/Pictures/Lightroom Saved Photos")
 GENRES_3D = {"aviation", "landscape", "travel", "night", "wildlife"}   # "night" is the city shoots
+# Homes, schools and private people: only ever a wide area named for the town, never an exact spot.
+PRIVATE = {"bella-jones-senior-pics", "logan-jones-2010-dodge-ram-1500", "senior-photos", "rcshs-homecoming-2024",
+           "rcshs-homecoming-football-game-2024", "jessica-jones-senior-prom"}
 EYE_LEVEL = 1.7
 
 
@@ -362,6 +365,10 @@ def cmd_missing(args, loc, pf):
                     lines.append("\n".join([f"{pf['albums'][alb]['title']} ({alb})"] + [f"    {what}: {s['name']}  [{s['id']}]" for s, what in need]))
         if lines: print("NEEDED NOW" if first else "NEEDED LATER", *lines, "", sep="\n")
         total += len(lines)
+    used = {a for p in loc["places"].values() for a in p["albums"]}
+    none = [f"{v['title']} ({a}): {'the town only' if a in PRIVATE else 'pin and facing'}" for a, v in pf["albums"].items() if a not in used]
+    if none: print("NO PLACE YET", *none, "", sep="\n")
+    total += len(none)
     print(f"{total} shoots still missing pins" if total else "Every shoot has its pins")
 
 
@@ -370,7 +377,8 @@ def problems(loc, pf):
     photo = {p["id"]: p for p in pf["photos"]}
     used = [a for p in loc["places"].values() for a in p["albums"]]
     out += [f"{a}: 3D shoot with no place" for a, v in pf["albums"].items() if v["genre"] in GENRES_3D and a not in used]
-    out += [f"{a}: should not have a place" for a in used if pf["albums"].get(a, {}).get("genre") not in GENRES_3D]
+    out += [f"{a}: no such shoot" for a in used if a not in pf["albums"]]
+    out += [f"{a}: private, so it may only have a wide area" for p in loc["places"].values() if not p["area_only"] for a in p["albums"] if a in PRIVATE]
     out += [f"{a}: in two places" for a in {a for a in used if used.count(a) > 1}]
     for pid, place, s in spots_of(loc):
         if s["id"] in ids: out.append(f"{s['id']}: spot id used twice")
@@ -383,9 +391,9 @@ def problems(loc, pf):
         if not photos_at(s, place, pf): out.append(f"{s['id']}: no photos")
         if (s["lat"] is not None) != (s["pin"] in ("exact", "estimate")): out.append(f"{s['id']}: pin says {s['pin']} but lat is {s['lat']}")
         if (s["heading"] is None) != (s["heading_from"] is None): out.append(f"{s['id']}: heading and heading_from disagree")
-        if place["area_only"] and (s["lat"] is not None or s["pin"] != "none"): out.append(f"{s['id']}: wildlife must not have an exact spot")
+        if place["area_only"] and (s["lat"] is not None or s["pin"] != "none"): out.append(f"{s['id']}: wildlife and private shoots must not have an exact spot")
     for pid, p in loc["places"].items():
-        if p["area_only"] and (round(p["lat"], 1), round(p["lng"], 1)) != (p["lat"], p["lng"]): out.append(f"{pid}: wildlife area is too exact")
+        if p["area_only"] and (round(p["lat"], 1), round(p["lng"], 1)) != (p["lat"], p["lng"]): out.append(f"{pid}: the area is too exact")
         for a in p["albums"]:
             covered = {x["id"] for s in p["spots"] if s["album"] == a for x in photos_at(s, p, pf)}
             story = pf["stories"].get(a) or {}
