@@ -157,7 +157,7 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
     float l = (a.r - .5) * 1.15 + (b.r - .5) * .6 + (e.r - .5) * .45, tint = (a.g - .5) * .45 + (b.g - .5) * .4 + (e.g - .5) * .3;
     vec2 slope = (a.ba - .5) * 1.1 + (mat2(.6, -.8, .8, .6) * (b.ba - .5)) * .8; vec2 s = normalize(vec2(uLight.x, -uLight.z) + 1e-5);
     float patchy = texture(uNoise, m / 47.).b * .6 + texture(uNoise, m / 13. + .3).b * .4;
-    c *= max(.25, 1. + near * rough * (l + dot(slope, s) * .55 + (patchy - .5) * .28)); c *= 1. + near * vec3(1., -.55, -.2) * tint * rough;
+    c *= max(.25, 1. + near * rough * (l + dot(slope, s) * .55 + (patchy - .5) * .28)); c *= 1. + near * vec3(.55, -.3, -.1) * tint * rough;
     if (k == 1) c = mix(c, c * vec3(1.10, 1.03, .74), near * smoothstep(.5, .72, patchy) * .5);              // drier grass
     if (k == 7) { vec3 v = normalize(vRel); c = mix(c * .74, skyAt(vec3(v.x, abs(v.y), v.z)), near * .55 * pow(1. - abs(v.y), 4.)); } // wet, so it shines at a low angle
     return c;

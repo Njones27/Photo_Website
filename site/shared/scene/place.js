@@ -1,7 +1,6 @@
 // Reads a place folder (format 2, described in scripts/bake/README.md) into plain numbers and pictures. Nothing here touches the graphics card.
 // Positions come out in metres east (x) and north (y) of the block's center, heights in metres above base_m.
 import { SKIES } from './skies.js';
-import { trees1, buildings1, kind1 } from './v1.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 
 /** Heights are stored as small steps between neighbors, low bytes first, so they compress well. */
@@ -76,12 +75,12 @@ export async function readPlace(url, signal, hd) {
   const picture = async name => createImageBitmap(await get(name, 'blob'), { imageOrientation: 'flipY', colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 
   const meta = await get('place.json', 'json'), half = meta.size_m / 2;
-  const old = meta.version === 1; if (!old && meta.version !== 2) throw new Error(`place format ${meta.version} is not supported`);
-  if (!old) home = new URL(meta.files, base); hd &&= !old;
+  if (meta.version !== 2) throw new Error(`place format ${meta.version} is not supported`);
+  home = new URL(meta.files, base);
   if (!SKIES[meta.sky]) throw new Error(`unknown sky "${meta.sky}"`);
   if (!meta.spots?.length) throw new Error('a place needs at least one spot');
 
-  const wanted = { bin: get('place.bin', 'arrayBuffer'), ground: picture(hd ? 'ground-hd.webp' : 'ground.webp'), near: meta.near && picture(hd ? 'near-hd.webp' : 'near.webp'), far: meta.far && picture('far.webp'), kind: !old && meta.near && picture('kind.png'),
+  const wanted = { bin: get('place.bin', 'arrayBuffer'), ground: picture(hd ? 'ground-hd.webp' : 'ground.webp'), near: meta.near && picture(hd ? 'near-hd.webp' : 'near.webp'), far: meta.far && picture('far.webp'), kind: meta.near && picture('kind.png'),
     water: meta.water && picture('water.png'), blocks: meta.buildings && get('buildings.bin', 'arrayBuffer'), models: Promise.all((meta.models ?? []).map(async m => ({ ...m, ...readModel(await get(m.file, 'arrayBuffer')) }))) };
   const keys = Object.keys(wanted), got = await Promise.allSettled(Object.values(wanted)), files = {};
   got.forEach((r, i) => { files[keys[i]] = r.value || null; });
@@ -89,7 +88,7 @@ export async function readPlace(url, signal, hd) {
   try {
     const failed = got.find(r => r.status === 'rejected'); if (failed) throw failed.reason;
     const { bin } = files, [gw, gh] = meta.grid, fn = meta.far?.n ?? 0, tn = meta.trees?.count ?? 0;
-    const need = (gw + gh + fn) * 4 + (gw * gh + fn * fn) * 2 + tn * (old ? 8 : 10);
+    const need = (gw + gh + fn) * 4 + (gw * gh + fn * fn) * 2 + tn * 10;
     if (bin.byteLength !== need) throw new Error(`place.bin: ${bin.byteLength} bytes, expected ${need}`);
     let o = 0; const f32 = n => { const a = new Float32Array(bin.slice(o, o + n * 4)); o += n * 4; return a; }, u8 = n => { const a = new Uint8Array(bin, o, n); o += n; return a; };
     const xs = f32(gw), ys = f32(gh), H = unpack(u8(gw * gh * 2), gw, gh), fx = fn ? f32(fn) : null, FH = fn ? unpack(u8(fn * fn * 2), fn, fn) : null;
@@ -101,11 +100,11 @@ export async function readPlace(url, signal, hd) {
       const i = tx[bin1000(x)], j = ty[bin1000(y)], u = clamp((x - xs[i]) / (xs[i + 1] - xs[i])), w = clamp((y - ys[j]) / (ys[j + 1] - ys[j])), k = j * gw + i;
       return Math.max(mix(mix(H[k], H[k + 1], u), mix(H[k + gw], H[k + gw + 1], u), w) - meta.base_m, 0);
     };
-    const buildings = (files.blocks ? (old ? buildings1 : readBuildings)(files.blocks, meta.buildings) : []).filter(b => b.pts.length > 5 && b.height > 0);
+    const buildings = (files.blocks ? readBuildings(files.blocks, meta.buildings) : []).filter(b => b.pts.length > 5 && b.height > 0);
     for (const b of buildings) { const n = b.pts.length / 2; b.x = b.y = 0; for (let k = 0; k < n; k++) { b.x += b.pts[k * 2] / n; b.y += b.pts[k * 2 + 1] / n; } }
     let trees = null;
-    if (tn) { const f = () => new Float32Array(tn), u = () => new Uint8Array(tn); trees = { n: tn, x: f(), y: f(), z: f(), h: f(), w: f(), light: f(), form: u(), vary: u(), color: u() }; (old ? trees1 : readTrees)(new DataView(bin, o, tn * (old ? 8 : 10)), meta, trees); }
-    const kind = files.kind ? gray(files.kind) : old && files.near ? kind1(files.near) : null;
+    if (tn) { const f = () => new Float32Array(tn), u = () => new Uint8Array(tn); trees = { n: tn, x: f(), y: f(), z: f(), h: f(), w: f(), light: f(), form: u(), vary: u(), color: u() }; readTrees(new DataView(bin, o, tn * 10), meta, trees); }
+    const kind = files.kind ? gray(files.kind) : null;
     const roofAt = buildings.length ? roofMap(buildings, meta.size_m) : () => 0;
     // does open water run off one whole side of the block, as on a coast?
     const wet = (n, at) => { let k = 0; for (let i = 0; i < n; i++) k += H[at(i)] <= meta.base_m - 2; return k / n; };
