@@ -153,12 +153,12 @@ describe.each(Object.entries(expectations))('%s config', (stage, want) => {
         it('routes /p, /k and /t to the media bucket and /api/* to the API', () => {
             expect(config.CacheBehaviors.map((b: { PathPattern: string }) => b.PathPattern)).toEqual(['/p/*', '/k/*', '/t/*', '/w/*', '/api/*']);
             const originOf = (id: string) => config.Origins.find((o: { Id: string }) => o.Id === id);
-            const mediaOrigins = new Set(config.CacheBehaviors.slice(0, 3).map((b: { TargetOriginId: string }) => b.TargetOriginId));
+            const mediaOrigins = new Set(config.CacheBehaviors.slice(0, 4).map((b: { TargetOriginId: string }) => b.TargetOriginId));
             expect(mediaOrigins.size).toBe(1);
             const media = originOf([...mediaOrigins][0] as string);
             expect(JSON.stringify(media.DomainName)).toMatch(/MediaBucket/);
             expect(JSON.stringify(originOf(config.DefaultCacheBehavior.TargetOriginId).DomainName)).toMatch(/SiteBucket/);
-            expect(config.CacheBehaviors[3]).toMatchObject({
+            expect(config.CacheBehaviors[4]).toMatchObject({
                 PathPattern: '/api/*',
                 ViewerProtocolPolicy: 'https-only',
                 CachePolicyId: '4135ea2d-6df8-44a3-9df3-4b5a84be39ad', // Managed-CachingDisabled
