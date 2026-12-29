@@ -24,6 +24,10 @@ python3 -m venv ~/.venvs/bake && ~/.venvs/bake/bin/pip install numpy scipy pillo
 
 A pin on top of a building is moved out in the direction the camera faced. Everything not measured is listed in the spot's `estimated`.
 
+## The map on the home page
+
+`atlas.py` makes `site/loc/atlas/`: the relief map of the US in three sharpnesses, its heights, and a light for each place in `content/locations.json` that has an exact spot (places within 15 km share one). Run it again after adding a place, then `node site/shared/scene/dev/home.mjs still` for the version without 3D. `atlas.py near` or another layer name bakes only that picture.
+
 ## Format, version 1
 
 Positions are metres east (`x`) and north (`y`) of the block's center, and heights are metres above sea level. Numbers are little endian. `place.json` describes the rest:
