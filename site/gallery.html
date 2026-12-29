@@ -387,6 +387,7 @@ dialog.sheet::backdrop { background: color-mix(in oklab, var(--deep) 60%, transp
 .sheet a { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; text-decoration: none; border-bottom: 1px solid var(--faint); }
 .sheet a .nm { font-family: var(--display); font-size: 22px; }
 .sheet a .wh { font-size: 13px; color: var(--muted); text-align: right; }
+#place-list .nm { text-wrap: balance; } #place-list .wh { flex: none; }
 .sheet a[aria-current="true"] .nm { color: var(--glow); }
 .sheet h2 { margin: 0 0 6px; font-size: 14px; font-weight: 500; color: var(--muted); }
 
@@ -965,20 +966,18 @@ function followScroll() {
 document.addEventListener('click', e => { if (e.target.closest('.fly-again')) scrollTo({ top: e.target.closest('.story').getBoundingClientRect().top + scrollY, behavior: 'instant' }); });
 
 /* ---------- the way out of the home photo ---------- */
-/* Lights come from loc/atlas/lights.json, which the build makes from the pins in content/locations.json (scripts/map_lights.mjs).
-   An album without a pin whose place is named on the site joins the light of that town. */
+/* Lights come from loc/atlas/lights.json, made from the pins by scripts/map_lights.mjs. */
 const homeSec = $('.hero'), homeMap = $('#map');
 let atlas = null, atlasData = null, homeNo = 0;
 const storyFor = k => Object.values(STORY).find(e => e.s.album === k)?.s;
 const getAtlas = () => atlasData ??= Promise.all([...['loc/atlas/atlas.json', 'loc/atlas/lights.json', 'loc/cr24/place.json'].map(u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status))), import('./shared/scene/earth.js')]).then(([a, lights, p, earth]) => {
-  const credit = [...new Map([...a.credit, ...p.credit].map(c => [c.text, c])).values()], pinned = new Set(lights.flatMap(l => l.albums)), placeOf = k => D.albums[k].place, last = t => t.split(', ').at(-1);
+  const credit = [...new Map([...a.credit, ...p.credit].map(c => [c.text, c])).values()], placeOf = k => D.albums[k].place;
   $('#map-credit').innerHTML = credit.map(c => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.text)}</a>, ${esc(c.license)}</li>`).join('');
   a.earth = earth;
   a.lights = lights.map(l => {
-    const known = l.albums.filter(k => D.albums[k] && inAlbum(k).length), albums = known.concat(Object.keys(D.albums).filter(k => !pinned.has(k) && placeOf(k).includes(',') && inAlbum(k).length && known.some(o => placeOf(o) === placeOf(k)))).sort((x, y) => !storyFor(x) - !storyFor(y));
-    if (!albums.length) return null;
-    const names = [...new Set(albums.map(placeOf))], same = names.length > 1 && new Set(names.map(last)).size === 1, full = same ? last(names[0]) : names[0], [x, y] = earth.toKm(l.lat, l.lng, a.center); // photos from two places in one state: the light is named for the state
-    return { ...l, x, y, albums, full, name: /D\.C\.$/.test(full) ? full : full.split(',')[0] };
+    const albums = l.albums.filter(k => D.albums[k] && inAlbum(k).length); if (!albums.length) return null;
+    const full = placeOf(albums.find(k => !l.near?.[k] && placeOf(k)) ?? albums[0]) || l.near[albums[0]], [x, y] = earth.toKm(l.lat, l.lng, a.center);
+    return { ...l, x, y, albums: albums.sort((p, q) => !storyFor(p) - !storyFor(q)), full, name: /D\.C\.$/.test(full) ? full : full.split(',')[0] };
   }).filter(Boolean);
   $('#lights').innerHTML = a.lights.map((l, i) => {
     const n = l.albums.length, one = n === 1 && storyFor(l.albums[0]), nm = `<i></i><span>${esc(l.name)}${n > 1 ? `<small>${n}</small>` : ''}</span>`;
@@ -1004,7 +1003,7 @@ $('#lights').addEventListener('click', async e => {
   const l = (await getAtlas()).lights[+b.dataset.light];
   $('#place-nm').textContent = l.full;
   $('#place-list').innerHTML = l.albums.map(k => { const s = storyFor(k), al = D.albums[k]; // photos without a story of their own open in the archive
-    return `<li><a href="#${s ? s.id : 'archive'}"${s ? '' : ` data-album="${k}"`}><span class="nm">${esc(s ? titleOf(s) : al.title)}</span><span class="wh">${esc([al.place === l.full ? '' : al.place, al.season].filter(Boolean).join(', '))}</span></a></li>`; }).join('');
+    return `<li><a href="#${s ? s.id : 'archive'}"${s ? '' : ` data-album="${k}"`}><span class="nm">${esc(s ? titleOf(s) : al.title)}</span><span class="wh">${esc([al.place === l.full ? '' : al.place || l.near?.[k], al.season].filter(Boolean).join(', '))}</span></a></li>`; }).join('');
   placeSheet.showModal();
 });
 placeSheet.addEventListener('click', e => {

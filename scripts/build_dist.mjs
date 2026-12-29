@@ -6,7 +6,6 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readLights } from './map_lights.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = join(ROOT, 'site');
@@ -48,9 +47,6 @@ for (const file of FILES) {
   mkdirSync(dirname(join(DIST, file)), { recursive: true });
   cpSync(from, join(DIST, file));
 }
-
-// the lights on the home page's map, from the pins as they are now
-writeFileSync(join(DIST, 'loc/atlas/lights.json'), `${JSON.stringify(readLights())}\n`);
 
 // gallery.html is written as a fragment for the artifact host, which adds the document skeleton. On S3 nothing does,
 // so add it here: without the charset the browser may decode the page as Latin-1 (and the CSP script hash no longer
