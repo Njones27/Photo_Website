@@ -25,22 +25,22 @@ export function heightsIn({ data: d, w, h }, [x0, y0, x1, y1], each = 1) {
     return (((px(i, j) * (1 - a) + px(i + 1, j) * a) * (1 - b) + (px(i, j + 1) * (1 - a) + px(i + 1, j + 1) * a) * b) / 4) ** 2 / 1000; };
 }
 
-const GAP = 20, HALF = 10, UP = 35; // from the light to its name beside it, half a name's height, from the light to the middle of a name above or below it
+const GAP = 20, HALF = 10, UP = 26; // from the light to its name beside it, half a name's height, from the light to the middle of a name above or below it
 const COST = { r: 0, l: 40, t: 90, b: 90 };
 /** The room a name takes on a side of its light: left, top, right, bottom. */
 export const nameBox = ({ x, y, w }, side) => side === 'r' ? [x + GAP, y - HALF, x + GAP + w, y + HALF] : side === 'l' ? [x - GAP - w, y - HALF, x - GAP, y + HALF] : side === 't' ? [x - w / 2, y - UP - HALF, x + w / 2, y - UP + HALF] : [x - w / 2, y + UP - HALF, x + w / 2, y + UP + HALF];
-/** Which side of its light each name goes on (r, l, t, b), so that no name covers another or a light. items: [{ x, y, w }] in pixels, room: [left, top, right, bottom]. */
+/** Which side of its light each name goes on (r, l, t, b), so that no name covers another or a light. items: [{ x, y, w }] in pixels, room: [left, top, right, bottom].
+    Of all the ways to place them it finds the best one, leaving a way as soon as it costs more than the best so far. */
 export function placeNames(items, room) {
-  const over = (a, b, m) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]) + m) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]) + m), sides = items.map(() => 'r');
+  const ALL = ['r', 'l', 't', 'b'], over = (a, b, m) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]) + m) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]) + m);
   const gap = (a, q) => Math.hypot(Math.max(a[0] - q.x, 0, q.x - a[2]), Math.max(a[1] - q.y, 0, q.y - a[3])); // a name must not sit closer to another light than to its own
-  const cost = (i, side) => { const a = nameBox(items[i], side); let c = COST[side] + 30 * (Math.max(0, room[0] - a[0]) + Math.max(0, a[2] - room[2]) + Math.max(0, room[1] - a[1]) + Math.max(0, a[3] - room[3]));
-    items.forEach((q, j) => { if (j !== i) c += 6 * over(a, [q.x - 9, q.y - 9, q.x + 9, q.y + 9], 2) + 4 * over(a, nameBox(q, sides[j]), 6) + (gap(a, q) < gap(a, items[i]) + 6 ? 400 : 0); }); return c; };
-  const ALL = ['r', 'l', 't', 'b'], close = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 90;
-  for (let n = 0, moved = true; moved && n < 8; n++) { moved = false;
-    items.forEach((_, i) => { const best = ALL.reduce((a, b) => cost(i, b) < cost(i, a) - .01 ? b : a, sides[i]); if (best !== sides[i]) { sides[i] = best; moved = true; } });
-    // two lights next to each other may have to swap sides together
-    items.forEach((p, i) => items.forEach((q, j) => { if (j <= i || !close(p, q)) return; const was = [sides[i], sides[j]], sum = () => cost(i, sides[i]) + cost(j, sides[j]); let best = was, low = sum() - .01;
-      for (const a of ALL) for (const b of ALL) { sides[i] = a; sides[j] = b; const c = sum(); if (c < low) { low = c; best = [a, b]; } } [sides[i], sides[j]] = best; if (best !== was) moved = true; }));
-  }
-  return sides;
+  const boxes = items.map(p => ALL.map(side => nameBox(p, side))), own = items.map((p, i) => boxes[i].map((a, k) => COST[ALL[k]] + 30 * (Math.max(0, room[0] - a[0]) + Math.max(0, a[2] - room[2]) + Math.max(0, room[1] - a[1]) + Math.max(0, a[3] - room[3]))
+    + items.reduce((c, q, j) => j === i ? c : c + 6 * over(a, [q.x - 9, q.y - 9, q.x + 9, q.y + 9], 2) + (gap(a, q) < gap(a, p) + 6 ? 400 : 0), 0)));
+  const rest = own.map((_, i) => own.slice(i).reduce((c, o) => c + Math.min(...o), 0)).concat(0), now = []; let best = items.map(() => 0), low = Infinity;
+  (function next(i, c) {
+    if (c + rest[i] >= low) return; if (i === items.length) { low = c; best = [...now]; return; }
+    const tries = ALL.map((_, k) => [now.slice(0, i).reduce((sum, was, j) => sum + 8 * over(boxes[i][k], boxes[j][was], 6), own[i][k]), k]).sort((a, b) => a[0] - b[0]);
+    for (const [more, k] of tries) { now[i] = k; next(i + 1, c + more); }
+  })(0, 0);
+  return best.map(k => ALL[k]);
 }

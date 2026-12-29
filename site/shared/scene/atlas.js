@@ -19,9 +19,9 @@ const root = document.documentElement, LENS = .61, CATCHUP = 1.8; // screens a s
 
 /** Where the scroll is, in screen heights from the top of the section. The section is 5.8 screens tall. */
 export const STEPS = { words: [.02, .42], close: [.10, .85], lift: [.66, 2.45], name: [2.1, 2.45], out: [2.75, 4.35], lights: [4.05, 4.35] };
-/** The view of the whole map, for each shape of screen: heading and tilt. Upright phones look north-west, so that the far coast recedes up the screen
+/** The view of the whole map, for each shape of screen: heading and tilt. Upright phones look west by north-west, so that the far coast recedes up the screen
     and the towns close together in the east get the room. How far out it sits follows from fitting every light and its name on the screen. */
-export const VIEWS = { wide: { heading: -4, tilt: 58 }, tall: { heading: -34, tilt: 54 }, low: { heading: -4, tilt: 38 } }; // low: a phone on its side
+export const VIEWS = { wide: { heading: -4, tilt: 58 }, tall: { heading: -52, tilt: 54 }, low: { heading: -4, tilt: 38 } }; // low: a phone on its side
 export const shapeOf = (w, h) => w < h ? 'tall' : h < 500 ? 'low' : 'wide';
 
 const VERT = /* glsl */`uniform sampler2D uH; uniform vec4 uBox; uniform float uEx, uRaise; out vec2 vM; out float vFace;
@@ -83,7 +83,7 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
   }
   /** How far out, and over what, the last view sits: every light and its name on the screen, clear of the top bar and the words below. */
   function fitMap() {
-    const { vw, vh } = box, shape = shapeOf(vw, vh), V = { ...VIEWS[shape], km: 3600, at: [-700, 0] }, low = shape === 'low', room = { l: 14, r: vw - 14, t: low ? 58 : 84, b: vh - (shape === 'tall' ? 170 : low ? 24 : 56) };
+    const { vw, vh } = box, shape = shapeOf(vw, vh), V = { ...VIEWS[shape], km: 3600, at: [-700, 0] }, low = shape === 'low', room = { l: 14, r: vw - 14, t: low ? 58 : vh < 700 ? 68 : 84, b: vh - (shape === 'tall' ? vh > 600 ? 166 : 112 : low ? 24 : 56) };
     const names = lights.map(l => ({ l, w: l.el.querySelector('span').offsetWidth }));
     for (let i = 0; i < 60; i++) {
       const { k, D } = aimCamera(1, V), ex = lift(D / KM), q = names.map(({ l, w }) => ({ ...toScreen(spot(l, ex)), w })); if (i % 15 === 0 && i < 45) V.sides = placeNames(q, [room.l, room.t, room.r, room.b]);
