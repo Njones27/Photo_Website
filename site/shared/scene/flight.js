@@ -23,8 +23,8 @@ const LEAVE = .35; // seconds to fade out of a place
 /** What the visitor chose with the page's own switch: 'on', 'off', or null for whatever suits the device. */
 export const CHOICE = 'nj-3d', choice = () => { try { return localStorage.getItem(CHOICE); } catch { return null; } };
 /** Why a page should keep the poster and the plain gallery, or '' when the 3D can run. A visitor who turned the 3D on goes before 'motion', 'data' and 'weak'; nothing helps against 'graphics'. */
-export function whyStill({ force = false } = {}) {
-  const chosen = choice(); if (chosen === 'off') return 'off';
+export function whyStill({ force = false, chosen = choice() } = {}) {
+  if (chosen === 'off') return 'off';
   if (chosen !== 'on') { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 'motion'; if (navigator.connection?.saveData) return 'data'; }
   const gl = document.createElement('canvas').getContext('webgl2', force ? {} : { failIfMajorPerformanceCaveat: true });
   if (!gl) return 'graphics'; // no WebGL2, or only a processor pretending to be a graphics card: mostly a browser with graphics acceleration turned off

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { SITE, chrome, serve, wait } from './tools.mjs';
 const [out, screen = 'desktop', steps = '0,.5,.8,1.3,1.8,2.2,2.6,3,4.2'] = process.argv.slice(2), P = process.env.PHOTOS ?? SITE;
 const site = await serve({ '/p/': join(P, 'p'), '/k/': join(P, 'k'), '/t/': join(P, 't') }), browser = await chrome();
-const ready = page => page.until('typeof atlas !== "undefined" && atlas?.ready', 40000);
+const ready = async page => { await page.until('document.readyState === "complete"'); await page.run('dispatchEvent(new Event("keydown"))'); /* the 3D waits for a sign of the visitor */ await page.until('typeof atlas !== "undefined" && atlas?.ready', 40000); };
 try {
   if (out === 'still') {
     const dir = join(SITE, 'loc/atlas'), still = {};

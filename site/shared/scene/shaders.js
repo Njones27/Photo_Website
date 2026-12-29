@@ -250,11 +250,12 @@ const CARD = (scale, extra = '') => /* glsl */`
       float g = ${scale}; vec3 R = normalize(vec3(F.z, 0., -F.x) + 1e-6), up = normalize(vec3(0., 1., 0.) - F * F.y * .62);
       vec3 w = foot + (R * position.x * aS.x * .515 + vec3(0., aP.w * .5, 0.) + up * (position.y - .5) * aP.w * 1.02) * g * ${U};
       vP = position.xy; vT = (vec2(mod(aS.y, 4.), 3. - floor(aS.y / 4.)) + vec2(position.x * aS.w * .488 + .5, position.y * .992 + .004)) / 4.; vC = aC; vV = aS.z / 31.; vR = R * aS.w; vF = F; vRel = w - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);`;
+// texture, not textureLod: Direct3D has no textureLod for a shadow map outside a fragment shader, and Windows then loses the whole canvas (dev/direct3d.mjs)
 export const trees = {
   vertexShader: /* glsl */`precision highp sampler2DShadow; ${TREE} uniform sampler2DShadow uShadeNear; uniform mat4 uToNear; uniform vec2 uShadeOn; uniform vec3 uLight; out float vSun;
     void main() { ${CARD('uGrow * smoothstep(5., 22., d) * smoothstep(5200., 3800., d)')} // never fills the lens
       vec3 s = (uToNear * vec4(aP.x + R.x * position.x * aS.x * .4 + uLight.x * aS.x * .55, aP.y + (.25 + .7 * position.y) * aP.w + uLight.y * aS.x * .55, aP.z + R.z * position.x * aS.x * .4 + uLight.z * aS.x * .55, 1.)).xyz;
-      vSun = uShadeOn.x > 0. && min(min(s.x, s.y), min(1. - s.x, 1. - s.y)) > .02 ? textureLod(uShadeNear, s, 0.) : 1.; }`,
+      vSun = uShadeOn.x > 0. && min(min(s.x, s.y), min(1. - s.x, 1. - s.y)) > .02 ? texture(uShadeNear, s) : 1.; }`,
   fragmentShader: /* glsl */`in vec2 vT, vP; in vec4 vC; in vec3 vRel, vR, vF; in float vV, vSun; uniform sampler2D uTrees; uniform vec3 uLeaf;
     void main() { vec2 px = vT * 1024.; float lod = max(0., .5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))));
       vec4 t = texture(uTrees, vT, -.35); float a = t.a * (1. + lod * .22); a = clamp((a - .5) / max(fwidth(a), .08) + .5, 0., 1.); if (a < .03) discard;
