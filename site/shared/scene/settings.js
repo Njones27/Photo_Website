@@ -12,13 +12,15 @@ export const PHONE = {
   buildings: 5000,     // blocks, most visible first
   roofGear: 1200,      // boxes on flat roofs, in places with a rich part
   grass: 5000,         // tufts of grass around each photo spot, in places with a rich part
-  hero: 12,            // whole trees with leaves around each photo spot, the same
+  hero: 0,             // whole trees with leaves around each photo spot, the same
+  crown: 0,            // how many of the leaves of such a tree
+  nooks: false,        // soft shade where things touch, in places with a rich part
   shadow: 1024,        // shadow map size
   clouds: 3072,        // width of the cloud picture, painted once a place
   mirror: { scale: 1 / 3, step: 4, buildings: .25, trees: 0 }, // the reflection in water: its size, how coarse its land is, what share of the buildings and trees it shows
 };
 export const COMPUTER = {
-  dpr: 1.75, anisotropy: 8, hd: true, gridStep: 1, farStep: 1, trees: 60000, farTrees: 40000, farTreeStep: 13, farTreeSize: 15, buildings: 13000, roofGear: 9000, grass: 16000, hero: 34,
+  dpr: 1.75, anisotropy: 8, hd: true, gridStep: 1, farStep: 1, trees: 60000, farTrees: 40000, farTreeStep: 13, farTreeSize: 15, buildings: 13000, roofGear: 9000, grass: 16000, hero: 16, crown: .42, nooks: true,
   shadow: 2048, clouds: 4096, mirror: { scale: 1 / 2, step: 4, buildings: .3, trees: .35 },
 };
 export const LOOK = {
@@ -34,7 +36,7 @@ export const LOOK = {
   warmSun: [1.163, 1.131, 1.039],   // light on trees and buildings against the light baked into the ground
   warmShade: [.933, .758, .633],
   mirrorBelow: [110, 150], // metres over the water: the real reflection fades to plain sky between these
-  heroReach: 85,       // metres around a photo spot where trees are whole instead of flat pictures
+  heroReach: 48,       // metres around a photo spot where trees are whole instead of flat pictures
   grassReach: 46,      // and where grass has blades
   detail: [120, 650],  // metres: ground materials are full up to the first and gone by the second
   glow: .55,           // the soft light around lit windows and sun glints

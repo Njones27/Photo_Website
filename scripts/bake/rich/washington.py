@@ -70,7 +70,7 @@ for a, b in (((-1040, 860.6), (-994, 858.6)), ((-1041, 867.2), (-995.4, 862.4)),
     q = [np.array(a) + (np.array(b) - a) * t for t in np.linspace(0, 1, 9)]
     for u, v in zip(q, q[1:]): rail(m, u, v, min(z(*u), z(*v)) - .5, max(z(*u), z(*v)) + .07, .62, PALE)
 world("korean-walls", m, longest=4)
-STAND = {"dc-korean-memorial": dict(x=-994.2, y=867.2, z=round(z(-994.2, 867.2) + 1.62, 2), yaw=254, pitch=2, expose=1.5), "dc-three-servicemen": dict(expose=1.4)}                                             # where the photo of the soldiers was taken: they come toward it
+STAND = {"dc-korean-memorial": dict(x=-994.2, y=867.2, z=round(z(-994.2, 867.2) + 1.62, 2), yaw=254, pitch=2, expose=1.75), "dc-three-servicemen": dict(expose=1.9)}                                             # where the photo of the soldiers was taken: they come toward it
 GROVE = [(-1009.5, 870.8, 9.5, 8), (-1016, 874.6, 10, 8.5), (-1023.5, 879.6, 9.5, 8), (-1031.5, 884.6, 10, 8.5), (-1008, 855.4, 9.5, 7.5), (-1016.5, 855.6, 10, 8), (-1025, 855.8, 9.5, 8), (-1033.5, 856, 10, 8.5), (-1045, 860, 10.5, 9), (-1046.5, 868, 10, 8.5), (-1047, 876.5, 10.5, 9), (-1046, 885, 10, 8.5)]   # the lindens around them
 s = next(s for s in P["spots"] if s["id"] == "dc-three-servicemen"); t = math.radians(s["yaw"]); GROVE += [(s["x"] + d * math.sin(t + a), s["y"] + d * math.cos(t + a), h, w) for d, a, h, w in ((21, -.33, 11, 9), (24, -.10, 12, 10), (22, .16, 11, 9.5), (26, .36, 12, 10), (31, .02, 13, 11), (31, -.24, 13, 11), (32, .24, 13, 11))]                    # and the trees behind the three
 BEDS = [[(-1042, 854.6), (-991.6, 855.2), (-996.4, 867.6), (-1042.2, 900.4)], [(round(s["x"] + d * math.sin(t + a), 1), round(s["y"] + d * math.cos(t + a), 1)) for d, a in ((7.2, -.32), (7.2, .32), (8.9, .30), (8.9, -.30))]]
@@ -96,7 +96,7 @@ for arm, end in ((0, line[0]), (1, line[2])):
     for w in (.3, 3, 7, 12, 18, 24): rows.append([q3(t, -w, up(t) - .03 + (z(*(apex + d * L * t + back * w)) - .4 - up(t)) * ((w - .3) / 23.7) ** 1.4) for t in np.linspace(0, 1, 20)])
     for A_, B_ in zip(rows, rows[1:]):
         for k in range(19): quad([A_[k], A_[k + 1], B_[k + 1], B_[k]], HEDGE, sky)
-    if arm: c = q3(.035, 1.75, low(.035) + 1.55); there = dict(x=round(float(c[0]), 2), y=round(float(c[1]), 2), z=round(c[2], 2), yaw=94, pitch=0)
+    if arm: c = q3(.035, 1.75, low(.035) + 1.55); there = dict(x=round(float(c[0]), 2), y=round(float(c[1]), 2), z=round(c[2], 2), yaw=94, pitch=0, wall=[float(v) for v in (*apex, *end)])   # wall: a mirror of polished stone, from one end to the other
 print("stand", there); json.dump(STAND | {"dc-vietnam-wall": there}, open(WORK + "/stand.json", "w"))
 world("vietnam-wall", m, reach=5, n=32)
 

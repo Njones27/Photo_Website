@@ -3,9 +3,13 @@
 export const U = .01; // 1 scene unit = 100 m
 export const COMMON = /* glsl */`
   precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray;
-  uniform vec3 uSun, uLight, uLow, uMid, uHigh, uGlow, uTint, uSunC, uAmbC, uCloudLit, uCloudDark; uniform float uSky, uGlowAmount, uHazeM, uSize, uStars; uniform sampler2D uNoise, uCloudMap, uEnv;
+  uniform vec3 uSun, uLight, uLow, uMid, uHigh, uGlow, uTint, uSunC, uAmbC, uCloudLit, uCloudDark; uniform float uSky, uGlowAmount, uHazeM, uSize, uStars, uCam; uniform sampler2D uNoise, uCloudMap, uEnv;
   uniform sampler2DShadow uShadeNear, uShadeAll; uniform mat4 uToNear, uToAll; uniform vec2 uShadeOn;
+  vec2 onMap(vec3 d) { return vec2(atan(d.x, d.z) / 6.2831853 + .5, sqrt(clamp(asin(clamp(d.y, 0., 1.)) / 1.5707963, 0., 1.))); }
+  /** uCam 1: the sky is a photograph, see dev/skies.py, and shaders write light instead of display values, as its root of 2.2. The last pass develops it as a camera would. */
+  vec3 dome(vec3 d, float soft) { return pow(textureLod(uCloudMap, onMap(d), soft).rgb, vec3(1.0909)) * 2.2579; }
   vec3 skyAt(vec3 d) {
+    if (uCam > .5) return dome(normalize(vec3(d.x, max(d.y, .02), d.z)), 5.);
     float y = max(d.y, 0.);
     vec3 c = mix(uLow, uMid, smoothstep(0., .16, y));
     c = mix(c, uHigh, smoothstep(.10, .62, y));
@@ -13,9 +17,9 @@ export const COMMON = /* glsl */`
     float toward = max(dot(a, s), 0.);
     return mix(c, uGlow, pow(toward, 3.) * exp(-y * 5.) * uGlowAmount);
   }
-  vec2 onMap(vec3 d) { return vec2(atan(d.x, d.z) / 6.2831853 + .5, sqrt(clamp(asin(clamp(d.y, 0., 1.)) / 1.5707963, 0., 1.))); }
   /** The sky with its clouds. soft: how blurred, in steps of the cloud picture. */
   vec3 cloudy(vec3 d, float soft) {
+    if (uCam > .5) return dome(d, soft);
     vec3 c = skyAt(d); if (d.y <= 0.) return c;
     vec3 k = textureLod(uCloudMap, onMap(d), soft).rgb; vec3 s = normalize(uSun + vec3(0., 1e-4, 0.)); float near = max(dot(d, s), 0.);
     vec3 lit = mix(uCloudDark, uCloudLit, k.g) + uGlow * uGlowAmount * k.b * pow(near, 6.) * .3;      // thin edges shine toward the sun
@@ -23,8 +27,8 @@ export const COMMON = /* glsl */`
   }
   vec3 room(vec3 d) { float g = exp(-abs(d.y + .52) * 3.2); return mix(vec3(.034, .042, .056), vec3(.135, .112, .092), g); }  // dark gallery light around the block
   vec3 haze(vec3 c, vec3 rel) { float m = length(rel) * 100.; vec3 d = normalize(rel); return mix(c, skyAt(vec3(d.x, .05, d.z)) * uTint, uSky * (1. - exp(-m / uHazeM)) * .80); }
-  vec3 tone(vec3 c) { c = c / (1. + c * .28); return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
-  vec3 straight(vec3 c) { return c * c * (.2 + .8 * c); }
+  vec3 tone(vec3 c) { if (uCam > .5) return pow(max(c, 0.), vec3(1. / 2.2)); c = c / (1. + c * .28); return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
+  vec3 straight(vec3 c) { if (uCam > .5) return pow(c * 2., vec3(2.2)); return c * c * (.2 + .8 * c); }
   /** What a surface sees in the direction d, in linear light. rough 0 is a mirror, 1 a matte wall. */
   vec3 around(vec3 d, float rough) { return straight(textureLod(uEnv, vec2(atan(d.x, d.z) / 6.2831853 + .5, asin(clamp(d.y, -1., 1.)) / 3.1415927 + .5), rough * 6.).rgb); }
   float lookup(sampler2DShadow map, vec3 p, float px) { vec2 e = vec2(px, -px) * .7; return (texture(map, p + vec3(e.xx, 0.)) + texture(map, p + vec3(e.xy, 0.)) + texture(map, p + vec3(e.yx, 0.)) + texture(map, p + vec3(e.yy, 0.))) * .25; }
@@ -76,18 +80,24 @@ export const clouds = {
 export const settle = { vertexShader: FULL, fragmentShader: `precision highp float; in vec2 vU; out vec4 outC; uniform sampler2D uT; void main() { ivec2 n = textureSize(uT, 0), p = ivec2(gl_FragCoord.xy); vec4 c = vec4(0.); for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++) c += texelFetch(uT, ivec2((p.x + x + n.x) % n.x, clamp(p.y + y, 0, n.y - 1)), 0); outC = c / 16.; }` };
 /** Painted once a place: all directions in one small picture whose shrunken copies serve as blurred reflections and sky light. */
 export const env = { vertexShader: FULL, fragmentShader: /* glsl */`in vec2 vU; uniform vec3 uLand; void main() { float az = (vU.x - .5) * 6.2831853, el = (vU.y - .5) * 3.1415927; vec3 d = vec3(sin(az) * cos(el), sin(el), cos(az) * cos(el));
-    outC = vec4(mix(uLand, cloudy(d, 3.), smoothstep(-.02, .02, d.y)), 1.); }` };
+    outC = vec4(mix(uLand, cloudy(d, 3.), smoothstep(-.02, .02, d.y)) * (uCam > .5 ? .5 : 1.), 1.); }` };
+
+/** Painted once a spot: the same from four views of the scene around it, which stand side by side: north, east, south and west. */
+export const probe = { vertexShader: FULL, fragmentShader: /* glsl */`in vec2 vU; uniform vec3 uLand; uniform sampler2D uFaces; void main() { float az = (vU.x - .5) * 6.2831853, el = (vU.y - .5) * 3.1415927; vec3 d = vec3(sin(az) * cos(el), sin(el), cos(az) * cos(el)); // north is -z
+    vec3 c = mix(uLand * .8, cloudy(d, 3.), smoothstep(-.02, .02, d.y)); bool ns = abs(d.z) > abs(d.x); float ahead = ns ? abs(d.z) : abs(d.x), side = ns ? (d.z < 0. ? d.x : -d.x) : (d.x > 0. ? d.z : -d.z), face = ns ? (d.z < 0. ? 0. : 2.) : (d.x > 0. ? 1. : 3.); vec2 q = vec2(side, d.y) / ahead;
+    vec3 k = textureLod(uFaces, vec2((face + clamp(.5 + .5 * q.x, .01, .99)) / 4., clamp(.5 + .5 * q.y, .01, .99)), .5).rgb; outC = vec4(mix(c, k, smoothstep(1., .8, abs(q.y))) * .5, 1.); }` };
 
 export const sky = {
   vertexShader: `out vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); }`,
   fragmentShader: /* glsl */`in vec3 vD; uniform vec3 uGlint; void main() { vec3 d = normalize(vD), c = room(d);
     if (uSky > 0.) {
-      vec3 w = cloudy(d, 0.); float k = d.y > 0. ? textureLod(uCloudMap, onMap(d), 1.).r : 0.;
+      vec3 w = cloudy(d, 0.); float k = uCam > .5 ? 1. : d.y > 0. ? textureLod(uCloudMap, onMap(d), 1.).r : 0.;
       float s = dot(d, uSun); w += uGlint * (smoothstep(.99988, .99997, s) * 3. + pow(max(s, 0.), 900.) * .35) * (1. - k) * (1. - k) * step(0., uSun.y);
       if (uStars > 0. && d.y > 0.) {
         vec3 g = d * 170., id = floor(g); vec3 h = fract(sin(vec3(dot(id, vec3(127.1, 311.7, 74.7)), dot(id, vec3(269.5, 183.3, 246.1)), dot(id, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
         if (h.x > .985) w += uStars * (1. - k) * smoothstep(.05, .35, d.y) * (.25 + .75 * h.y) * smoothstep(.34, .0, length(fract(g) - .5 - (h - .5) * .3));
       }
+      if (uCam > .5) w *= 1. + (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) - .5) * .02; // so that its slow shades show no steps
       c = mix(c, w, uSky);
     }
     outC = vec4(c, 1.); }`,
@@ -98,6 +108,7 @@ const WATER = /* glsl */`uniform vec3 uDeep, uDeep2, uBank, uShallow, uGlint; un
   vec3 waves(vec2 m, float d) {
     vec2 r = (texture(uNoise, m / vec2(260., 150.)).rg - .5) * .5 + (texture(uNoise, m / vec2(58., 34.) + .37).gb - .5) + (texture(uNoise, m / vec2(17., 11.)).ba - .5) * .7 + (texture(uNoise, m / vec2(5.1, 3.7) + .11).ba - .5) * .45 * smoothstep(260., 40., d);
     float calm = mix(1., .25, smoothstep(300., 5000., d)) * (.55 + .9 * texture(uNoise, m / 940. + .6).r); // smooth lanes between rougher ones
+    if (uCam > .5) { r = (texture(uNoise, m / vec2(58., 34.) + .37).gb - .5) * .16 + (texture(uNoise, m / vec2(17., 11.)).ba - .5) * .30 + (texture(uNoise, m / vec2(5.1, 3.7) + .11).ba - .5) * .42 * smoothstep(400., 60., d) + (texture(uNoise, mat2(.8, .6, -.6, .8) * m / vec2(1.9, 1.3)).ba - .5) * .34 * smoothstep(90., 10., d); calm *= .62; }
     return normalize(vec3(r.x * .055 * calm, 1., r.y * .055 * calm));
   }
   vec3 waterAt(vec2 m, vec3 rel, float s, float on) {
@@ -174,7 +185,9 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
     c = mix(c, tar, road); c = mix(c, vec3(.40, .385, .355), band(w.x, -.12, .13, aa) * smoothstep(.9, .3, px) * (1. - walk * .5));                   // the curb
     float shade = sunny(vM, vec3(0., 1., 0.)), under = 1. - .28 * smoothstep(.9, .2, shade) * step(float(k), 2.5); on = max(on, 0.);
     if (road > .5) k = 6; else if (walk > .5) k = 6; else if (shore > .5) k = 5;
-    return tone(c * (uSunC * (max(uLight.y, 0.) * 1.35 + .10) * mix(.25, 1., shade) + uAmbC * 1.25) * under);
+    c *= (uSunC * (max(uLight.y, 0.) * 1.35 + .10) * mix(.25, 1., shade) + uAmbC * 1.25) * under;
+    if (uCam > .5) { vec3 v = normalize(vRel), R = reflect(v, normalize(vec3((small - .5) * .16, 1., (mid - .5) * .16))); float hard = max(road, walk * .8), fr = pow(1. - abs(v.y), 5.); c += mix(around(R, .5), pow(skyAt(vec3(R.x, .3, R.z)), vec3(2.2)), smoothstep(40., 160., d)) * (.015 + .20 * fr) * hard * (.55 + .8 * small) * mix(.55, 1., shade); } // stone and asphalt shine when seen at a low angle
+    return tone(c);
   }
   /** The picture has a pixel for every half metre or two. Closer than that, the real material takes over the detail and the picture keeps the color. */
   vec3 underfoot(vec2 m, vec3 plain, float d) {
@@ -217,7 +230,7 @@ export const cut = {
 export const solid = {
   vertexShader: /* glsl */`in float aFoot; in vec4 aN, aC, aFace, aInfo; uniform float uEx; out vec3 vM, vRel, vN; out float vUp, vOpen; flat out vec4 vC, vFace, vInfo; flat out vec3 vStart;
     void main() { vM = vStart = position; vN = aN.xyz; vFace = aFace; vOpen = aFace.w; vC = aC; vInfo = aInfo; vUp = position.y - aFoot; vec4 w = ${POINT}; vRel = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: /* glsl */`in vec3 vM, vRel, vN; in float vUp, vOpen; flat in vec4 vC, vFace, vInfo; flat in vec3 vStart; uniform float uWindows, uRich; uniform sampler2DArray uScan; uniform vec2 uMirrorOn;
+  fragmentShader: /* glsl */`in vec3 vM, vRel, vN; in float vUp, vOpen; flat in vec4 vC, vFace, vInfo; flat in vec3 vStart; uniform float uWindows, uRich; uniform sampler2DArray uScan; uniform sampler2D uMirror; uniform vec4 uWall; uniform vec2 uRes;
     /** A photo scan laid around a shape from three sides. x: light and dark, y: worn. bump: which way its grain leans. */
     vec2 wrap(vec3 m, vec3 N, float size, float layer, out vec3 bump) { vec3 w = pow(abs(N), vec3(5.)); w /= w.x + w.y + w.z; vec4 x = texture(uScan, vec3(m.zy / size, layer)), y = texture(uScan, vec3(m.xz / size + .37, layer)), z = texture(uScan, vec3(m.xy / size + .71, layer)); x.zw -= .5; y.zw -= .5; z.zw -= .5;
       bump = (vec3(0., x.w, x.z) * w.x + vec3(y.z, 0., -y.w) * w.y + vec3(z.z, z.w, 0.) * w.z) * 2.; return x.xy * w.x + y.xy * w.y + z.xy * w.z; }
@@ -252,9 +265,9 @@ export const solid = {
         base *= (1. + (one - .5) * .08 * near) * (1. - .14 * joint * near) * (up ? 1. : .80 + .36 * smoothstep(.2, .72, streak)) * (.88 + .22 * blotch) * (.95 + .1 * vein); base *= mix(vec3(.80, .76, .70), vec3(1.), smoothstep(.10, .72, open_)); rough = .62; shine = .04;
         vec2 s1 = wrap(vM, N, 2.6, 0., bump); vec3 far_; vec2 s2 = wrap(vM + 7.3, N, 17., 0., far_); float stain = smoothstep(.52, .80, s2.y * .6 + s1.y * .4 + (1. - open_) * .08); base *= 1. + (s1.x - .5) * .80 * close + (s2.x - .5) * .75; base = mix(base, base * vec3(.62, .57, .50), stain * .75); // weather: pits, soot and rain marks
         N = normalize(N + (bump * .85 * close + far_ * .25)); }
-      else if (kind == 16 || kind == 21) { vec2 q = vec2(vM.x + vM.z, vM.y * .55); vec3 fold = vec3(texture(uNoise, q * .11).g, texture(uNoise, q.yx * .17 + .3).g, texture(uNoise, q * .23 + vM.z * .1).g) - .5; N = normalize(N + fold * vec3(.7, .4, .7)); base *= kind == 16 ? mix(vec3(.85, .85, .85), vec3(1.05, 1.2, 1.05), texture(uNoise, q * .13).g) : vec3(.85 + .3 * texture(uNoise, q * .15).g); vec3 V2 = reflect(V, N); base += around(V2, .35) * .05; rough = kind == 16 ? .46 : .5; shine = kind == 16 ? .30 : .34;
+      else if (kind == 16 || kind == 18) { vec2 q = vec2(vM.x + vM.z, vM.y * .55); vec3 fold = vec3(texture(uNoise, q * .11).g, texture(uNoise, q.yx * .17 + .3).g, texture(uNoise, q * .23 + vM.z * .1).g) - .5; N = normalize(N + fold * vec3(.7, .4, .7)); base *= kind == 16 ? mix(vec3(.85, .85, .85), vec3(1.05, 1.2, 1.05), texture(uNoise, q * .13).g) : vec3(.85 + .3 * texture(uNoise, q * .15).g); if (uCam < .5) base += around(reflect(V, N), .35) * .05; rough = kind == 16 ? .46 : .5; shine = kind == 16 ? .30 : .34;
         if (uRich > .5) { vec2 s1 = wrap(vM, N, kind == 16 ? 1.5 : 1.9, 2., bump), s2; vec3 b2; s2 = wrap(vM, N, .55, 0., b2); float held = smoothstep(.30, .85, open_), pat = smoothstep(.34, .62, s1.y * .55 + (1. - held) * .26 + max(N.y, 0.) * .12); // bronze goes green in folds and where rain runs, and stays brown where it is worn
-          vec3 metal = kind == 16 ? vec3(.160, .112, .066) : vec3(.47, .48, .46), aged = kind == 16 ? vec3(.125, .160, .105) : vec3(.29, .30, .27); base = mix(metal, aged, pat) * (.80 + .7 * (s1.x - .5) + .6 * (s2.x - .5)) * mix(.62, 1.1, held); rough = mix(.40, .72, pat); shine = mix(.22, .06, pat); N = normalize(normalize(vN) * (dot(normalize(vN), V) > 0. ? -1. : 1.) + (bump * .30 + b2 * .45) * close); } } // cast bronze and steel, worked by hand
+          vec3 metal = kind == 16 ? vec3(.160, .112, .066) : vec3(.47, .48, .46), aged = kind == 16 ? vec3(.125, .160, .105) : vec3(.29, .30, .27); base = mix(metal, aged, pat) * (.80 + .7 * (s1.x - .5) + .6 * (s2.x - .5)) * mix(.62, 1.1, held); if (uCam > .5) { base *= kind == 18 ? vec3(.60, .61, .56) : vec3(.70, .74, .72); base *= .50 + 1.1 * smoothstep(.25, .75, s1.x * .6 + s2.x * .4); base *= mix(vec3(1.), kind == 16 ? vec3(.68, .84, .66) : vec3(.62, .60, .50), smoothstep(.45, .75, s1.y * .7 + (1. - held) * .35)); } rough = mix(kind == 18 ? .52 : .42, .76, pat); shine = mix(.22, .06, pat); N = normalize(normalize(vN) * (dot(normalize(vN), V) > 0. ? -1. : 1.) + (bump * .30 + b2 * .45) * close); } } // cast bronze and steel, worked by hand
       else if (kind == 17) { rough = .06; shine = .10; if (uRich > .5) { vec2 s1 = wrap(vM, N, .8, 4., bump); base *= 1. + (s1.x - .5) * 1.6 * close;
           if (abs(N.y) < .3 && vM.y > -50. && vUp > -90.) { float row = vM.y / .062, line_ = floor(row), across = dot(vM.xz, T) / .021, word = hash(vec3(floor(across / 13.), line_, 3.)); float px = fwidth(row); // the names: rows of small cut letters, not readable, five to a line
             float letter = step(.18, hash(vec3(floor(across), line_, 9.))) * step(.12, word) * smoothstep(.12, .3, fract(row)) * smoothstep(.88, .7, fract(row)), stroke = .55 + .45 * step(.5, hash(vec3(floor(across * 2.), floor(row * 4.), 5.))); float part = smoothstep(.0, .04, abs(fract(dot(vM.xz, T) / 1.02) - .5) - .035); base += vec3(.16, .155, .145) * mix(.30, letter * stroke, smoothstep(1.1, .25, px)) * part * smoothstep(.04, .10, open_) * smoothstep(60., 14., d); } } } // polished black granite
@@ -267,7 +280,7 @@ export const solid = {
       if (kind > 10) { grime = mix(.5, grime, .15); fine = mix(.5, fine, .3); }
       base *= (.82 + .36 * grime) * (.93 + .14 * fine);
 
-      vec3 sun = uSunC, sky = mix(uAmbC * (.62 + .38 * N.y), around(normalize(N + vec3(0., .15, 0.)), 1.) * dot(uAmbC, vec3(.8)), .35); float lit = max(dot(N, uLight), 0.) * shade, open = wall || kind > 10 ? .40 + .60 * low : 1.;
+      vec3 sun = uSunC, sky = uCam > .5 ? mix(uAmbC * (.62 + .38 * N.y), around(normalize(N + vec3(0., .15, 0.)), .92), .6) : mix(uAmbC * (.62 + .38 * N.y), around(normalize(N + vec3(0., .15, 0.)), 1.) * dot(uAmbC, vec3(.8)), .35); float lit = max(dot(N, uLight), 0.) * shade, open = wall || kind > 10 ? .40 + .60 * low : 1.;
       if (uRich > .5 && !wall && kind > 10) open = .82 + .18 * low; open *= open_; vec3 c = base * (sun * lit * mix(open_, 1., .55) + sky * open + (uRich > .5 && !wall ? uSunC * .16 * open_ * (.6 - .4 * N.y) : vec3(0.)) + uSunC * max(uLight.y, 0.) * .07 * (1. - low) * float(wall)); // a little light comes back up from the street
 
       if ((flags & 1) == 1 && wall) { // windows, evenly spaced along each wall and set back into it
@@ -291,6 +304,15 @@ export const solid = {
         vec3 S = reflect(V, M); c += sun * shade * glass * smoothstep(.9985, .9998, dot(S, uLight)) * 6.;
         float on = step(1. - uWindows * (uRich > .5 && curtain ? .45 : 1.), r1) * (.45 + .55 * r2); lampOn = glass * (1. - bar) * mix(uWindows * .72, on, clear); glow = mix(vec3(1., .66, .33), vec3(.95, .88, .74), step(.72, hash(vec3(seed, id.y, 7.))));
         glow *= mix(1., .55 + .7 * smoothstep(-half_.y, half_.y, back.y), clear);                                                 // brighter toward the ceiling lamps
+      } else if (uCam > .5 && (kind >= 10 || kind == 5)) { // what it reflects, by how a real surface of its kind does: metals in their own color, the rest more the flatter you look at them
+        vec3 R = reflect(V, N); if (R.y < 0. && kind != 17) R.y *= .7; float face_ = max(-dot(V, N), 0.), fr = pow(1. - face_, 5.) * (1. - rough * .85), hidden = smoothstep(.05, .75, open_ + (1. - rough) * .15); vec3 seen = around(R, rough) * mix(hidden, 1., kind == 12 ? 1. : .12);
+        if (kind == 16 || kind == 18 || kind == 13 || kind == 5) { vec3 own = kind == 13 || kind == 5 ? base * 1.3 : base * (kind == 16 ? 2.6 : 1.25); c = c * (kind == 13 ? .35 : .62) + seen * mix(own, vec3(1.), fr) * (kind == 18 ? .55 : .85); }
+        else if (kind == 12) c = mix(base * .2, seen, .10 + .90 * fr);
+        else if (kind == 17) { float on = uWall.w * step(abs(dot(vM.xz, uWall.xy) - uWall.z), .12); fr = .06 + .94 * pow(1. - face_, 4.); // black granite, polished until it is a mirror
+          if (on > 0.) { vec2 at = gl_FragCoord.xy / uRes, off = (vec2(texture(uNoise, g / 1.9).a, texture(uNoise, g / 1.7 + .4).a) - .5) * .004; at.x = 1. - at.x; vec3 m = vec3(0.); for (int i = 0; i < 4; i++) m += textureLod(uMirror, clamp(at + off + vec2(float(i & 1) - .5, float(i >> 1) - .5) * .0022, .001, .999), 1.).rgb; seen = mix(seen, pow(m * .25, vec3(2.2)), on); }
+          c = c * (1. - fr * .8) + seen * fr; }
+        else c = c * (1. - (shine + fr) * .5) + seen * (shine + fr) * .8;
+        vec3 H = normalize(uLight - V); float p = exp2(9. * (1. - rough)); c += sun * lit * pow(max(dot(N, H), 0.), p) * shine * p * .06;
       } else if (kind >= 10 || kind == 5) { vec3 R = reflect(V, N); float fr = shine + (1. - shine) * pow(1. - max(-dot(V, N), 0.), 5.) * (1. - rough * .7); vec3 seen = around(R, rough); if (kind == 12) c = mix(base * .2, seen, .12 + .88 * fr); else if (kind == 13 || kind == 5) c = mix(c, seen * mix(vec3(1.), base * 1.6, .7), fr * .8); else c = mix(c, seen, fr * .35);
         vec3 H = normalize(uLight - V); float p = exp2(9. * (1. - rough)); c += sun * lit * pow(max(dot(N, H), 0.), p) * shine * p * .06; }
       float dark = smoothstep(.0, .3, uWindows), flood = smoothstep(.05, .75, uWindows) * (.62 + .22 * N.x + .16 * N.z) * clamp(1.15 - N.y, .12, 1.); if (uRich > .5) flood *= kind > 15 ? .3 : .62;
@@ -314,27 +336,25 @@ export const grass = {
   fragmentShader: /* glsl */`in vec3 vRel, vC, vN; in float vT, vSun; void main() { float through = pow(max(dot(normalize(vRel), uLight), 0.), 3.); vec3 c = vC * (uSunC * (max(dot(normalize(vN), uLight), 0.) * 1.25 + through * 1.4 * vT) * mix(.10, 1., vSun) + uAmbC * 1.2) * mix(.42, 1.35, vT); outC = vec4(haze(tone(c), vRel), 1.); }`,
 };
 
-/** A whole tree close to the spot: see grow() in near.js. Leaves are drawn in squares that face the eye, each with a handful of real leaf shapes. */
+/** A whole tree close to the spot: see scannedTree() in near.js. Squares that face the eye show sprays of leaves from the last row of tex/trees-real.webp. */
 export const hero = {
-  vertexShader: /* glsl */`precision highp float; precision highp sampler2DShadow; in vec4 aP, aS, aC, aK; in vec3 aN; in vec2 aQ; uniform vec3 uLight; uniform sampler2DShadow uShadeNear; uniform mat4 uToNear; uniform vec2 uShadeOn; out vec3 vRel, vN; out vec2 vQ; out float vSun; flat out vec4 vK, vC;
-    void main() { float c = cos(aS.y), s = sin(aS.y); mat3 turn = mat3(c, 0., -s, 0., 1., 0., s, 0., c); vec3 big = vec3(aS.x, aP.w, aS.x), at = turn * (position * big); vec3 w = aP.xyz + at; vN = turn * aN; vQ = aQ; vK = aK; vC = aC; float size = aK.w * sqrt(aS.x * aP.w);
-      if (aK.x > .5) { vec3 F = normalize(cameraPosition - w * ${U}), tilt = vec3(fract(aK.y * 57.), fract(aK.y * 131.), fract(aK.y * 271.)) - .5; F = normalize(F + tilt * 1.1); vec3 R = normalize(cross(vec3(0., 1., 0.), F)), Up = cross(F, R); float a = aK.y * 40.; w += ((R * cos(a) + Up * sin(a)) * aQ.x + (Up * cos(a) - R * sin(a)) * aQ.y) * size; }
-      vec3 q = (uToNear * vec4(aP.xyz + at + uLight * aS.x * .42, 1.)).xyz; vSun = uShadeOn.x > 0. && min(min(q.x, q.y), min(1. - q.x, 1. - q.y)) > .02 ? texture(uShadeNear, q) : 1.;
+  vertexShader: /* glsl */`precision highp float; precision highp sampler2DShadow; in vec4 aP, aS, aC, aK; in vec3 aN; in vec2 aQ; uniform vec3 uLight; uniform sampler2DShadow uShadeNear; uniform mat4 uToNear; uniform vec2 uShadeOn; out vec3 vRel, vN, vO; out vec2 vQ; out float vSun, vDeep; flat out vec4 vK, vC; flat out vec3 vA, vB;
+    void main() { float c = cos(aS.y), s = sin(aS.y); mat3 turn = mat3(c, 0., -s, 0., 1., 0., s, 0., c); vec3 big = vec3(aS.x, aP.w, aS.x), at = turn * (position * big); vec3 w = aP.xyz + at; vN = turn * (aN / (aK.x < .5 ? big : vec3(1.))); vQ = aQ; vK = aK; vC = aC; vO = position * big; float size = clamp(aK.w, .016, .030) * sqrt(aS.x * aP.w) * 2.3; vA = vB = vec3(0.);
+      if (aK.x > .5) { vec3 F = normalize(cameraPosition - w * ${U}), tilt = vec3(fract(aK.y * 57.), fract(aK.y * 131.), fract(aK.y * 271.)) - .5; F = normalize(F + tilt * .9); vec3 R = normalize(cross(vec3(0., 1., 0.), F)), Up = cross(F, R); float a = (fract(aK.y * 17.) - .5) * 2.6; vA = R * cos(a) + Up * sin(a); vB = Up * cos(a) - R * sin(a); w += (vA * aQ.x + vB * aQ.y) * size * (.8 + .5 * fract(aK.y * 7.)); }
+      vec3 q0 = (position - vec3(0., .60, 0.)) / vec3(.50, .40, .50), l0 = vec3(uLight.x * c - uLight.z * s, uLight.y, uLight.x * s + uLight.z * c) / vec3(.50, .40 * aP.w / aS.x, .50); // how much of its own crown the sun has to come through
+      float A = dot(l0, l0), B = dot(q0, l0), C = dot(q0, q0) - 1., D = B * B - A * C; vDeep = D > 0. ? max(0., (-B + sqrt(D)) / A) * length(l0) : 0.;
+      vec3 q = (uToNear * vec4(aP.xyz + at + uLight * aS.x * .75, 1.)).xyz; vSun = uShadeOn.x > 0. && min(min(q.x, q.y), min(1. - q.x, 1. - q.y)) > .02 ? texture(uShadeNear, q) : 1.;
       vRel = w * ${U} - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(w * ${U}, 1.); }`,
-  fragmentShader: /* glsl */`in vec3 vRel, vN; in vec2 vQ; in float vSun; flat in vec4 vK, vC; uniform vec3 uLeaf; uniform vec4 uHero;
+  fragmentShader: /* glsl */`in vec3 vRel, vN, vO; in vec2 vQ; in float vSun, vDeep; flat in vec4 vK, vC; flat in vec3 vA, vB; uniform vec3 uLeaf; uniform vec4 uHero; uniform sampler2D uTrees; uniform sampler2DArray uScan;
     float grain(vec2 p) { return fract(52.98 * fract(dot(p, vec2(.0671, .00584)))); }
-    void main() { if (grain(gl_FragCoord.xy) > uHero.w * 1.02) discard; vec3 V = normalize(vRel), N = normalize(vN); float sun = vC.a * vSun; vec3 c;
-      if (vK.x < .5) { vec4 b = texture(uNoise, vec2(vK.y * 3. + vC.r * 7., vK.z * 6.)); float ridge = texture(uNoise, vec2(vK.y * 9., vK.z * 1.7)).a; if (dot(N, V) > 0.) N = -N; c = vec3(.150, .125, .100) * (.35 + 1.0 * ridge + .35 * b.b); c = tone(c * (uSunC * max(dot(N, uLight), 0.) * mix(.12, 1., sun) + uAmbC * (.55 + .35 * N.y))); outC = vec4(haze(c, vRel), 1.); return; }
-      // leaves on a wobbling grid of eight by eight: the nearest four are enough
-      vec2 g = (vQ * .5 + .5) * 8., px = vec2(length(dFdx(g)), length(dFdy(g))); float aa = max(px.x, px.y), a = 0., tint = .5, rib = 0.;
-      if (aa < .9) for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
-        vec2 id = floor(g - .5) + vec2(i, j), h = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3))) + vK.y * 97.) * 43758.55), mid = id + .5 + (h - .5) * .7; vec2 rim = mid / 4. - 1.; if (dot(rim, rim) > .92 - .4 * h.x) continue;
-        float t = (h.x + h.y * 3.) * 6.2831853; vec2 p = g - mid; p = vec2(p.x * cos(t) + p.y * sin(t), p.y * cos(t) - p.x * sin(t)) / vec2(.62, .30 + .1 * h.y); p.y /= max(.12, 1. - p.x * .35); float e = 1. - length(p), cover = smoothstep(-aa * 1.6, aa * 1.6, e); if (cover > a) { a = cover; tint = h.y; rib = smoothstep(.16, .0, abs(p.y)); }
-      }
-      else a = .5; if (aa > .45) a = mix(a, .62 * smoothstep(1.05, .5, length(vQ)), smoothstep(.45, .9, aa)); if (a < .25) discard;
-      float out_ = dot(N, uLight), deep = clamp(vK.z, 0., 1.), lit = smoothstep(-.55, .75, out_) * mix(.45, 1., deep), through = pow(max(dot(V, uLight), 0.), 4.) * .9 * deep;
-      vec3 base = vC.rgb * uLeaf * (.62 + .75 * tint) * mix(vec3(1.), vec3(1.25, 1.12, .7), step(.88, fract(vK.y * 7.))) * (1. + .18 * rib); float ao = mix(.40, 1.15, deep * deep);
-      c = tone(base * (uSunC * (lit + through) * mix(.12, 1., sun) + uAmbC * (.62 + .38 * N.y) * ao * 1.15)); outC = vec4(haze(c, vRel), a); }`,
+    void main() { if (grain(gl_FragCoord.xy) > uHero.w * 1.02) discard; vec3 V = normalize(vRel), N = normalize(vN), c; float own = exp(-vDeep * .8), sun = vC.a * mix(.15, 1., vSun) * own;
+      if (vK.x < .5) { if (dot(N, V) > 0.) N = -N; vec2 u = abs(N.x) > abs(N.z) ? vO.zy : vO.xy; vec4 b = texture(uScan, vec3(u / vec2(.55, 2.6), 0.)), e = texture(uScan, vec3(u.yx / vec2(3.1, 1.3) + .4, 0.)); N = normalize(N + vec3(b.b - .5, 0., b.b - .5) * 1.6);
+        c = vec3(.215, .165, .112) * clamp(.35 + 1.9 * (b.r - .28) + .8 * (e.r - .5), .12, 1.7); c = tone(c * (uSunC * max(dot(N, uLight), 0.) * mix(sun, vC.a * vSun, smoothstep(.4, .25, vO.y / 14.)) + uAmbC * (.42 + .30 * N.y))); outC = vec4(haze(c, vRel), 1.); return; }
+      vec2 at = (vec2(floor(fract(vK.y * 23.) * 4.), 0.) + vQ * .485 + .5) / 4.; vec4 t = texture(uTrees, at, -.6); float a = clamp((t.a * 1.25 - .5) / max(fwidth(t.a), .10) + .5, 0., 1.); if (a < .05) discard;
+      vec2 n = t.gb * 2. - 1.; vec3 M = normalize(vA * n.x + vB * n.y + cross(vA, vB) * sqrt(max(.05, 1. - dot(n, n)))); if (dot(M, V) > 0.) M = -M; vec3 L = normalize(M + N * .55);
+      float leaf = smoothstep(.22, .32, t.r), shade = clamp((t.r - .30) / .70, 0., 1.); shade = shade * shade * 2.1; float hull = clamp(vK.z, 0., 1.), lit = max(dot(L, uLight) * .8 + .2, 0.), through = (pow(max(dot(V, uLight), 0.), 3.) * .8 + .22) * max(0., .5 - dot(M, uLight) * .5);
+      vec3 own_ = vC.rgb * uLeaf; own_ = mix(own_, vec3(dot(own_, vec3(.3, .6, .1))), .22) * 1.35; vec3 base = mix(vec3(.10, .08, .06), own_ * (.80 + .35 * fract(vK.y * 91.)) * mix(vec3(1.), vec3(1.16, 1.06, .78), smoothstep(.8, 1., fract(vK.y * 37.))), leaf); float ao = mix(.35, 1.1, hull) * (.22 + 1.1 * shade);
+      vec3 H = normalize(uLight - V); c = base * (uSunC * (lit * (.35 + 1.05 * shade) + through * vec3(1.15, 1.25, .5) * leaf * 1.3) * sun + uAmbC * (.66 + .34 * L.y) * ao); c += uSunC * sun * leaf * pow(max(dot(L, H), 0.), 24.) * .05 * shade; c += uAmbC * leaf * ao * (.018 + .10 * pow(1. - max(-dot(M, V), 0.), 3.)); /* and the sky shines on them */ c = tone(c); outC = vec4(haze(c, vRel), a); }`,
 };
 
 /** A tree is one card showing a picture from tex/trees.webp: shade, two parts of the surface direction, and cover. */
@@ -352,14 +372,14 @@ export const trees = {
       vec3 s = (uToNear * vec4(aP.x + R.x * position.x * aS.x * .4 + uLight.x * aS.x * .55, aP.y + (.25 + .7 * position.y) * aP.w + uLight.y * aS.x * .55, aP.z + R.z * position.x * aS.x * .4 + uLight.z * aS.x * .55, 1.)).xyz;
       vSun = uShadeOn.x > 0. && min(min(s.x, s.y), min(1. - s.x, 1. - s.y)) > .02 ? texture(uShadeNear, s) : 1.; }`,
   fragmentShader: /* glsl */`in vec2 vT, vP; in vec4 vC; in vec3 vRel, vR, vF; in float vV, vSun, vWhole; uniform sampler2D uTrees; uniform vec3 uLeaf;
-    void main() { if (vWhole > 0. && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) < vWhole * 1.02) discard; vec2 px = vT * 1024.; float lod = max(0., .5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))));
+    void main() { if (vWhole > 0. && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) < vWhole * 1.02) discard; vec2 px = vT * float(textureSize(uTrees, 0).x); float lod = max(0., .5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))));
       vec4 t = texture(uTrees, vT, -.35); float a = t.a * (1. + lod * .22); a = clamp((a - .5) / max(fwidth(a), .08) + .5, 0., 1.); if (a < .03) discard;
       vec2 n = t.gb * 2. - 1.; vec3 F = normalize(vF), R = normalize(vR), Up = normalize(cross(F, R)); if (Up.y < 0.) Up = -Up; vec3 N = normalize(R * n.x + Up * n.y + F * sqrt(max(.05, 1. - dot(n, n))));
-      float leaf = smoothstep(.25, .32, t.r), shade = clamp((t.r - .30) / .70, 0., 1.), grain = texture(uNoise, vT * 9. + vV).a; vec3 c;
+      float leaf = smoothstep(.25, .32, t.r), shade = clamp((t.r - .30) / .70, 0., 1.); if (uCam > .5) shade = mix(shade, shade * shade * 1.9, .7); float grain = texture(uNoise, vT * 9. + vV).a; vec3 c;
       if (vC.a < 0.) c = vC.rgb * mix(.5, .45 + 1.05 * shade * (.72 + .5 * dot(N, uLight)) + .2 * vP.y, leaf) * (.80 + vV * .42);              // color, with its light, from the picture of the ground
       else {
         float sun = vC.a * vSun, facing = max(dot(N, uLight), 0.), through = pow(max(dot(normalize(vRel), uLight), 0.), 3.) * .55 + .16;               // leaves glow when the sun is behind them
-        vec3 base = mix(vec3(.13, .105, .082) * (t.r * 4.), vC.rgb * uLeaf * (.80 + vV * .45) * (.82 + .36 * grain), leaf);
+        vec3 base = mix(vec3(.13, .105, .082) * (t.r * 4.), vC.rgb * uLeaf * (.80 + vV * .45) * (.82 + .36 * grain), leaf); if (uCam > .5) base = mix(base, vec3(dot(base, vec3(.3, .6, .1))), .22) * 1.30;
         float ao = mix(.6, shade, leaf); c = tone(base * (uSunC * (facing * (.35 + ao) + through * leaf * (.3 + ao)) * mix(.16, 1., sun) + uAmbC * (.62 + .38 * N.y) * (.25 + 1.05 * ao)));
       }
       outC = vec4(haze(c, vRel), a); }`,
@@ -387,16 +407,34 @@ export const stems = `uniform float uA; void main() { outC = vec4(1., .93, .80, 
 /** Only what is brighter than a white page, for the glow. */
 export const bright = { vertexShader: FULL, fragmentShader: /* glsl */`precision highp float; in vec2 vU; out vec4 outC; uniform sampler2D uT; uniform float uOver; void main() { vec3 c = textureLod(uT, vU, 1.).rgb; outC = vec4(min(max(c - uOver, 0.), 4.), 1.); }` };
 
+/** Soft shade in corners and where things stand on the ground, worked out from the depth of the picture. */
+export const nooks = { vertexShader: FULL, fragmentShader: /* glsl */`precision highp float; precision highp sampler2D; in vec2 vU; out vec4 outC; uniform sampler2D uD; uniform mat4 uBack; uniform vec4 uView; uniform vec2 uPart;
+    vec3 at(vec2 u) { vec4 p = uBack * vec4(vec3(u, textureLod(uD, u, 0.).r) * 2. - 1., 1.); return p.xyz / p.w * 100.; } // metres before the eye
+    void main() { vec2 px = 1. / uPart; if (textureLod(uD, vU, 0.).r > .999999) { outC = vec4(1.); return; } vec3 p = at(vU), a = at(vU + vec2(px.x, 0.)) - p, b = p - at(vU - vec2(px.x, 0.)), c = at(vU + vec2(0., px.y)) - p, e = p - at(vU - vec2(0., px.y)); // the smoother side, so that edges stay sharp
+      vec3 N = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(e.z) ? c : e)); float far = -p.z, dark = 0., turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2831853; if (dot(N, p) > 0.) N = -N;
+      for (int k = 0; k < 2; k++) { float reach = max(k == 0 ? .35 : 1.8, far * (k == 0 ? .012 : .035)); // small creases, and larger hollows
+        for (int i = 0; i < 7; i++) { float r = (float(i) + .5) / 7., t = turn + float(i) * 2.39996 + float(k); vec2 off = vec2(cos(t), sin(t)) * sqrt(r) * reach / far * uView.xy * .5; off *= min(1., .22 / max(length(off), 1e-4)); vec3 v = at(vU + off) - p; float l = length(v); dark += max(0., dot(N, v) / (l + 1e-4) - .10) * smoothstep(reach * 1.6, reach * .3, l) * (k == 0 ? .8 : 1.1); } }
+      outC = vec4(vec3(clamp(1. - dark / 14. * 1.9, 0., 1.) * 1.), 1.); }` };
+
 /** Last pass: glow, speed blur, the soft dark state behind a photo, and the fade between places. */
 export const post = {
   vertexShader: FULL,
-  fragmentShader: /* glsl */`precision highp float; in vec2 vU; out vec4 outC; uniform sampler2D uT, uB; uniform vec2 uC, uRes; uniform float uBlur, uSoft, uDim, uFade, uGlowOn, uFilm, uExpose;
+  fragmentShader: /* glsl */`precision highp float; in vec2 vU; out vec4 outC; uniform sampler2D uT, uB, uN; uniform vec2 uC, uRes; uniform float uNooks, uBlur, uSoft, uDim, uFade, uGlowOn, uFilm, uExpose;
+    /** From light to a picture, with a camera's long shoulder: bright things keep their color for a while, then pale (AgX by T. Sobotka, in the short form by B. Wrensch). */
+    vec3 develop(vec3 c) {
+      c = mat3(.842479062, .042328242, .042375655, .0784336, .878468636, .0784336, .079223745, .079166127, .879142974) * c;
+      vec3 x = (clamp(log2(max(c, 1e-6)), -12.47393, 4.026069) + 12.47393) / 16.5, y = x * x, z = y * y;
+      c = 15.5 * z * y - 40.14 * z * x + 31.96 * z - 6.868 * y * x + .4298 * y + .1191 * x - .00232;
+      c = pow(max(c, 0.), vec3(1.30)); float l = dot(c, vec3(.2126, .7152, .0722)); c = l + (c - l) * 1.48;
+      return clamp(mat3(1.196879005, -.052896852, -.052971636, -.098020881, 1.15190313, -.09804345, -.099029744, -.098961177, 1.151073673) * c, 0., 1.);
+    }
     void main() { float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); vec3 c = vec3(0.); vec2 to = (vU - uC) * uBlur;
       if (uBlur < .002 && uSoft < .02) c = texture(uT, vU).rgb;
       else { float r = exp2(uSoft) * 1.6; for (int i = 0; i < 16; i++) { float k = (float(i) + j) / 16., a = k * 40.2; vec2 disc = vec2(cos(a), sin(a)) * sqrt(k) * r * step(.02, uSoft) / uRes; c += textureLod(uT, vU - to * k + disc, uSoft).rgb; } c /= 16.; }
+      if (uNooks > 0.) { vec2 p = 1.35 / uRes * 2.; float n = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) n += textureLod(uN, vU + vec2(x, y) * p, 0.).r; c *= mix(1., pow(n / 9., .62), uNooks); }
       if (uGlowOn > 0.) { vec3 g = vec3(0.); for (int l = 0; l < 5; l++) { float r = exp2(float(l)) * 4. * .8; for (int i = 0; i < 4; i++) { float a = (float(i) + j) * 1.5708; g += textureLod(uB, vU + vec2(cos(a), sin(a)) * r / uRes, float(l)).rgb * .25; } } c += g * uGlowOn; }
-      c = mix(c, 1. - exp(-(c - .8) * 5.) * .2, step(.8, c));                                       // roll off softly into white
-      c *= uExpose; if (uFilm > 0.) { vec3 k = clamp(c, 0., 1.); c = mix(c, mix(c, k * k * (3. - 2. * k), .42) * 1.02, uFilm); float g = dot(c, vec3(.3, .6, .1)); c = max(vec3(0.), mix(vec3(g), c, 1.06)); } // deeper shade and clearer light, as on film
+      if (uFilm > .5) c = develop(pow(max(c, 0.), vec3(2.2)) * uExpose * 2.05);
+      else c = mix(c, 1. - exp(-(c - .8) * 5.) * .2, step(.8, c));                                  // roll off softly into white
       float l = dot(c, vec3(.3, .6, .1)); c = mix(c, vec3(l), (1. - uDim) * .25) * uDim;
       vec2 q = vU - .5; c *= 1. - dot(q, q) * .55; c = mix(vec3(.035, .043, .055), c, uFade); outC = vec4(c + (j - .5) / 255., 1.); }`,
 };

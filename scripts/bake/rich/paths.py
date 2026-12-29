@@ -36,5 +36,5 @@ def make():
 def sdf(m): return ((edt(m)-edt(~m))/k).astype('f4')
 if __name__=='__main__':
     R,P=make(); D=np.stack([sdf(R),sdf(P)]).reshape(2,N//2,2,N//2,2).mean((2,4)); v=np.clip(np.round(128+D*20),0,255).astype('u1')
-    for n,name,q in((4096,'hd',86),(2048,'phone',86)):
+    for n,name,q in((4096,'hd',72),(2048,'phone',70)):
         im=np.concatenate([np.asarray(Image.fromarray(x).resize((n,n),Image.BOX)) for x in v],1); f=f'{WORK}/paths-{name}.webp'; Image.fromarray(im).save(f,quality=q,method=4); b=np.asarray(Image.open(f).convert('L')); import os; print(name,os.path.getsize(f)//1024,'KB err',np.abs(b.astype(int)-im)[(im>60)&(im<200)].mean()/20)
