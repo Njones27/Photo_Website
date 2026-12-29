@@ -11,7 +11,7 @@ const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/M
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg' };
 export const wait = ms => new Promise(r => setTimeout(r, ms));
 
-/** What build_dist.mjs writes into the page: every album with a place, and its name if it is only shown from high above. */
+/** What build_dist.mjs writes into the page, besides its first lines: every album with a place, and its name if it is only shown from high above. */
 const placesIn = async dir => Object.fromEntries((await Promise.all((await readdir(dir)).map(async k => { try { const m = JSON.parse(await readFile(join(dir, k, 'place.json'))); return [k, m.wide ? m.name ?? m.place ?? '' : '']; } catch { return null; } }))).filter(Boolean));
 
 /** Serve site/ plus extra folders: { '/loc-test/': '/abs/folder' }. PILOT_PHOTOS points at the pilot's photos, which are not in git; LOC at the real places; PLACES at the folder that holds their heavy files in w/; SCENE at another copy of this folder, to compare. LATE holds each heavy file back that many milliseconds. */
@@ -20,7 +20,7 @@ export async function serve(extra = {}, port = 0) {
   const server = createServer(async (req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname), at = Object.keys(roots).find(k => roots[k] && path.startsWith(k)), root = normalize(roots[at] + sep), file = normalize(join(root, path.slice(at.length)));
     if (path.startsWith('/w/') && process.env.LATE) await wait(+process.env.LATE);
-    try { if (!file.startsWith(root)) throw 0; let body = await readFile(file); if (path === '/gallery.html') body = String(body).replace('const PLACES = {};', `const PLACES = ${JSON.stringify(await placesIn(join(SITE, 'loc')))};`); res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' }).end(body); } catch { res.writeHead(404).end(); }
+    try { if (!file.startsWith(root)) throw 0; let body = await readFile(file); if (path === '/gallery.html') body = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' + String(body).replace('const PLACES = {};', `const PLACES = ${JSON.stringify(await placesIn(join(SITE, 'loc')))};`); res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' }).end(body); } catch { res.writeHead(404).end(); }
   });
   await new Promise(r => server.listen(port, '127.0.0.1', r));
   return { url: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } };

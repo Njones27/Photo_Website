@@ -20,14 +20,18 @@ const root = document.documentElement;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const LEAVE = .35; // seconds to fade out of a place
 
-/** Reduced motion, data saver, little memory, or no real WebGL2: keep the poster and the plain gallery. */
-export function canRun({ force = false } = {}) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return false;
+/** What the visitor chose with the page's own switch: 'on', 'off', or null for whatever suits the device. */
+export const CHOICE = 'nj-3d', choice = () => { try { return localStorage.getItem(CHOICE); } catch { return null; } };
+/** Why a page should keep the poster and the plain gallery, or '' when the 3D can run. A visitor who turned the 3D on goes before 'motion', 'data' and 'weak'; nothing helps against 'graphics'. */
+export function whyStill({ force = false } = {}) {
+  const chosen = choice(); if (chosen === 'off') return 'off';
+  if (chosen !== 'on') { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 'motion'; if (navigator.connection?.saveData) return 'data'; }
   const gl = document.createElement('canvas').getContext('webgl2', force ? {} : { failIfMajorPerformanceCaveat: true });
-  if (!gl) return false;
+  if (!gl) return 'graphics'; // no WebGL2, or only a processor pretending to be a graphics card: mostly a browser with graphics acceleration turned off
   gl.getExtension('WEBGL_lose_context')?.loseContext();
-  return force || !((navigator.deviceMemory ?? 8) <= 2 || (navigator.hardwareConcurrency ?? 8) <= 2);
+  return !force && chosen !== 'on' && ((navigator.deviceMemory ?? 8) <= 2 || (navigator.hardwareConcurrency ?? 8) <= 2) ? 'weak' : '';
 }
+export const canRun = o => !whyStill(o);
 
 export function createFlight({ canvas, backdrop, still = false, force = false }) {
   let able = !still && canRun({ force }), stage = null, story = null, box = null, job = null, shown = false;

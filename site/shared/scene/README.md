@@ -7,7 +7,8 @@ Shows any place in `site/loc/<album>/` behind a story's photos. It grew out of t
 - `prepare.js` does everything that needs no graphics card (download, unpack, build meshes, cut pictures into tiles). `worker.js` runs it away from the page and `work.js` hands it jobs; a browser without module workers runs the same code on the page.
 - `place.js` reads a place folder (format 2, described in `scripts/bake/README.md`). `geometry.js` turns it into meshes, `camera.js` into a path, `skies.js` holds day, golden, dusk, night and overcast, `shaders.js` the surfaces.
 - `tex/` holds the two pictures every place shares: ground materials (CC0 scans from Poly Haven, packed by `dev/textures.py`) and trees (grown by `dev/trees.html`, packed by `dev/trees.py`). **The site must serve this folder next to the scripts.**
-- `stats.js` is loaded only when the address has `?stats`: frame time, resolution, draw calls, triangles, what was given up, and the device.
+- Who gets no 3D: `whyStill()` in `flight.js` gives the reason (less motion, data saver, a weak device, no graphics acceleration, or the visitor's own choice). The page says so in a small note with a button, and a switch in the footer turns the 3D on or off; the choice is kept in the browser under `nj-3d`.
+- `stats.js` is loaded only when the address has `?stats`: frame time, resolution, draw calls, triangles, what was given up, and the device; or, without 3D, why it is off.
 
 How a frame is made: water close to the camera first gets the scene drawn upside down into a small target (`reflect` in `scene.js`). Clouds, the blurred sky used for reflections and light, and the shadows over the whole block are painted once when a place is shown, and the shadows around a photo spot once when the camera nears it. 
 
