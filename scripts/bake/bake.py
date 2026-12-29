@@ -353,6 +353,13 @@ class Bake:
             if inside is not None:      # a pin on a building: step out of its near side, the way the camera faced
                 a = math.radians(s["yaw"]); d = next(d for d in range(1, 400) if all(not b.shape.buffer(4).contains(shapely.Point(s["x"] + math.sin(a) * d, s["y"] + math.cos(a) * d)) for b in self.blocks if here < b.top + 1.5)); d = max(d, s["_step"])
                 s["x"] += math.sin(a) * d; s["y"] += math.cos(a) * d; s["estimated"] = sorted({*(s.get("estimated") or []), "x", "y"}); print(f"  {s['id']}: the pin is on a building, moved {d} m off it")
+            if s["_up"] < 5 and s["z"] is None and not s["_ties"]:        # nose to a wall, as in a portrait against one: step back until the building is in view
+                a = math.radians(s["yaw"]); at = lambda d: shapely.Point(s["x"] + math.sin(a) * d, s["y"] + math.cos(a) * d); near = [b.shape for b in self.blocks if b.top > here - .5 and b.shape.distance(at(0)) < 60]; free = lambda d: all(n.distance(at(d)) > 3 for n in near)
+                wall = next((d for d in range(0, 24) if any(n.contains(at(d)) for n in near)), None)
+                if wall is not None:
+                    back = 0
+                    while back < 24 - wall and free(-back - 1): back += 1
+                    s["x"], s["y"] = at(-back).x, at(-back).y; s["estimated"] = sorted({*(s.get("estimated") or []), "x", "y"}); print(f"  {s['id']}: a wall {wall} m ahead, moved {back} m back")
             if s["z"] is None: s["z"] = self.ground_at(s["x"], s["y"]) + s["_up"] if s["_up"] < 5 else here
             if not s["_ties"]: continue
             f = .5 / math.tan(math.radians(s["hfov"] / 2)); yaws, ups = [], []
