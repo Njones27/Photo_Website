@@ -10,6 +10,7 @@
 //   fly, lift,                        // the tall sections for the way in and the way out, each holding a sticky .pin
 //   cover, label, intro, outro,       // the cover photo's box, its label, and the opening and closing words
 //   stops: [{ el, spot }],            // the later photos in order, with the number of the spot each was taken from (0 is the cover's)
+//                                     // leave out lift, cover, label and outro for a place shown without a photo: scrolling ends on the view from its first spot
 //   enter(),                          // optional: called once the last story is out of sight, to put this one's markup in
 //   still(why),                       // optional: called when this story ends up without 3D, after the classes and inline styles are cleared
 // }
@@ -30,16 +31,16 @@ export function canRun({ force = false } = {}) {
 
 export function createFlight({ canvas, backdrop, still = false, force = false }) {
   let able = !still && canRun({ force }), stage = null, story = null, box = null, job = null, shown = false;
-  let ys = scrollY, last = 0, raf = 0, slow = 0, turn = 0, fade = 1, fadeTo = 1, onDark = null, rested = false, told = null;
+  let ys = scrollY, last = 0, raf = 0, slow = 0, turn = 0, fade = 1, fadeTo = 1, onDark = null, rested = false, told = null, early = null;
 
   /** Layout in page pixels, measured once per resize so scrolling never forces a reflow. */
   function measure() {
     if (!story || !root.classList.contains('live')) return;
-    const { fly, lift, cover } = story, pin = cover.closest('.pin'), vh = pin.offsetHeight, top = el => el.getBoundingClientRect().top + scrollY;
-    const cr = cover.getBoundingClientRect(), pr = pin.getBoundingClientRect();
+    const { fly, lift, cover } = story, pin = fly.querySelector('.pin'), vh = pin.offsetHeight, top = el => el.getBoundingClientRect().top + scrollY;
+    const cr = (cover ?? pin).getBoundingClientRect(), pr = pin.getBoundingClientRect();
     box = {
-      vw: root.clientWidth, vh, ch: backdrop.offsetHeight, fly: top(fly), flyLen: fly.offsetHeight - vh, lift: top(lift), liftLen: lift.offsetHeight - vh,
-      photo: { x: cr.left + cr.width / 2, y: cr.top - pr.top + cr.height / 2, w: cr.width, h: cr.height },
+      vw: root.clientWidth, vh, ch: backdrop.offsetHeight, fly: top(fly), flyLen: fly.offsetHeight - vh, lift: lift && top(lift), liftLen: lift && lift.offsetHeight - vh, end: lift ? top(lift) + lift.offsetHeight - vh : top(fly) + fly.offsetHeight - vh,
+      photo: { x: cr.left + cr.width / 2, y: cr.top - pr.top + cr.height / 2, w: cover ? cr.width : Math.max(cr.width, vh * .9), h: cr.height },
       stops: story.stops.map(({ el, spot }) => ({ top: top(el), h: el.offsetHeight, spot })),
     };
     stage?.resize(box);
@@ -48,7 +49,7 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
   /** Where in the story a scroll position falls. Everything on screen follows from this. */
   function stateAt(y) {
     const p = clamp((y - box.fly) / box.flyLen), { vh, stops } = box;
-    const s = { dive: clamp((p - .05) / .57), open: clamp((p - .64) / .17), leg: 0, lift: clamp((y - box.lift + vh * .15) / (box.liftLen * .82)), end: stops.at(-1)?.spot ?? 0, hold: 0, fade };
+    const s = { dive: clamp((p - .05) / (story.cover ? .57 : .85)), open: story.cover ? clamp((p - .64) / .17) : 0, leg: 0, lift: box.liftLen ? clamp((y - box.lift + vh * .15) / (box.liftLen * .82)) : 0, end: stops.at(-1)?.spot ?? 0, hold: 0, fade };
     // a photo "holds" the scene while any real part of it is on screen: dim, soft and still
     let hold = smooth(.1, .8, s.open) * (1 - smooth(.55, .95, (y - box.fly - box.flyLen) / vh));
     let from = box.fly + box.flyLen + vh * .62, spot = 0; // the cover has mostly left the screen
@@ -63,17 +64,20 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
   }
 
   /** The whole story is off screen: nothing from one screen before the way in to the end of the way out is in view. */
-  const away = y => y + box.vh < box.fly - box.vh || y > box.lift + box.liftLen + box.vh;
+  const away = y => y + box.vh < box.fly - box.vh || y > box.end + box.vh;
 
   function paintPage(s) {
     // the photo opens as a growing window. It is already lined up with the terrain behind it, so the real view replaces the model in place
     const { cover, label, intro, outro } = story, o = s.open, e = 1 - (1 - o) ** 3, inX = (1 - e) * 42, inY = (1 - e) * 40;
-    cover.style.visibility = o > 0 ? 'visible' : 'hidden';
-    cover.style.opacity = smooth(0, .22, o);
-    cover.style.clipPath = o < 1 ? `inset(${inY}% ${inX}% round ${(1 - e) * 14}px)` : 'none';
-    label.style.opacity = smooth(.8, 1, o); root.classList.toggle('holding', s.hold > .3);
+    if (cover) {
+      cover.style.visibility = o > 0 ? 'visible' : 'hidden';
+      cover.style.opacity = smooth(0, .22, o);
+      cover.style.clipPath = o < 1 ? `inset(${inY}% ${inX}% round ${(1 - e) * 14}px)` : 'none';
+      label.style.opacity = smooth(.8, 1, o);
+    }
+    root.classList.toggle('holding', s.hold > .3);
     intro.style.opacity = 1 - smooth(.02, .16, s.dive); intro.style.visibility = s.dive > .17 ? 'hidden' : 'visible';
-    outro.style.opacity = smooth(.72, .95, s.lift); outro.style.visibility = s.lift < .7 ? 'hidden' : 'visible';
+    if (outro) outro.style.opacity = smooth(.72, .95, s.lift), outro.style.visibility = s.lift < .7 ? 'hidden' : 'visible';
   }
 
   /** One loop, awake only while something moves. The overview turns slowly by itself; everywhere else a still page draws nothing, and out of view it sleeps on its last picture. */
@@ -105,10 +109,18 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
     if (story && told !== story) { told = story; story.still?.(String(why?.message ?? why)); } // once per visit
   }
   /** This device can't do it: free everything and stay with the still version from here on. */
-  function giveUp(why) { console.warn('3D scene off:', why); able = false; job?.abort(); cancelAnimationFrame(raf); raf = 0; stage?.dispose(); stage = null; goStill(why); onDark?.(); }
+  function giveUp(why) { console.warn('3D scene off:', why); able = false; job?.abort(); early?.stop.abort(); cancelAnimationFrame(raf); raf = 0; stage?.dispose(); stage = null; goStill(why); onDark?.(); }
+
+  /** Fetch the files of the place likely to come next, once the one on screen is up. */
+  function ahead(place) {
+    if (!shown || early?.place === place) return;
+    early?.stop.abort(); const mine = early = { place, stop: new AbortController() };
+    stage.ahead(place, mine.stop.signal).catch(e => { if (!mine.stop.signal.aborted) console.warn('could not fetch ahead:', e); });
+  }
 
   /** Go to a story. A newer call replaces one still loading. */
   async function to(next) {
+    if (early?.place !== next.place) { early?.stop.abort(); early = null; }
     job?.abort(); const mine = job = new AbortController(), stale = () => mine.signal.aborted;
     if (shown && stage) { // leave the last place first
       await new Promise(done => { onDark = done; fadeTo = 0; mine.signal.addEventListener('abort', done); wake(); if (document.hidden) done(); });
@@ -120,7 +132,7 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
     root.classList.remove('still'); root.classList.add('live'); measure(); paintPage(stateAt(ys));
     try {
       // the cover and the poster come first; the 3D code and its data only after both are on screen or ready
-      await Promise.allSettled([next.poster?.decode(), next.cover.querySelector('img')?.decode()]); if (stale()) return;
+      await Promise.allSettled([next.poster?.decode(), next.cover?.querySelector('img')?.decode()]); if (stale()) return;
       const { createStage } = await import('./scene.js'); if (stale()) return;
       if (!stage) { stage = createStage(canvas, box); canvas.addEventListener('webglcontextlost', () => stage && giveUp('graphics context lost'), { once: true }); }
       const place = await stage.load(next.place, mine.signal); if (stale() || !stage) return place.free();
@@ -136,9 +148,9 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
   addEventListener('scroll', wake, { passive: true }); document.addEventListener('visibilitychange', wake); addEventListener('resize', remeasure);
   let rt; const seen = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(remeasure, 60); }); seen.observe(document.body);
   function dispose() {
-    job?.abort(); cancelAnimationFrame(raf); clearTimeout(rt); seen.disconnect();
+    job?.abort(); early?.stop.abort(); cancelAnimationFrame(raf); clearTimeout(rt); seen.disconnect();
     removeEventListener('scroll', wake); document.removeEventListener('visibilitychange', wake); removeEventListener('resize', remeasure);
     const s = stage; stage = null; s?.dispose(); story = null; root.classList.remove('live', 'has-scene', 'holding', 'still');
   }
-  return { to, dispose, stateAt, get box() { return box; }, get stage() { return stage; } };
+  return { to, ahead, dispose, stateAt, get box() { return box; }, get stage() { return stage; } };
 }

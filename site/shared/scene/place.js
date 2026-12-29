@@ -67,7 +67,17 @@ function roofMap(buildings, size) {
   return (x, y) => map[at(y) * N + at(x)];
 }
 
-/** hd: read the larger ground pictures. */
+/** The files a place needs besides place.json. hd: the larger ground pictures, which only computers get. */
+const filesOf = (meta, hd) => ({ bin: 'place.bin', ground: hd ? 'ground-hd.webp' : 'ground.webp', near: meta.near && (hd ? 'near-hd.webp' : 'near.webp'), far: meta.far && 'far.webp', kind: meta.near && 'kind.png',
+  water: meta.water && 'water.png', blocks: meta.buildings && 'buildings.bin' });
+
+/** Bring a place's files into the browser's cache, one at a time and behind everything else, so that showing it later starts at once. */
+export async function fetchAhead(url, signal, hd) {
+  const base = new URL(url.endsWith('/') ? url : url + '/', location.href), get = async at => { const r = await fetch(at, { signal, priority: 'low' }); if (!r.ok) throw new Error(`${at.pathname}: ${r.status}`); return r; };
+  const meta = await (await get(new URL('place.json', base))).json(), home = new URL(meta.files, base);
+  for (const name of [...Object.values(filesOf(meta, hd)), ...(meta.models ?? []).map(m => m.file)]) if (name) await (await get(new URL(name, home))).arrayBuffer();
+}
+
 export async function readPlace(url, signal, hd) {
   const base = new URL(url.endsWith('/') ? url : url + '/', location.href);
   let home = base;
@@ -80,8 +90,8 @@ export async function readPlace(url, signal, hd) {
   if (!SKIES[meta.sky]) throw new Error(`unknown sky "${meta.sky}"`);
   if (!meta.spots?.length) throw new Error('a place needs at least one spot');
 
-  const wanted = { bin: get('place.bin', 'arrayBuffer'), ground: picture(hd ? 'ground-hd.webp' : 'ground.webp'), near: meta.near && picture(hd ? 'near-hd.webp' : 'near.webp'), far: meta.far && picture('far.webp'), kind: meta.near && picture('kind.png'),
-    water: meta.water && picture('water.png'), blocks: meta.buildings && get('buildings.bin', 'arrayBuffer'), models: Promise.all((meta.models ?? []).map(async m => ({ ...m, ...readModel(await get(m.file, 'arrayBuffer')) }))) };
+  const wanted = { ...Object.fromEntries(Object.entries(filesOf(meta, hd)).map(([k, name]) => [k, name && (name.endsWith('.bin') ? get(name, 'arrayBuffer') : picture(name))])),
+    models: Promise.all((meta.models ?? []).map(async m => ({ ...m, ...readModel(await get(m.file, 'arrayBuffer')) }))) };
   const keys = Object.keys(wanted), got = await Promise.allSettled(Object.values(wanted)), files = {};
   got.forEach((r, i) => { files[keys[i]] = r.value || null; });
   const close = () => { for (const k of ['ground', 'near', 'far', 'water', 'kind']) files[k]?.close(); };

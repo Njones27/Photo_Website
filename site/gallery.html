@@ -347,6 +347,7 @@ textarea { min-height: 120px; resize: vertical; }
 
 /* ---------- archive ---------- */
 .archive { max-width: 1500px; margin: 0 auto; padding: 0 var(--gr) 110px var(--gl); }
+.archive.top-part { padding-bottom: 0; } /* the photos follow, or the shoot's 3D place and then the photos */
 .archive { scroll-margin-top: 20px; }
 .archive h2 { margin: 0 0 8px; font-family: var(--display); font-weight: 400; font-size: clamp(36px, 5vw, 64px); line-height: 1; }
 .archive > p { margin: 0 0 24px; color: var(--muted); max-width: 40em; }
@@ -422,7 +423,7 @@ dialog.sheet::backdrop { background: color-mix(in oklab, var(--deep) 60%, transp
 .next-col span { font-size: 14px; color: var(--muted); }
 .next-col a { font-family: var(--display); font-weight: 500; font-variation-settings: "opsz" 24; font-size: clamp(30px, 4vw, 52px); line-height: 1.05; text-decoration: none; width: max-content; max-width: 100%; }
 .next-col a:hover { color: var(--glow); }
-#all-archive { padding-top: calc(96px + env(safe-area-inset-top, 0px)); }
+#all-archive > .top-part { padding-top: calc(96px + env(safe-area-inset-top, 0px)); }
 
 /* ---------- the trail ---------- */
 .wall { position: relative; }
@@ -447,6 +448,8 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
 .fly .pin, .lift .pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .flies .fly { height: 640vh; height: 640svh; }
 .flies .lift { height: 330vh; height: 330svh; }
+.shoot.flies .fly { height: 440vh; height: 440svh; } /* a shoot in the archive: no photo opens at the end, the view stays and the photos follow */
+.shoot { position: relative; margin-bottom: 40px; }
 
 .fly-copy { position: absolute; left: max(var(--gl), 4vw); right: var(--gr); bottom: calc(max(84px, 9vh) + env(safe-area-inset-bottom, 0px)); max-width: 760px; }
 .fly-copy .ttl { margin: 0; font-family: var(--display); font-weight: 500; font-variation-settings: "opsz" 24; font-size: clamp(44px, min(6.9vw, 16vh), 124px); line-height: .94; letter-spacing: -.03em; max-width: 7em; text-wrap: balance; text-shadow: 0 2px 28px rgba(0, 0, 0, .5); }
@@ -454,7 +457,7 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
   content: ""; position: absolute; inset: -30% -22%; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(9, 11, 14, .82), rgba(9, 11, 14, .55) 55%, transparent); }
 .fly-copy { isolation: isolate; width: fit-content; } /* only as wide as its words, so the shade leaves the model alone */
 .fly-copy .quote blockquote { max-width: 21em; }
-.fly-again { margin: 14px 0 0; padding: 10px 0; min-height: 44px; border: 0; background: none; font: 500 15px var(--text); color: var(--ink); text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
+.fly-again { align-self: flex-start; margin: 14px 0 0; padding: 10px 0; min-height: 44px; border: 0; background: none; font: 500 15px var(--text); color: var(--ink); text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
 .credit { list-style: none; margin: 10px 0 0; padding: 0; font-size: 12px; line-height: 1.6; color: var(--muted); text-shadow: 0 1px 10px rgba(0, 0, 0, .8); }
 .credit a { text-underline-offset: 3px; text-decoration-color: var(--faint); }
 
@@ -549,23 +552,29 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
       <ol class="stories" id="cat-stories"></ol>
     </section>
     <div id="story-list"></div>
-    <section class="archive" id="cat-archive" aria-labelledby="cat-arch-h">
-      <h2 id="cat-arch-h"></h2>
-      <p class="arch-p"></p>
-      <div class="shoots" role="group" aria-label="Show one shoot"></div>
-      <div class="archive-grid"></div>
+    <section id="cat-archive" aria-labelledby="cat-arch-h">
+      <div class="archive top-part">
+        <h2 id="cat-arch-h"></h2>
+        <p class="arch-p"></p>
+        <div class="shoots" role="group" aria-label="Show one shoot"></div>
+      </div>
+      <div class="shoot-place"></div>
+      <div class="archive"><div class="archive-grid"></div><div class="shoot-credit"></div></div>
     </section>
     <nav class="next-col" id="next-col" aria-label="Next collection"></nav>
   </div>
 
   <!-- the whole archive -->
   <div id="v-archive" class="view" hidden>
-    <section class="archive" id="all-archive" aria-labelledby="archive-h">
-      <a class="back" href="#home">All collections</a>
-      <h2 id="archive-h">Archive</h2>
-      <p class="arch-p"></p>
-      <div class="shoots" role="group" aria-label="Show one shoot"></div>
-      <div class="archive-grid"></div>
+    <section id="all-archive" aria-labelledby="archive-h">
+      <div class="archive top-part">
+        <a class="back" href="#home">All collections</a>
+        <h2 id="archive-h">Archive</h2>
+        <p class="arch-p"></p>
+        <div class="shoots" role="group" aria-label="Show one shoot"></div>
+      </div>
+      <div class="shoot-place"></div>
+      <div class="archive"><div class="archive-grid"></div><div class="shoot-credit"></div></div>
     </section>
   </div>
 </main>
@@ -586,6 +595,10 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
 const { D, byId, inAlbum, src, url, thumbHTML, isPortrait, monthYear, readoutHTML, gear, setAmbient, viewer, reduced } = NJ;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = s => document.querySelector(s);
+
+/* Albums with a 3D place, and the town or area to name where a place is only shown from high above. The build fills this in from the folders in loc/. */
+const PLACES = {};
+for (const [k, area] of Object.entries(PLACES)) if (area) D.albums[k].place = area;
 
 /* Collections: every album belongs to one. Story albums are in running order; archive-only albums follow.
    tile: the photo Nathan chose for the collection's tile; without one, the tile uses the cover of the collection's first story. */
@@ -875,18 +888,30 @@ const printBtn = (p, s, all) => `<button class="print" data-story-id="${s.id}" d
 const LOW_COPY = new Set(['raptor']); // stories whose opener copy sits lower so it clears the subject
 const quoteHTML = s => s.quote ? `<figure class="note quote"><blockquote>“${esc(s.quote)}”</blockquote><figcaption>Nathan Jones</figcaption></figure>`
   : s.note ? `<p class="note">${esc(s.note)}</p>` : '';
+const placeBack = k => `<div class="place-back" aria-hidden="true"><div class="place-view"><picture><source media="(max-aspect-ratio: 1/1)" srcset="loc/${k}/poster-tall.webp"><img src="loc/${k}/poster.webp" alt="" loading="lazy" decoding="async"></picture></div></div>`;
+const creditItems = credit => credit.map(c => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.text)}</a>, ${esc(c.license)}</li>`).join('');
+const creditHTML = credit => `<ul class="credit" aria-label="Map data">${creditItems(credit)}</ul>`;
+/** One shoot in the archive: its place, with no photo opening out of it because Nathan picked no cover for these. */
+const shootHTML = k => `
+  <article class="shoot has-place ${scene ? 'flies' : 'stays'}" data-place="${k}" aria-label="Where it was taken">
+    ${placeBack(k)}
+    <div class="fly"><div class="pin"><div class="fly-copy intro">
+      <p class="ttl">${esc(D.albums[k].title)}</p><div class="where">${esc(whereOf(D.albums[k]))}</div>
+      <button type="button" class="fly-again to-photos">Go to the photos</button>
+    </div></div></div>
+  </article>`;
 function storyHTML(s, si) {
   const a = D.albums[s.album], cover = byId[s.cover], all = [s.cover, ...s.photos];
-  let spot = 0; // where the last photo was taken: the view travels only when the next one is from somewhere else
+  const place = places[s.album]; let spot = 0; // where the last photo was taken: the view travels only when the next one is from somewhere else
   const hangs = hangPlan(s).map(h => {
-    const next = s.place?.spotOf[h.ps[0].id] ?? spot, moves = next !== spot ? ' moves' : ''; spot = next;
+    const next = place?.spotOf[h.ps[0].id] ?? spot, moves = next !== spot ? ' moves' : ''; spot = next;
     if (h.type === 'pair') return `<div class="hang pair${moves}">${h.ps.map(p => `<figure>${printBtn(p, s, all)}<figcaption class="label">${labelHTML(p)}</figcaption></figure>`).join('')}</div>`;
     const p = h.ps[0];
     return `<figure class="hang ${h.type}${h.flip ? ' flip' : ''}${moves}">${printBtn(p, s, all)}<figcaption class="label">${labelHTML(p)}</figcaption></figure>`;
   }).join('');
-  if (s.place) return `
-  <article class="story has-place ${scene ? 'flies' : 'stays'}" id="${s.id}" data-story="${si}" aria-labelledby="${s.id}-h">
-    <div class="place-back" aria-hidden="true"><div class="place-view"><picture><source media="(max-aspect-ratio: 1/1)" srcset="loc/${s.album}/poster-tall.webp"><img src="loc/${s.album}/poster.webp" alt="" loading="lazy" decoding="async"></picture></div></div>
+  if (place) return `
+  <article class="story has-place ${scene ? 'flies' : 'stays'}" id="${s.id}" data-story="${si}" data-place="${s.album}" aria-labelledby="${s.id}-h">
+    ${placeBack(s.album)}
     <div class="fly"><div class="pin">
       <div class="fly-copy intro"><h2 class="ttl" id="${s.id}-h">${esc(titleOf(s))}</h2><div class="where">${esc(whereOf(a))}</div>${quoteHTML(s)}</div>
       <figure class="fly-cover${isPortrait(cover) ? ' is-tall' : ''}" style="--ar:${(cover.w / cover.h).toFixed(4)}"><div class="cover">${printBtn(cover, s, all)}</div><figcaption class="label">${labelHTML(cover)}</figcaption></figure>
@@ -895,7 +920,7 @@ function storyHTML(s, si) {
     <div class="lift"><div class="pin"><div class="fly-copy outro">
       <p class="ttl">${esc(titleOf(s))}</p><div class="where">${esc(a.place)}</div>
       <button type="button" class="fly-again">Fly it again</button>
-      <ul class="credit" aria-label="Map data">${s.place.credit.map(c => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.text)}</a>, ${esc(c.license)}</li>`).join('')}</ul>
+      ${creditHTML(place.credit)}
     </div></div></div>
   </article>`;
   return `
@@ -915,22 +940,21 @@ function storyHTML(s, si) {
 }
 
 /* ---------- 3D places ---------- */
-/* PLACES: albums with a folder in loc/ (made by scripts/bake). Their place.json says where each photo was taken and whom to credit.
+/* A place's folder in loc/ is made by scripts/bake. Its place.json says where each photo was taken and whom to credit.
    One canvas and one flight serve the whole page, moving to whichever of these stories is on screen.
    ?still shows the version without 3D, ?force skips the weak-device check. */
-const PLACES = ['cr24', 'f22', 'dc', 'america-250-washington-dc'];
 const flags = new URLSearchParams(location.search);
 document.documentElement.style.setProperty('--page-edge', getComputedStyle(document.body).marginLeft);
 let scene = null, sceneCode = null, flight = null, flying = null; // scene: flight.js once we know this device can run it; flying: the story it is showing
-const getPlace = s => s.placeJob ??= fetch(`loc/${s.album}/place.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(p => {
-  s.place = { credit: p.credit, spotOf: Object.fromEntries(p.spots.flatMap((spot, i) => spot.photos.map(id => [id, i]))) };
-}).catch(e => { s.placeJob = null; console.warn(`no 3D place for ${s.album}:`, e); });
+const places = {}, placeJobs = {};
+const getPlace = k => placeJobs[k] ??= fetch(`loc/${k}/place.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(p => {
+  places[k] = { credit: p.credit, spotOf: Object.fromEntries(p.spots.flatMap((spot, i) => spot.photos.map(id => [id, i]))) };
+}).catch(e => { delete placeJobs[k]; console.warn(`no 3D place for ${k}:`, e); });
 const getScene = () => sceneCode ??= import('./shared/scene/flight.js').then(m => { if (!flags.has('still') && m.canRun({ force: flags.has('force') })) scene = m; }).catch(e => console.warn('3D scene off:', e));
-/** What a collection's layout depends on, asked for before it is drawn so nothing shifts later. A slow answer means the photo opener instead. */
-const placed = c => c.stories.filter(s => PLACES.includes(s.album));
-function prepare(c) {
-  return c.prepared ??= Promise.race([Promise.all([getScene(), ...placed(c).map(getPlace)]), new Promise(r => setTimeout(r, 4000))]).then(() => { c.isReady = true; });
-}
+/** What the layout depends on, asked for before it is drawn so nothing shifts later. A slow answer means the page without the place. */
+const getReady = albums => Promise.race([Promise.all([getScene(), ...albums.map(getPlace)]), new Promise(r => setTimeout(r, 4000))]);
+const placed = c => c.stories.map(s => s.album).filter(k => k in PLACES);
+const prepare = c => c.prepared ??= getReady(placed(c)).then(() => { c.isReady = true; });
 function land() { // stop the 3D and free its memory
   if (!flight) return;
   const { canvas } = flight; flight.dispose(); canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove(); flight = flying = null;
@@ -945,25 +969,31 @@ function stayStill(el, why) {
   el.classList.replace('flies', 'stays'); drawTrails();
   scrollBy({ top: mark.getBoundingClientRect().top - was, behavior: 'instant' });
 }
-/** Take the 3D to the story on screen or about to be. */
+/** Take the 3D to the story on screen or about to be, and fetch the next one once this one's photos are up. */
 function followScroll() {
-  if (!scene || !cat || $('#v-cat').hidden) return;
-  let near = null, best = innerHeight * 1.25;
-  for (const el of document.querySelectorAll('#v-cat .flies')) {
-    const r = el.getBoundingClientRect(), away = Math.max(r.top - innerHeight, -r.bottom, 0);
+  if (!scene) return;
+  const all = [...document.querySelectorAll('.view:not([hidden]) .has-place.flies')]; let near = null, best = innerHeight * 1.25;
+  for (const el of all) {
+    const r = el.getBoundingClientRect(), away = Math.max(r.top - innerHeight + 2, 2 - r.bottom, 0); // 2: a story that only touches the edge is not on screen
     if (away < best || (away === best && el === flying)) { best = away; near = el; }
+  }
+  if (near && near === flying) {
+    const next = all[all.indexOf(near) + 1]; if (next && near.querySelector('.fly').getBoundingClientRect().bottom < innerHeight) flight.ahead(`loc/${next.dataset.place}/`);
   }
   if (!near || near === flying) return;
   flying = near;
   if (!flight) { const canvas = document.createElement('canvas'); flight = Object.assign(scene.createFlight({ canvas, backdrop: canvas, force: flags.has('force') }), { canvas }); }
-  const el = near, s = cat.stories[+el.dataset.story], q = x => el.querySelector(x), { canvas } = flight, poster = q('.place-view img'), cover = q('.cover');
-  poster.loading = cover.querySelector('img').loading = 'eager';
+  const el = near, k = el.dataset.place, { spotOf } = places[k], q = x => el.querySelector(x), { canvas } = flight, poster = q('.place-view img'), cover = q('.cover');
+  poster.loading = 'eager'; if (cover) cover.querySelector('img').loading = 'eager';
   let spot = 0;
-  const stops = [...el.querySelectorAll('.wall > .hang')].map(h => ({ el: h, spot: spot = s.place.spotOf[h.querySelector('[data-photo]').dataset.photo] ?? spot }));
-  flight.to({ place: `loc/${s.album}/`, poster, cover, stops, fly: q('.fly'), lift: q('.lift'), label: q('.fly-cover .label'), intro: q('.intro'), outro: q('.outro'),
+  const stops = [...el.querySelectorAll('.wall > .hang')].map(h => ({ el: h, spot: spot = spotOf[h.querySelector('[data-photo]').dataset.photo] ?? spot }));
+  flight.to({ place: `loc/${k}/`, poster, cover, stops, fly: q('.fly'), lift: q('.lift'), label: q('.fly-cover .label'), intro: q('.intro'), outro: q('.outro'),
     enter: () => q('.place-view').append(canvas), still: why => stayStill(el, why) });
 }
-document.addEventListener('click', e => { if (e.target.closest('.fly-again')) scrollTo({ top: e.target.closest('.story').getBoundingClientRect().top + scrollY, behavior: 'instant' }); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('.fly-again'); if (!b) return;
+  const r = b.closest('.has-place').getBoundingClientRect(); scrollTo({ top: scrollY + (b.matches('.to-photos') ? r.bottom - 64 : r.top), behavior: 'instant' });
+});
 
 /* ---------- the way out of the home photo ---------- */
 /* Lights come from loc/atlas/lights.json, made from the pins by scripts/map_lights.mjs. */
@@ -972,7 +1002,7 @@ let atlas = null, atlasData = null, homeNo = 0;
 const storyFor = k => Object.values(STORY).find(e => e.s.album === k)?.s;
 const getAtlas = () => atlasData ??= Promise.all([...['loc/atlas/atlas.json', 'loc/atlas/lights.json', 'loc/cr24/place.json'].map(u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status))), import('./shared/scene/earth.js')]).then(([a, lights, p, earth]) => {
   const credit = [...new Map([...a.credit, ...p.credit].map(c => [c.text, c])).values()], placeOf = k => D.albums[k].place;
-  $('#map-credit').innerHTML = credit.map(c => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.text)}</a>, ${esc(c.license)}</li>`).join('');
+  $('#map-credit').innerHTML = creditItems(credit);
   a.earth = earth;
   a.lights = lights.map(l => {
     const albums = l.albums.filter(k => D.albums[k] && inAlbum(k).length); if (!albums.length) return null;
@@ -1062,7 +1092,7 @@ function titleLines(el) {
   return rows;
 }
 function fitTitles() {
-  document.querySelectorAll('#v-cat .opener h2, #v-cat .fly-copy .ttl').forEach(h => {
+  document.querySelectorAll('#v-cat .opener h2, .view:not([hidden]) .fly-copy .ttl').forEach(h => {
     h.style.fontSize = '';
     const base = parseFloat(getComputedStyle(h).fontSize);
     for (let s = base; s >= base * .6; s -= base * .04) {
@@ -1104,17 +1134,23 @@ function fillTrails() {
 /* ---------- archive grids (whole archive, or one collection's albums) ---------- */
 function archive(root, keys, intro) {
   root.querySelector('.arch-p').textContent = intro;
-  const chips = root.querySelector('.shoots'), grid = root.querySelector('.archive-grid');
+  const chips = root.querySelector('.shoots'), grid = root.querySelector('.archive-grid'), slot = root.querySelector('.shoot-place'), foot = root.querySelector('.shoot-credit');
   const total = keys.reduce((n, k) => n + inAlbum(k).length, 0);
   chips.innerHTML = `<button type="button" data-shoot="" aria-pressed="true">All<span class="n">${total}</span></button>`
     + keys.map(k => `<button type="button" data-shoot="${k}" aria-pressed="false">${esc(D.albums[k].title)}<span class="n">${inAlbum(k).length}</span></button>`).join('');
-  const show = only => {
+  const show = async only => {
+    chips.querySelectorAll('[data-shoot]').forEach(b => b.setAttribute('aria-pressed', b.dataset.shoot === only));
+    const mine = root.showing = {}; // a newer choice replaces one still waiting for its place
+    if (only in PLACES) { await getReady([only]); if (root.showing !== mine) return; }
+    if (slot.contains(flying)) land();
+    const place = places[only];
+    slot.innerHTML = place ? shootHTML(only) : ''; foot.innerHTML = place ? creditHTML(place.credit) : '';
     grid.innerHTML = (only ? [only] : keys).map(k => {
       const a = D.albums[k], ps = inAlbum(k);
       return `<h3>${esc(a.title)}<span>${esc(whereOf(a))}</span></h3>` + ps.map((p, i) =>
         `<button type="button" data-arch="${k}" data-i="${i}" style="--ar:${(p.w / p.h).toFixed(4)}" aria-label="${esc(capOf(p))}, photo ${i + 1} of ${ps.length}">${thumbHTML(p)}</button>`).join('') + '<span class="end"></span>';
     }).join('');
-    chips.querySelectorAll('[data-shoot]').forEach(b => b.setAttribute('aria-pressed', b.dataset.shoot === only));
+    if (place) { fitTitles(); followScroll(); }
   };
   chips.onclick = e => { const b = e.target.closest('[data-shoot]'); if (b) show(b.dataset.shoot); };
   show('');
@@ -1233,7 +1269,7 @@ sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closes
 /* top bar and pill tuck away while scrolling down; the trail fills in */
 let lastY = scrollY, tucked = false, raf = 0;
 addEventListener('scroll', () => {
-  if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (cat && !$('#v-cat').hidden) { fillTrails(); followScroll(); } });
+  if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (cat && !$('#v-cat').hidden) fillTrails(); followScroll(); });
   const y = scrollY, dy = y - lastY;
   if (!leaving) scrolls[at] = y;
   document.documentElement.classList.toggle('is-scrolled', y > 24);
@@ -1243,10 +1279,8 @@ addEventListener('scroll', () => {
   lastY = y;
 }, { passive: true });
 let rt = 0;
-addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (cat) { drawTrails(); followScroll(); } }, 150); });
+addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (cat) drawTrails(); followScroll(); }, 150); });
 document.fonts?.ready.then(() => { if (cat) drawTrails(); });
 
 route();
-/* have the 3D answers in hand before a collection is opened, so it draws at once */
-addEventListener('load', () => (window.requestIdleCallback ?? setTimeout)(() => CATS.filter(c => placed(c).length).forEach(prepare)));
 </script>

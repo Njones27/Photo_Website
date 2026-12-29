@@ -2,7 +2,7 @@
 
 Shows any place in `site/loc/<album>/` behind a story's photos. It grew out of the Cave Run pilot (`site/3d-pilot/`).
 
-- `flight.js` is what a page uses. It turns scrolling into camera movement, opens the cover photo out of the view, hands one story over to the next, and falls back to the still version. The top of the file shows how to call it.
+- `flight.js` is what a page uses. It turns scrolling into camera movement, opens the cover photo out of the view, hands one story over to the next, fetches the next place ahead, and falls back to the still version. A place can also be shown without a photo, as the archive does. The top of the file shows how to call it.
 - `scene.js` owns the canvas: `load`, `show`, `draw`, `resize`, `lighten`, `dispose`. Surfaces are built once; each place's meshes and pictures are freed when the next one is shown.
 - `place.js` reads a place folder (format 2, described in `scripts/bake/README.md`). `geometry.js` turns it into meshes, `camera.js` into a path, `skies.js` holds day, golden, dusk, night and overcast, `shaders.js` the surfaces.
 - `tex/` holds the two pictures every place shares: ground materials (CC0 scans from Poly Haven, packed by `dev/textures.py`) and trees (grown by `dev/trees.html`, packed by `dev/trees.py`). **The site must serve this folder next to the scripts.**

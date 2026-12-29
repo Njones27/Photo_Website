@@ -128,7 +128,7 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
     const o = s.open, e = 1 - (1 - o) ** 3, inX = (1 - e) * 42, inY = (1 - e) * 40, put = (el, a) => { el.style.opacity = a; el.style.visibility = a > .01 ? 'visible' : 'hidden'; };
     put(img, smooth(0, .22, o)); img.style.clipPath = o < 1 ? `inset(${inY}% ${inX}% round ${(1 - e) * 14}px)` : 'none';
     pin.style.setProperty('--veil', smooth(.55, 1, o)); put(copy, s.words); put(block, s.name); put(map, s.lights);
-    if (s.lights > 0 && land) placeLights();
+    if (s.lights > 0 && land && view) placeLights(); // no view yet when the page was measured from further down
   }
   function placeLights() {
     const ex = land.u.uEx.value;

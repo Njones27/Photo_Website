@@ -9,7 +9,7 @@
 import * as T from './three.r187.min.js';
 import { PHONE, COMPUTER, LOOK, SLOW, isPhone } from './settings.js';
 import { SKIES } from './skies.js';
-import { readPlace } from './place.js';
+import { fetchAhead, readPlace } from './place.js';
 import { gridMesh, coarser, skirt, solidMesh, treeMesh, poolMesh, trailMesh, markers } from './geometry.js';
 import { cameraPath } from './camera.js';
 import * as S from './shaders.js';
@@ -233,5 +233,5 @@ export function createStage(canvas, box) {
     for (const x of [skyBall, empty, noise, blank, flatStack, own.uDetail.value, own.uTrees.value, rt, mirror, glowMap, cloudMap, envMap, shadeNear, shadeAll, shadeNear.depthTexture, shadeAll.depthTexture, renderer]) x.dispose();
   }
   resize(box);
-  return { load, show, draw, resize, lighten, dispose, renderer, can, bright, phone, get place() { return now; } };
+  return { load, ahead: (url, signal) => fetchAhead(url, signal, quality.hd), show, draw, resize, lighten, dispose, renderer, can, bright, phone, get place() { return now; } };
 }
