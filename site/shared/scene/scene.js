@@ -161,7 +161,7 @@ export function createStage(canvas, box) {
       drawn = ''; const f = performance.now(); draw(s, i, .016); const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); const { port1, port2 } = new MessageChannel();
       while (!gone && sync && gl.getSyncParameter(sync, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - f < 1000) await new Promise(r => { port1.onmessage = r; port2.postMessage(0); });
       port1.close(); gl.deleteSync(sync); best = Math.min(best, performance.now() - f); await pause(signal); if (best < SLOW.first) return;
-      if (i % 3 === 2) { if (!lighten()) throw new Error('too slow'); best = 1e9; }
+      if (i % 3 === 2) { if (best > SLOW.hopeless || !lighten()) throw new Error('too slow'); best = 1e9; }
     }
   }
 

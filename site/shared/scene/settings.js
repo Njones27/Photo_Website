@@ -39,6 +39,7 @@ export const SLOW = {
   patience: 45,        // slow frames in a row before something is given up: the glow, the reflection, the filled-in trees, then sharpness
   late: .022, cost: 14, // a frame later than this counts too, twice, when drawing it took the graphics card longer than `cost` milliseconds
   first: 18, tries: 24, // before a place is shown it is drawn up to this many times out of sight, giving things up until a picture takes less than `first` milliseconds
+  hopeless: 200,       // and when it takes longer than this, giving things up would not save it
   dprStep: .75, dprFloor: .8, // each drop, and where the scene gives up and the still version takes over
 };
 export const isPhone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;

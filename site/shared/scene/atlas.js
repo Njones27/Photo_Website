@@ -15,7 +15,7 @@ import { work } from './work.js';
 import { KM, R, heightsIn, nameBox, onEarth, placeNames } from './earth.js';
 const { PI } = Math, rad = d => d * PI / 180, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, over = (a, b, v) => clamp((v - a) / (b - a));
-const root = document.documentElement, LENS = .61;
+const root = document.documentElement, LENS = .61, CATCHUP = 1.8; // screens a second
 
 /** Where the scroll is, in screen heights from the top of the section. The section is 5.8 screens tall. */
 export const STEPS = { words: [.02, .42], close: [.10, .85], lift: [.66, 2.45], name: [2.1, 2.45], out: [2.75, 4.35], lights: [4.05, 4.35] };
@@ -62,7 +62,7 @@ async function readMap(url, lights, stage, signal) {
 
 export function createAtlas({ canvas, section, pin, img, copy, block, map, lights, place, data, still }) {
   const job = new AbortController(), cam = new T.PerspectiveCamera(), FAR = 400, at = new T.Vector3(), aim = new T.Vector3(), home = new T.Vector3(), v = new T.Vector3(), m4 = new T.Matrix4(), UP = new T.Vector3(0, 1, 0);
-  let stage = null, land = null, box = null, ready = false, gone = false, raf = 0, last = 0, ys = 0, turn = 0, tick = 0, shown = null, waited = 0, way = null, view = null;
+  let stage = null, land = null, box = null, ready = false, gone = false, raf = 0, last = 0, ys = 0, turn = 0, tick = 0, shown = null, waited = 0, behind = true, way = null, view = null;
 
   function measure() {
     const r = section.getBoundingClientRect(), vw = pin.clientWidth, ch = pin.offsetHeight, ar = img.naturalWidth / img.naturalHeight || 16 / 9, w = Math.max(vw, ch * ar), [px, py] = getComputedStyle(img).objectPosition.split(' ').map(s => parseFloat(s) / 100);
@@ -139,8 +139,10 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
     const target = ready ? scrollY : box.top, gap = target - ys; // until the 3D is ready the photo simply stays
     if (!ready && scrollY > box.top + box.vh * .3) { waited += dt; if (waited > 8) return giveUp('took too long to load'); }
     const below = target > box.top + section.offsetHeight;
-    ys = below || Math.abs(gap) < .4 || Math.abs(gap) > box.vh * 5 ? target : ys + gap * (1 - Math.exp(-dt * 8));
-    const s = stateAt(ys); let settling = !ready && scrollY > box.top + box.vh * .3;
+    if (Math.abs(gap) < box.vh * .1) behind = !ready; const go = gap * (1 - Math.exp(-dt * 8)), most = behind ? box.vh * CATCHUP * dt : 1e9; // scrolled on while the 3D was loading: fly there, not jump
+    ys = below || Math.abs(gap) < .4 ? target : !behind && Math.abs(gap) > box.vh * 5 ? target : ys + clamp(go, -most, most);
+    const s = stateAt(ys); if (behind) s.words = Math.min(s.words, stateAt(scrollY).words); // the words answer the scroll at once, the photo stays until there is something behind it
+    let settling = !ready && scrollY > box.top + box.vh * .3;
     const idle = ready && !below && s.dive === 0 && s.out === 0; if (idle) turn += dt;
     if (ready && !below) {
       settling = draw(s, dt);

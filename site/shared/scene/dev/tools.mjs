@@ -14,11 +14,12 @@ export const wait = ms => new Promise(r => setTimeout(r, ms));
 /** What build_dist.mjs writes into the page: every album with a place, and its name if it is only shown from high above. */
 const placesIn = async dir => Object.fromEntries((await Promise.all((await readdir(dir)).map(async k => { try { const m = JSON.parse(await readFile(join(dir, k, 'place.json'))); return [k, m.wide ? m.name ?? m.place ?? '' : '']; } catch { return null; } }))).filter(Boolean));
 
-/** Serve site/ plus extra folders: { '/loc-test/': '/abs/folder' }. PILOT_PHOTOS points at the pilot's photos, which are not in git; LOC at the real places; PLACES at the folder that holds their heavy files in w/; SCENE at another copy of this folder, to compare. */
+/** Serve site/ plus extra folders: { '/loc-test/': '/abs/folder' }. PILOT_PHOTOS points at the pilot's photos, which are not in git; LOC at the real places; PLACES at the folder that holds their heavy files in w/; SCENE at another copy of this folder, to compare. LATE holds each heavy file back that many milliseconds. */
 export async function serve(extra = {}, port = 0) {
   const roots = { '/3d-pilot/photos/': process.env.PILOT_PHOTOS, '/shared/scene/dev/loc/': process.env.LOC ?? join(SITE, 'loc'), '/pilot-photos/': process.env.PILOT_PHOTOS ?? join(SITE, '3d-pilot/photos'), '/w/': join(process.env.PLACES ?? SITE, 'w'), ...(process.env.SCENE && { '/shared/scene/': process.env.SCENE }), ...extra, '/': SITE };
   const server = createServer(async (req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname), at = Object.keys(roots).find(k => roots[k] && path.startsWith(k)), root = normalize(roots[at] + sep), file = normalize(join(root, path.slice(at.length)));
+    if (path.startsWith('/w/') && process.env.LATE) await wait(+process.env.LATE);
     try { if (!file.startsWith(root)) throw 0; let body = await readFile(file); if (path === '/gallery.html') body = String(body).replace('const PLACES = {};', `const PLACES = ${JSON.stringify(await placesIn(join(SITE, 'loc')))};`); res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' }).end(body); } catch { res.writeHead(404).end(); }
   });
   await new Promise(r => server.listen(port, '127.0.0.1', r));
