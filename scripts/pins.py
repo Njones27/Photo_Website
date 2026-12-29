@@ -15,6 +15,8 @@ How locations.json is laid out
     timezone           the place's own time zone
     area_only          true for wildlife, homes, schools and private people: a wide area, never an exact spot
     wide               the same rule for the 3D bake: a block seen from above with no marker. Set exactly when area_only is
+    label              wide places only: the words the site may show. name, lat and lng can say more than the public may
+                       see, so never publish those for a wide place. Wildlife shows no town unless Nathan agrees
     trail              optional [[lat, lng, height_m], ...]: the show line at an air show, or a rocket's path.
                        Only where Nathan or a landmark makes it clear
     ask_first          true for the places built first, so their pins are asked for first
@@ -47,6 +49,7 @@ GENRES_3D = {"aviation", "landscape", "travel", "night", "wildlife"}   # "night"
 # Homes, schools and private people: only ever a wide area named for the town, never an exact spot.
 PRIVATE = {"bella-jones-senior-pics", "logan-jones-2010-dodge-ram-1500", "senior-photos", "rcshs-homecoming-2024",
            "rcshs-homecoming-football-game-2024", "jessica-jones-senior-prom"}
+NO_PLACE = "kentucky-kernel-"   # Nathan asked to leave the Kentucky Kernel stories out of the 3D and off the map
 EYE_LEVEL = 1.7
 
 
@@ -369,7 +372,7 @@ def cmd_missing(args, loc, pf):
         if lines: print("NEEDED NOW" if first else "NEEDED LATER", *lines, "", sep="\n")
         total += len(lines)
     used = {a for p in loc["places"].values() for a in p["albums"]}
-    none = [f"{v['title']} ({a}): {'the town only' if a in PRIVATE else 'pin and facing'}" for a, v in pf["albums"].items() if a not in used]
+    none = [f"{v['title']} ({a}): {'the town only' if a in PRIVATE else 'pin and facing'}" for a, v in pf["albums"].items() if a not in used and not a.startswith(NO_PLACE)]
     if none: print("NO PLACE YET", *none, "", sep="\n")
     total += len(none)
     print(f"{total} shoots still missing pins" if total else "Every shoot has its pins")
@@ -381,6 +384,7 @@ def problems(loc, pf):
     used = [a for p in loc["places"].values() for a in p["albums"]]
     out += [f"{a}: 3D shoot with no place" for a, v in pf["albums"].items() if v["genre"] in GENRES_3D and a not in used]
     out += [f"{a}: no such shoot" for a in used if a not in pf["albums"]]
+    out += [f"{a}: Kentucky Kernel stories get no place" for a in used if a.startswith(NO_PLACE)]
     out += [f"{a}: private, so it may only have a wide area" for p in loc["places"].values() if not p["area_only"] for a in p["albums"] if a in PRIVATE]
     out += [f"{a}: in two places" for a in {a for a in used if used.count(a) > 1}]
     for pid, place, s in spots_of(loc):
@@ -400,6 +404,8 @@ def problems(loc, pf):
         digits = 1 if any(pf["albums"].get(a, {}).get("genre") == "wildlife" for a in p["albums"]) else 2
         if p["area_only"] and (round(p["lat"], digits), round(p["lng"], digits)) != (p["lat"], p["lng"]): out.append(f"{pid}: the area is too exact")
         if p.get("wide", False) is not p["area_only"]: out.append(f"{pid}: wide and area_only disagree")
+        if p["area_only"] and not p.get("label"): out.append(f"{pid}: a wide area needs a label, the words the site may show")
+        if re.search(r"\b(school|high|street|road)\b", p.get("label", ""), re.I): out.append(f"{pid}: the label is too exact")
         trail = p.get("trail")
         if trail is not None:
             if p["area_only"]: out.append(f"{pid}: a wide area must not have a trail")
