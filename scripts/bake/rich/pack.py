@@ -1,6 +1,6 @@
 """Puts the rich place together from the present one and what the other scripts made, and prints what a phone and a computer download."""
-import json,os,hashlib,shutil,struct,io,gzip,numpy as np; from PIL import Image; from data import P,S,SITE,WORK
-old=P; src=S; R=SITE; W=WORK; KIND=open(W+'/kind.png','rb').read(); GONE=json.load(open(W+'/gone.json'))
+import json,os,hashlib,shutil,struct,io,gzip,shapely,numpy as np; from PIL import Image; from data import P,S,SITE,WORK
+old=P; src=S; R=SITE; W=WORK; KIND=open(W+'/kind.png','rb').read(); GONE=json.load(open(W+'/gone.json')); GONE,AREAS=GONE['near'],[shapely.Polygon(a).buffer(0) for a in GONE['areas']]
 out={n:open(src+n,'rb').read() for n in os.listdir(src)}
 RICH=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'washington.json'))); lite=RICH['lite']; RICH['models']=json.load(open(W+'/models.json'))
 def webp(im,q): b=io.BytesIO(); im.save(b,'webp',quality=q,method=6); return b.getvalue()
@@ -8,8 +8,9 @@ out['paths.webp']=open(W+'/paths-phone.webp','rb').read(); out['paths-hd.webp']=
 out['kind.png']=KIND
 for n in('sky.webp','sky-hd.webp'): out[n]=open(W+'/'+n,'rb').read() # from site/shared/scene/dev/skies.py
 if RICH.get('ground_q'): out['ground.webp']=webp(Image.open(src+'ground-hd.webp').convert('RGB').resize((2048,2048),Image.LANCZOS),RICH['ground_q'])
-out['ground-hd.webp']=webp(Image.open(src+'ground-hd.webp').convert('RGB'),36)
-for name,size,q in(('near-hd.webp',2048,50),('near.webp',1024,54)): out[name]=webp(Image.open(src+'near-hd.webp').convert('RGB').resize((size,size),Image.LANCZOS),q) # under clean lawns and streets it only gives the color
+out['ground-hd.webp']=webp(Image.open(src+'ground-hd.webp').convert('RGB'),23)
+out['far.webp']=webp(Image.open(src+'far.webp').convert('RGB'),50) # ten kilometres off, in the haze
+for name,size,q in(('near-hd.webp',2048,44),('near.webp',1024,54)): out[name]=webp(Image.open(src+'near-hd.webp').convert('RGB').resize((size,size),Image.LANCZOS),q) # under clean lawns and streets it only gives the color
 tn=old['trees']['count']; b=out['place.bin']; body=len(b)-tn*10
 # trees planted by hand come first, so that a phone has them too
 PLANTS=json.load(open(W+'/plants.json')); ox,oy=old['trees']['origin']; T=[b[body+k*10:body+k*10+10] for k in range(tn)]; clear=lambda r:(lambda x,y:all(np.hypot(x-g[0],y-g[1])>5 for g in PLANTS['grove']))(*(np.frombuffer(r[:4],'<i2')/4+[ox,oy]))
@@ -19,7 +20,10 @@ out['place-lite.bin']=b[:body+lite['trees']*10]
 B=out['buildings.bin']; recs=[]; o=0
 for i in range(old['buildings']['count']): n=B[o]; l=16+n*4; recs.append(B[o:o+l]); o+=l
 def keep(r):
-    c=(np.frombuffer(r[16:],'<i2').reshape(-1,2)/4).mean(0); return not any(np.hypot(c[0]-x,c[1]-y)<far for x,y,far in GONE)
+    p=np.frombuffer(r[16:],'<i2').reshape(-1,2)/4; c=p.mean(0)
+    if any(np.hypot(c[0]-x,c[1]-y)<far for x,y,far in GONE): return False
+    if len(p)<3 or not -1100<c[0]<-200 or c[1]>-2400: return True
+    q=shapely.Polygon(p).buffer(0); return not any(q.intersection(a).area>.5*q.area for a in AREAS)
 def airport(r):  # terminals of glass, sheds and garages of concrete
     c=(np.frombuffer(r[16:],'<i2').reshape(-1,2)/4).mean(0); return bytes([*r[:3],4 if abs(c[1]+2729)<3 else 3,*r[4:]]) if -1000<c[0]<-300 and -4000<c[1]<-2450 else r
 recs=[airport(r) for r in recs if keep(r)]
@@ -42,9 +46,10 @@ for m in RICH['models']:
         if m.get(k) in fresh: to=box+m[k].split('/')[-1]; shutil.copyfile(R+m[k],R+to); m[k]=to
 new=json.loads(json.dumps(old)); stand=json.load(open(W+'/stand.json'))
 for s in new['spots']: s.update(stand.get(s['id'],{}))
-new['files']=f; new['buildings']={**old['buildings'],'count':len(recs),'bytes':len(out['buildings.bin'])}
+new['files']=f; mute=lambda c:[round(sum(c)/3+(v-sum(c)/3)*min(1,.16/(max(c)-min(c)+1e-6)),3) if max(c)-min(c)>.16 and not c[0]>c[1]>c[2]*.9 else v for v in c]      # paint that no real roof has, such as the pink one on the Mall
+new['buildings']={**old['buildings'],'palette':[mute(c) for c in old['buildings']['palette']],'count':len(recs),'bytes':len(out['buildings.bin'])}
 new['models']=RICH.get('models') or old['models']; new['credit']=old['credit']+RICH.get('credit',[])
-new['rich']={'lite':lite,'sky':RICH['sky'],'beds':PLANTS['beds'],'dome':True}; new['light']={**old['light'],**RICH['light']}; new['trees']['count']=tn
+new['rich']={'lite':lite,'sky':RICH['sky'],'beds':PLANTS['beds'],'dome':True,**{k:RICH[k] for k in('ways','runways','airfield')}}; new['light']={**old['light'],**RICH['light']}; new['trees']['count']=tn
 json.dump(new,open(R+'/loc/dc/place.json','w'),separators=(',',':'))
 gz=lambda n:len(gzip.compress(out[n],9)) if n.endswith('.bin') else len(out[n])
 m=lambda k:sum(len(gzip.compress(open(R+x,'rb').read(),9)) for x in {(q.get('lite') or q['file']) if k else q['file'] for q in new['models'] if not(k and q.get('hd'))})

@@ -27,10 +27,10 @@ def many(name, spots, big, small=None, few=None, hd=False, **k):
     else: OUT.extend([dict(file=f, at=r[:few]), dict(file=f, at=r[few:], hd=True)])
 
 
-def world(name, m, big=False, soft=0, **k):
-    """A drawing in the place's own metres and heights above sea level."""
-    V = np.array(m.v); c = (V[:, :2].min(0) + V[:, :2].max(0)) / 2; m.v = [(x - c[0], y - c[1], *r) for x, y, *r in m.v]
-    OUT.append(dict(file=finish(m, name, **k), at=[[round(float(c[0]), 2), round(float(c[1]), 2), 0, 1, 0]], level=True) | (dict(hd=True) if big else {}))
+def world(name, m, big=False, soft=0, yaw=0, **k):
+    """A drawing in the place's own metres and heights above sea level. yaw: which way it is turned when it is put back, for paving."""
+    V = np.array(m.v); c = (V[:, :2].min(0) + V[:, :2].max(0)) / 2; C, S = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); back = lambda x, y: (x * C - y * S, x * S + y * C); m.v = [(*back(x - c[0], y - c[1]), h, *back(nx, ny), *r) for x, y, h, nx, ny, *r in m.v]
+    OUT.append(dict(file=finish(m, name, **k), at=[[round(float(c[0]), 2), round(float(c[1]), 2), round(yaw, 3), 1, 0]], level=True) | (dict(hd=True) if big else {}))
 
 
 def rail(m, a, b, z0, z1, w, mat):
@@ -54,6 +54,9 @@ for q in P["models"]:
         a = turned(getattr(landmarks, n)(), q["yaw"]); f = finish(a, n, longest=5 if n == "capitol" else 3.2, ground=0, reach=18); OUT.append(dict(file=f, lite=q["file"], x=q["x"], y=q["y"], z=q["z"], yaw=q["yaw"]))
 
 I = load("infrastructure"); B = load("building"); pt = lambda a: (a["g"].centroid.x, a["g"].centroid.y); of = lambda k: [a for a in I if a["class"] == k]
+
+# ---- the lodge beside the Monument
+one("lodge", 226.8, 1051.7, min(z(x, y) for x in (221, 232.6) for y in (1045, 1058.4)) + .25, 0, lodge(), lodge(False), longest=3, reach=6); GONE.append([227, 1051.7, 9])
 
 # ---- World War II Memorial
 ring = [(a, pt(a)) for a in B if 0 < a["g"].area < 6 and math.hypot(pt(a)[0] + 392, pt(a)[1] - 1043) < 75]; mid = np.mean([p for _, p in ring], 0); print("pillars", len(ring))
@@ -80,25 +83,26 @@ json.dump(dict(grove=[[round(x, 2), round(y, 2), h, w, round(z(x, y), 2)] for x,
 s = next(s for s in P["spots"] if s["id"] == "dc-three-servicemen"); t = math.radians(s["yaw"]); many("servicemen", [(s["x"] + 11 * math.sin(t), s["y"] + 11 * math.cos(t), s["yaw"] + 180 + 12, 1.05, .1)], servicemen(), servicemen(False), n=64, reach=4)
 
 # ---- Vietnam Veterans Memorial: polished black granite in two arms, a lawn that comes down behind it, a stone walk before it
-line = [np.array(p) for p in ((-1068.8, 1199.6), (-1015.0, 1252.7), (-941.3, 1239.5))]; m = Mesh(); apex = line[1]; there = None
+line = [np.array(p) for p in ((-1068.8, 1199.6), (-1015.0, 1252.7), (-941.3, 1239.5))]; apex = line[1]; there = None
 for arm, end in ((0, line[0]), (1, line[2])):
-    d = end - apex; L = np.hypot(*d); d = d / L; back = np.array([-d[1], d[0]]); back = back if back[1] > 0 else -back; n = 74 if arm else 74
-    ts = np.linspace(0, 1, 26); walk = np.array([max(z(*(apex + d * L * t - back * w)) for w in (0, 1.6, 3.2)) + .10 for t in ts]); low = lambda t: float(np.interp(t, ts, walk)); up = lambda t: low(t) + .25 + 2.95 * (1 - t); q3 = lambda t, w, h: (*(apex + d * L * t - back * w), h); quad = lambda f, mat, want: m.face(f if np.dot(np.cross(np.subtract(f[1], f[0]), np.subtract(f[2], f[0])), want) > 0 else f[::-1], mat); out = (*-back, 0); sky = (0, 0, 1)
+    m = Mesh(); d = end - apex; L = np.hypot(*d); d = d / L; back = np.array([-d[1], d[0]]); back = back if back[1] > 0 else -back; n = 74 if arm else 74
+    ts = np.linspace(0, 1, 40); walk = np.array([max(z(*(apex + d * L * t - back * w)) for w in (0, 1.6, 2.6, 3.7)) + .14 for t in ts]); low = lambda t: float(np.interp(t, ts, walk)); up = lambda t: low(t) + .25 + 2.95 * (1 - t); q3 = lambda t, w, h: (*(apex + d * L * t - back * w), h); quad = lambda f, mat, want: m.face(f if np.dot(np.cross(np.subtract(f[1], f[0]), np.subtract(f[2], f[0])), want) > 0 else f[::-1], mat); out = (*-back, 0); sky = (0, 0, 1)
     for k in range(n):                                       # one panel after the other, each a little lower than the last
         t0, t1 = k / n, (k + 1) / n; b0, b1 = t0 + .0004, t1 - .0004; top = up(t0); quad([q3(b0, 0, low(t0) - .2), q3(b1, 0, low(t1) - .2), q3(b1, 0, top), q3(b0, 0, top)], GRANITE, out); quad([q3(t0, 0, top), q3(t1, 0, top), q3(t1, -.3, top), q3(t0, -.3, top)], GRANITE, sky)
-        quad([q3(t0, .02, low(t0)), q3(t1, .02, low(t1)), q3(t1, -.05, up(t1) - .02), q3(t0, -.05, up(t0) - .02)], DARK, out)      # the shadow in the joints
-        quad([q3(t0, .5, low(t0) + .12), q3(t1, .5, low(t1) + .12), q3(t1, 0, low(t1) + .16), q3(t0, 0, low(t0) + .16)], GRANITE, sky); quad([q3(t0, .5, low(t0) - .1), q3(t1, .5, low(t1) - .1), q3(t1, .5, low(t1) + .12), q3(t0, .5, low(t0) + .12)], GRANITE, out)
-        for s in range(9):                                   # the walk, of stone setts
-            a0, a1 = .55 + s * .33, .55 + s * .33 + .31
-            for h in range(3): v0, v1 = t0 + (t1 - t0) * h / 3, t0 + (t1 - t0) * (h + .95) / 3; lift = rnd.uniform(0, .012); quad([q3(v0, a0, low(v0) + .02 + lift), q3(v1, a0, low(v1) + .02 + lift), q3(v1, a1, low(v1) + .02 + lift), q3(v0, a1, low(v0) + .02 + lift)], rnd.choice((WEATHERED, WEATHERED, WEATHERED, PALE)), sky)
-        quad([q3(t0, .5, low(t0)), q3(t1, .5, low(t1)), q3(t1, 3.6, low(t1)), q3(t0, 3.6, low(t0))], WEATHERED, sky); quad([q3(t0, 3.6, low(t0)), q3(t1, 3.6, low(t1)), q3(t1, 3.7, low(t1) - .9), q3(t0, 3.7, low(t0) - .9)], WARM, out)
+        quad([q3(t0, -.03, low(t0) - .1), q3(t1, -.03, low(t1) - .1), q3(t1, -.03, up(t1) - .02), q3(t0, -.03, up(t0) - .02)], DARK, out)      # the shadow in the joints
+        lay = lambda w0, h0, w1, h1, mat, want: quad([q3(t0, w0, low(t0) + h0), q3(t1, w0, low(t1) + h0), q3(t1, w1, low(t1) + h1), q3(t0, w1, low(t0) + h1)], mat, want)
+        lay(.07, -.1, .07, .05, HONED, out); lay(0, .05, .07, .05, HONED, sky); lay(.07, -.06, .27, -.06, HONED, sky)      # the foot of the wall and the gutter
+        lay(.27, -.06, .27, .12, HONED, tuple(-c for c in out)); lay(.27, .12, .30, .14, HONED, sky); lay(.30, .14, .45, .14, HONED, sky); lay(.45, .14, .48, .11, HONED, sky); lay(.48, .11, .48, .0, HONED, out)      # a curb of dark granite, its edges taken off
+        for w0, w1, mat in ((.48, .72, SETTS), (.72, 1.4, SETTS), (1.4, 2.35, SETTS), (2.35, 3.4, HONED), (3.4, 3.7, SETTS)): lay(w0, .02, w1, .02, mat, sky)      # the walk: rows of granite blocks, smooth slabs further out, blocks again at the lawn
+        lay(3.7, .02, 3.72, -.9, HONED, out)
+        for _ in range(27): rnd.uniform(0, 1), rnd.choice("abcd")      # keeps the cars and planes below where they were
     rows = []
     for w in (.3, 3, 7, 12, 18, 24): rows.append([q3(t, -w, up(t) - .03 + (z(*(apex + d * L * t + back * w)) - .4 - up(t)) * ((w - .3) / 23.7) ** 1.4) for t in np.linspace(0, 1, 20)])
     for A_, B_ in zip(rows, rows[1:]):
         for k in range(19): quad([A_[k], A_[k + 1], B_[k + 1], B_[k]], HEDGE, sky)
     if arm: c = q3(.035, 1.75, low(.035) + 1.55); there = dict(x=round(float(c[0]), 2), y=round(float(c[1]), 2), z=round(c[2], 2), yaw=94, pitch=0, wall=[float(v) for v in (*apex, *end)])   # wall: a mirror of polished stone, from one end to the other
+    world(f"vietnam-wall-{'we'[arm]}", m, yaw=math.degrees(math.atan2(-d[1], d[0])), reach=5, n=32)      # turned along its arm, which is how the walk is laid
 print("stand", there); json.dump(STAND | {"dc-vietnam-wall": there}, open(WORK + "/stand.json", "w"))
-world("vietnam-wall", m, reach=5, n=32)
 
 # ---- the stone edge of the Reflecting Pool
 from shapely import Polygon
@@ -186,6 +190,12 @@ for nm, args in {"Arlington Memorial Bridge": dict(span=73, arch=True, mat=WARM,
 
 # ---- the airport: control tower and parked airliners
 T = (-668, -2821); many("dca-tower", [(*T, 20, 1, 0)], tower(), tower(False)); GONE.append([*T, 14])
+AREAS = []                                                                    # outlines of blocks that a model replaces
+def drawn(file, a, h, style):
+    p = shapely.Polygon(outline(a["g"], 0, .5)); c = p.centroid; low = float(np.percentile([z(*q) for q in p.exterior.coords], 15)); q = shapely.affinity.translate(p, -c.x, -c.y); AREAS.append([[round(v, 1) for v in k] for k in a["g"].simplify(.5).exterior.coords] if a["g"].geom_type == "Polygon" else [[round(v, 1) for v in k] for k in p.exterior.coords])
+    OUT.append(dict(file=finish(hall(q, h, style), file, longest=16, reach=9, ground=0, n=16), lite=finish(hall(q, h, style, False), file + "-lite", ground=0, reach=9, n=12), at=[[round(c.x, 2), round(c.y, 2), 0, 1, round(low, 2)]], level=True))
+for k, a in enumerate(sorted((a for a in B if a["g"].area > 900 and -1000 < pt(a)[0] < -300 and -4250 < pt(a)[1] < -2600), key=lambda a: -a["g"].area)):
+    n = name(a); s = "garage" if a["class"] == "parking" or n.startswith("Parking") else "terminal" if n.startswith("Terminal") or pt(a)[1] > -3000 else "hangar"; drawn(f"dca-{k}", a, 17.9 if n == "Terminal 2" and a["g"].area > 3e4 else 15 if n == "Terminal 2" else 11 if s == "terminal" else 13.5 if s == "garage" else 15 if a["g"].area > 5000 else 8.5, s)
 halls = shapely.union_all([a["g"] for a in B if a["g"].area > 1500 and math.hypot(pt(a)[0] + 640, pt(a)[1] + 2700) < 1100]); planes = []
 for x, y in sorted(map(pt, of("airport_gate"))):
     best = max(((halls.distance(shapely.Point(x + 30 * math.sin(t), y + 30 * math.cos(t))) + .4 * halls.distance(shapely.Point(x + 48 * math.sin(t), y + 48 * math.cos(t))), t) for t in np.linspace(0, TAU, 36, endpoint=False)))[1]
@@ -226,5 +236,5 @@ for k, (c, share) in enumerate(paints):
     n1, n2 = int(len(street) * share), int(len(cars) * share); mesh = finish(car(c, False), f"car-{k}", ground=0); best = finish(car(c), f"car-{k}-near", ground=0); s_, b_ = street[i:i + n1], cars[j:j + n2]; i += n1; j += n2; r1 = lambda v: [round(q, 2) for q in v]
     near_first = sorted(s_, key=lambda p: near(*p[:2])); few = len(near_first) // 4; OUT += [dict(file=best, lite=mesh, at=[r1((x, y, w % 360, 1, h)) for x, y, w, h in near_first[:few]]), dict(file=mesh, at=[r1((x, y, w % 360, 1, h)) for x, y, w, h in near_first[few:]], hd=True), dict(file=mesh, at=[r1((x, y, w % 360, 1, h)) for x, y, w, h in b_], level=True)]
 
-json.dump(OUT, open(WORK + "/models.json", "w"), separators=(",", ":")); json.dump(GONE, open(WORK + "/gone.json", "w"))
+json.dump(OUT, open(WORK + "/models.json", "w"), separators=(",", ":")); json.dump(dict(near=GONE, areas=AREAS), open(WORK + "/gone.json", "w"))
 print(len(OUT), "models,", len(json.dumps(OUT)) // 1024, "KB of list")

@@ -1,8 +1,8 @@
-"""Roads and paths as distance pictures, sharp at any size: near square, left half roads, right half walks, gray = 128 + 20 a metre inward. Writes WORK/paths-hd.webp and paths-phone.webp."""
+"""Roads and paths as distance pictures, sharp at any size: the near square and on south past the airport, left half roads, right half walks, gray = 128 + 20 a metre inward. Writes WORK/paths-hd.webp and paths-phone.webp."""
 from data import *
 from shapely.geometry import box; from PIL import Image, ImageDraw; from scipy.ndimage import distance_transform_edt as edt
-X0,Y1,SZ=-2477,1528,4000; N=8192; k=N/SZ
-B=box(X0-20,Y1-SZ-20,X0+SZ+20,Y1+20)
+X0,Y1,SZ,TALL=-2477,1528,4000,6000; N=8192; NT=N*TALL//SZ; k=N/SZ      # washington.json has the same numbers as `ways`
+B=box(X0-20,Y1-TALL-20,X0+SZ+20,Y1+20)
 W=dict(motorway=11.5,trunk=11.5,primary=11,secondary=11,tertiary=10,residential=9,unclassified=8,service=5.5,living_street=6,
        footway=2.6,path=2,cycleway=3.2,pedestrian=6,steps=3,track=3)
 def width(a):
@@ -13,7 +13,7 @@ def width(a):
     if a.get('subclass')=='crosswalk': return None
     return w
 def raster(shapes):
-    im=Image.new('L',(N,N)); d=ImageDraw.Draw(im); px=lambda c:[((x-X0)*k,(Y1-y)*k) for x,y in c]
+    im=Image.new('L',(N,NT)); d=ImageDraw.Draw(im); px=lambda c:[((x-X0)*k,(Y1-y)*k) for x,y in c]
     for g in shapes:
         for p in getattr(g,'geoms',[g]):
             if p.geom_type!='Polygon' or p.is_empty: continue
@@ -30,11 +30,15 @@ def make():
         if not one and a.get('subclass')!='link' and not any(r.get('value') for r in a.get('width_rules') or []): w={'primary':21,'secondary':17,'tertiary':12}.get(c,w)
         (walk if c in('footway','path','cycleway','pedestrian','steps') else road).append(a['g'].buffer(w/2,quad_segs=6))
     I=load('infrastructure'); L=load('land_use')
-    road+=[a['g'] for a in I if a.get('class') in('apron','helipad','parking') and a['g'].area>1]+[a['g'].buffer(23 if a['class']=='runway' else 11) for a in I if a.get('class') in('runway','taxiway','taxilane') and a['g'].area<=1]+[a['g'] for a in I if a.get('class') in('runway','taxiway') and a['g'].area>1]
+    road+=[a['g'] for a in I if a.get('class')=='parking' and a['g'].area>1]+[a['g'].buffer(23 if a['class']=='runway' else 11) for a in I if a.get('class') in('runway','taxiway','taxilane') and a['g'].area<=1]+[a['g'] for a in I if a.get('class') in('runway','taxiway') and a['g'].area>1]
+    walk+=[a['g'] for a in I if a.get('class') in('apron','helipad') and a['g'].area>1]      # concrete, see `airfield` in the shader
     walk+=[a['g'] for a in L if a.get('class') in('pedestrian','plaza') and a['g'].area>1]
     return raster(road),raster(walk)
-def sdf(m): return ((edt(m)-edt(~m))/k).astype('f4')
+def sdf(m): # a strip at a time with 8 metres to spare, because nothing further than 6 is kept
+    out=np.zeros(m.shape,'f4'); far=int(8*k)
+    for y in range(0,NT,1024): a=max(0,y-far); s=m[a:y+1024+far]; out[y:y+1024]=((edt(s)-edt(~s))/k)[y-a:y-a+1024]
+    return out
 if __name__=='__main__':
-    R,P=make(); D=np.stack([sdf(R),sdf(P)]).reshape(2,N//2,2,N//2,2).mean((2,4)); v=np.clip(np.round(128+D*20),0,255).astype('u1')
-    for n,name,q in((4096,'hd',72),(2048,'phone',70)):
-        im=np.concatenate([np.asarray(Image.fromarray(x).resize((n,n),Image.BOX)) for x in v],1); f=f'{WORK}/paths-{name}.webp'; Image.fromarray(im).save(f,quality=q,method=4); b=np.asarray(Image.open(f).convert('L')); import os; print(name,os.path.getsize(f)//1024,'KB err',np.abs(b.astype(int)-im)[(im>60)&(im<200)].mean()/20)
+    R,P=make(); from multiprocessing import Pool; D=np.stack(Pool(2).map(sdf,(R,P))).reshape(2,NT//2,2,N//2,2).mean((2,4)); v=np.clip(np.round(128+D*20),48,255).astype('u1')      # 4 metres outside is far enough, and flat ground costs nothing
+    for n,name,q in((3072,'hd',56),(1792,'phone',48)):
+        im=np.concatenate([np.asarray(Image.fromarray(x).resize((n,n*TALL//SZ),Image.BOX)) for x in v],1); f=f'{WORK}/paths-{name}.webp'; Image.fromarray(im).save(f,quality=q,method=4); b=np.asarray(Image.open(f).convert('L')); import os; print(name,os.path.getsize(f)//1024,'KB err',np.abs(b.astype(int)-im)[(im>60)&(im<200)].mean()/20)
