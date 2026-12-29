@@ -48,6 +48,8 @@ Everything works at phone width: the menu stays on screen, Back returns you to w
 |---|---|
 | `site/gallery.html` | The site: one page with the home, collection, story, archive and booking views |
 | `site/shared/` | Shared styles, the full-screen photo viewer and the ambient color that follows each photo |
+| `site/shared/scene/` | The 3D scroll sequence used by the stories that have a 3D place ([README](site/shared/scene/README.md)) |
+| `site/loc/` | The 3D places themselves, one folder per album (made by `scripts/bake/`) |
 | `site/portfolio.js` | Photo data: albums, titles, camera settings, colors and stories (generated) |
 | `site/est/` | Photo sheets for the booking estimator |
 | `content/picks.json` | Which photos are story photos, covers and archive photos, per shoot |

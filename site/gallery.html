@@ -394,6 +394,7 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
 /* The story opens on a model of where it was shot, scrolling flies down to where Nathan stood, and the cover opens from that view.
    One view sticks to the screen for the whole story, behind the photos. shared/scene/flight.js moves the camera and sets the inline styles.
    .flies: the 3D runs. .stays: no 3D (reduced motion, weak device, failed download), so a still picture opens the story and the photos follow. */
+.has-place { margin-inline: calc(-1 * var(--page-edge, 0px)); overflow-x: clip; } /* the view runs to the screen's edges, past the page's own margin; nothing goes further */
 .place-back { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .place-view { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: #090b0e; }
 .place-view img, .place-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
@@ -407,6 +408,10 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
 
 .fly-copy { position: absolute; left: max(var(--gl), 4vw); right: var(--gr); bottom: calc(max(84px, 9vh) + env(safe-area-inset-bottom, 0px)); max-width: 760px; }
 .fly-copy .ttl { margin: 0; font-family: var(--display); font-weight: 500; font-variation-settings: "opsz" 24; font-size: clamp(44px, min(6.9vw, 16vh), 124px); line-height: .94; letter-spacing: -.03em; max-width: 7em; text-wrap: balance; text-shadow: 0 2px 28px rgba(0, 0, 0, .5); }
+.fly-copy::before { /* a soft shade behind the words, gone before its own edges */
+  content: ""; position: absolute; inset: -30% -22%; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(9, 11, 14, .82), rgba(9, 11, 14, .55) 55%, transparent); }
+.fly-copy { isolation: isolate; width: fit-content; } /* only as wide as its words, so the shade leaves the model alone */
+.fly-copy .quote blockquote { max-width: 21em; }
 .fly-again { margin: 14px 0 0; padding: 10px 0; min-height: 44px; border: 0; background: none; font: 500 15px var(--text); color: var(--ink); text-decoration: underline; text-underline-offset: 5px; cursor: pointer; }
 .credit { list-style: none; margin: 10px 0 0; padding: 0; font-size: 12px; line-height: 1.6; color: var(--muted); text-shadow: 0 1px 10px rgba(0, 0, 0, .8); }
 .credit a { text-underline-offset: 3px; text-decoration-color: var(--faint); }
@@ -445,6 +450,7 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
 .stays .place-view { position: relative; height: 100vh; height: 100svh; background: none; -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
 .stays :is(.fly, .lift) .pin { position: relative; height: auto; overflow: visible; }
 .stays .intro { position: relative; left: auto; right: auto; bottom: auto; max-width: none; box-sizing: border-box; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 var(--gr) max(84px, 9vh) max(var(--gl), 4vw); }
+.stays .intro::before { inset: 42% -22% 0; } /* the block is a full screen tall here, the words fill only its lower part */
 .stays .fly-cover { position: relative; padding-top: 6vh; }
 .stays .fly-cover .cover { position: static; translate: none; margin: 0 auto; }
 .stays .fly-cover .label { position: static; max-width: none; width: var(--pw); box-sizing: border-box; margin: 14px auto 0; padding: 0 max(0px, var(--gl) - (100vw - var(--pw)) / 2); }
@@ -857,6 +863,7 @@ function storyHTML(s, si) {
    ?still shows the version without 3D, ?force skips the weak-device check. */
 const PLACES = ['cr24', 'f22', 'dc', 'america-250-washington-dc'];
 const flags = new URLSearchParams(location.search);
+document.documentElement.style.setProperty('--page-edge', getComputedStyle(document.body).marginLeft);
 let scene = null, sceneCode = null, flight = null, flying = null; // scene: flight.js once we know this device can run it; flying: the story it is showing
 const getPlace = s => s.placeJob ??= fetch(`loc/${s.album}/place.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(p => {
   s.place = { credit: p.credit, spotOf: Object.fromEntries(p.spots.flatMap((spot, i) => spot.photos.map(id => [id, i]))) };
@@ -872,10 +879,11 @@ function land() { // stop the 3D and free its memory
   const { canvas } = flight; flight.dispose(); canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove(); flight = flying = null;
 }
 /** Switch one story to the version without 3D, keeping what is on screen where it is. */
-function stayStill(el) {
+function stayStill(el, why) {
+  if (/slow|graphics/.test(why)) scene = null; // not on this device, so later collections open without it
   if (!el.classList.contains('flies')) return;
   const mid = r => Math.abs((r.top + r.bottom) / 2 - innerHeight / 2);
-  const [mark] = [...el.querySelectorAll('.intro, .cover, .hang, .outro'), el.nextElementSibling].filter(x => x && getComputedStyle(x).visibility !== 'hidden').sort((a, b) => mid(a.getBoundingClientRect()) - mid(b.getBoundingClientRect()));
+  const [mark] = el.getBoundingClientRect().top > -2 ? [el] : [...el.querySelectorAll('.intro, .cover, .hang, .outro'), el.nextElementSibling].filter(x => x && getComputedStyle(x).visibility !== 'hidden').sort((a, b) => mid(a.getBoundingClientRect()) - mid(b.getBoundingClientRect()));
   const was = mark.getBoundingClientRect().top;
   el.classList.replace('flies', 'stays'); drawTrails();
   scrollBy({ top: mark.getBoundingClientRect().top - was, behavior: 'instant' });
@@ -896,7 +904,7 @@ function followScroll() {
   let spot = 0;
   const stops = [...el.querySelectorAll('.wall > .hang')].map(h => ({ el: h, spot: spot = s.place.spotOf[h.querySelector('[data-photo]').dataset.photo] ?? spot }));
   flight.to({ place: `loc/${s.album}/`, poster, cover, stops, fly: q('.fly'), lift: q('.lift'), label: q('.fly-cover .label'), intro: q('.intro'), outro: q('.outro'),
-    enter: () => q('.place-view').append(canvas), still: () => stayStill(el) });
+    enter: () => q('.place-view').append(canvas), still: why => stayStill(el, why) });
 }
 document.addEventListener('click', e => { if (e.target.closest('.fly-again')) scrollTo({ top: e.target.closest('.story').getBoundingClientRect().top + scrollY, behavior: 'instant' }); });
 
@@ -1048,7 +1056,7 @@ function route() {
   document.documentElement.classList.remove('is-tucked');
   const y = restoring ? scrolls[now] : undefined; restoring = false;
   if (y !== undefined) requestAnimationFrame(() => scrollTo({ top: y, behavior: 'instant' }));
-  else if (target) target.scrollIntoView(); else scrollTo(0, 0);
+  else if (target) target.scrollIntoView({ behavior: c && placed(c).length ? 'instant' : 'auto' }); /* never race through a whole 3D story on the way to another */ else scrollTo(0, 0);
   setBack(now);
   requestAnimationFrame(followScroll);
   if (h && !target && !CAT[h] && h !== 'archive' && h !== 'home') history.replaceState(null, '', '#home');
