@@ -141,7 +141,7 @@ export function createAtlas({ canvas, section, pin, img, copy, block, map, light
     raf = 0; if (gone || !box) return;
     const gapT = (now - last) / 1000, dt = Math.min(.05, gapT || .016); last = now;
     const target = ready ? scrollY : box.top, gap = target - ys; // until the 3D is ready the photo simply stays
-    if (!ready && scrollY > box.top + box.vh * .3) { waited += dt; if (waited > 8) return giveUp('took too long to load'); }
+    if (!ready && scrollY > box.top + box.vh * .3) { waited += dt; if (waited > 14) return giveUp('took too long to load'); }
     const below = target > box.top + section.offsetHeight;
     if (Math.abs(gap) < box.vh * .1) behind = !ready; const go = gap * (1 - Math.exp(-dt * 8)), most = behind ? box.vh * CATCHUP * dt : 1e9; // scrolled on while the 3D was loading: fly there, not jump
     ys = below || Math.abs(gap) < .4 ? target : !behind && Math.abs(gap) > box.vh * 5 ? target : ys + clamp(go, -most, most);

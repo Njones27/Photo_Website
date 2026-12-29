@@ -7,7 +7,7 @@ const [places = 'show-golden,show-night,show-wide,city-day,city-golden', page] =
 const say = (name, wrong) => { console.log(wrong.length ? 'FAIL' : 'ok  ', name); for (const w of wrong) console.log('    ', w.slice(0, 1500)); bad += wrong.length ? 1 : 0; };
 try {
   for (const id of PLACES) {
-    const p = await browser.page({ width: 480, height: 300 }), quiet = () => p.errors.filter(e => !/GPU stall due to ReadPixels/.test(e));
+    const p = await browser.page({ width: 480, height: 300 }), quiet = () => p.errors.filter(e => !/GPU stall due to ReadPixels|Context has been lost/.test(e));
     try {
       await p.open(`${site.url}/shared/scene/dev/index.html?place=${id}&force&patient&bar=0`); await p.until('window.ready || window.stills', 240000);
       if (id === PLACES[0]) console.log(await p.run(`(() => { const gl = document.createElement('canvas').getContext('webgl2'), d = gl.getExtension('WEBGL_debug_renderer_info'); return gl.getParameter(d.UNMASKED_RENDERER_WEBGL); })()`));

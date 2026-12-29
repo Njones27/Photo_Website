@@ -7,7 +7,8 @@ Shows any place in `site/loc/<album>/` behind a story's photos. It grew out of t
 - `prepare.js` does everything that needs no graphics card (download, unpack, build meshes, cut pictures into tiles). `worker.js` runs it away from the page and `work.js` hands it jobs; a browser without module workers runs the same code on the page.
 - `place.js` reads a place folder (format 2, described in `scripts/bake/README.md`). `geometry.js` turns it into meshes, `camera.js` into a path, `skies.js` holds day, golden, dusk, night and overcast, `shaders.js` the surfaces.
 - `tex/` holds the two pictures every place shares: ground materials (CC0 scans from Poly Haven, packed by `dev/textures.py`) and trees (grown by `dev/trees.html`, packed by `dev/trees.py`). **The site must serve this folder next to the scripts.**
-- Who gets no 3D: `whyStill()` in `flight.js` gives the reason (less motion, data saver, a weak device, no graphics acceleration, or the visitor's own choice). The page says so in a small note with a button, and a switch in the footer turns the 3D on or off; the choice is kept in the browser under `nj-3d`.
+- Who gets no 3D: `whyStill()` in `flight.js` gives the reason (less motion, data saver, a weak device, no graphics acceleration, or the visitor's own choice). The page says so in a small note with a button, and the Cinematics switch in the top bar turns the 3D on or off without loading the page again; the choice is kept in the browser under `nj-3d`. Off downloads nothing from here but `flight.js` and `settings.js`.
+- **Windows draws with Direct3D**, which refuses some shaders that work everywhere else, and one refused shader takes the whole canvas down. `dev/direct3d.mjs` draws every surface that way; GitHub runs it on a Windows computer for every pull request that changes this folder.
 - `stats.js` is loaded only when the address has `?stats`: frame time, resolution, draw calls, triangles, what was given up, and the device; or, without 3D, why it is off.
 
 How a frame is made: water close to the camera first gets the scene drawn upside down into a small target (`reflect` in `scene.js`). Clouds, the blurred sky used for reflections and light, and the shadows over the whole block are painted once when a place is shown, and the shadows around a photo spot once when the camera nears it. 
@@ -30,6 +31,7 @@ They need Node 24, Python with numpy and Pillow, and Google Chrome (`CHROME=<pat
     node poster.mjs ../../../loc/cr24           # writes poster.webp and poster-tall.webp into a place
     node switch.mjs                             # ten changes of place, checking that nothing is left behind
     PHOTOS=<main folder>/site PLACES=<folder with w/> node first.mjs home desktop 4    # every pause in the first scroll from a cold start, on a processor 4 times slower
+    ANGLE=d3d11-warp node direct3d.mjs          # on Windows: does Direct3D take every shader
     node rest.mjs                               # a story among others: sleeps out of view, lifts from its last photo
     node shots.mjs /tmp/out dc,cr24 portrait    # pictures along a place's path
 
