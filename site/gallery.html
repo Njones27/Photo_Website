@@ -592,12 +592,15 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
 <script src="portfolio.js"></script>
 <script src="shared/core.js"></script>
 <script>
-const { D, byId, inAlbum, src, url, thumbHTML, isPortrait, monthYear, readoutHTML, gear, setAmbient, viewer, reduced } = NJ;
+const { D, byId, inAlbum, src, url, thumbHTML, isPortrait, takenAt, monthYear, readoutHTML, gear, setAmbient, viewer, reduced } = NJ;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = s => document.querySelector(s);
 
 /* Albums with a 3D place, and the town or area to name where a place is only shown from high above. The build fills this in from the folders in loc/. */
 const PLACES = {};
+/* Photos in those albums that were taken somewhere else, also filled in by the build: they hang after the 3D place and name no town. */
+const ELSEWHERE = [];
+for (const id of ELSEWHERE) byId[id].elsewhere = true;
 for (const [k, area] of Object.entries(PLACES)) if (area) D.albums[k].place = area;
 
 /* Collections: every album belongs to one. Story albums are in running order; archive-only albums follow.
@@ -668,7 +671,7 @@ const capOf = p => p.caption || D.albums[p.album].title;
 const whereOf = (a, venue = true) => [a.place, venue ? a.venue : '', a.season].filter(Boolean).join(', ');
 const titleOf = s => s.title || D.albums[s.album].title;
 const plural = (n, w) => `${n} ${n === 1 ? w : (w.endsWith('y') ? w.slice(0, -1) + 'ies' : w + 's')}`;
-const labelHTML = p => { const a = D.albums[p.album]; return `<strong>${esc(capOf(p))}</strong>${esc([a.place, monthYear(p)].filter(Boolean).join(', '))}<span class="gear">${esc(gear(p))}</span><span class="nj-readout">${readoutHTML(p)}</span>`; };
+const labelHTML = p => `<strong>${esc(capOf(p))}</strong>${esc([takenAt(p), monthYear(p)].filter(Boolean).join(', '))}<span class="gear">${esc(gear(p))}</span><span class="nj-readout">${readoutHTML(p)}</span>`;
 
 /* ---------- home ---------- */
 /* the portfolio's main cover: the Cave Run from Above story cover Nathan picked */
@@ -874,10 +877,10 @@ drawEstimate(false, true);
 })();
 
 /* ---------- a story: opener, then the wall ---------- */
-function hangPlan(s) {
+function hangPlan(s, photos) {
   const out = []; let flip = false;
-  for (let i = 0; i < s.photos.length; i++) {
-    const p = byId[s.photos[i]], n = byId[s.photos[i + 1]];
+  for (let i = 0; i < photos.length; i++) {
+    const p = byId[photos[i]], n = byId[photos[i + 1]];
     if (isPortrait(p) && n && isPortrait(n)) { out.push({ type: 'pair', ps: [p, n] }); i++; continue; }
     out.push({ type: isPortrait(p) ? 'tall' : (s.feature.includes(p.id) ? 'land feature' : 'land'), ps: [p], flip }); flip = !flip;
   }
@@ -903,12 +906,13 @@ const shootHTML = k => `
 function storyHTML(s, si) {
   const a = D.albums[s.album], cover = byId[s.cover], all = [s.cover, ...s.photos];
   const place = places[s.album]; let spot = 0; // where the last photo was taken: the view travels only when the next one is from somewhere else
-  const hangs = hangPlan(s).map(h => {
+  const hang = photos => hangPlan(s, photos).map(h => {
     const next = place?.spotOf[h.ps[0].id] ?? spot, moves = next !== spot ? ' moves' : ''; spot = next;
     if (h.type === 'pair') return `<div class="hang pair${moves}">${h.ps.map(p => `<figure>${printBtn(p, s, all)}<figcaption class="label">${labelHTML(p)}</figcaption></figure>`).join('')}</div>`;
     const p = h.ps[0];
     return `<figure class="hang ${h.type}${h.flip ? ' flip' : ''}${moves}">${printBtn(p, s, all)}<figcaption class="label">${labelHTML(p)}</figcaption></figure>`;
   }).join('');
+  const away = place ? s.photos.filter(id => byId[id].elsewhere) : [], hangs = hang(s.photos.filter(id => !away.includes(id)));
   if (place) return `
   <article class="story has-place ${scene ? 'flies' : 'stays'}" id="${s.id}" data-story="${si}" data-place="${s.album}" aria-labelledby="${s.id}-h">
     ${placeBack(s.album)}
@@ -922,7 +926,7 @@ function storyHTML(s, si) {
       <button type="button" class="fly-again">Fly it again</button>
       ${creditHTML(place.credit)}
     </div></div></div>
-  </article>`;
+  </article>${away.length ? `<div class="wall">${hang(away)}</div>` : ''}`;
   return `
   <article class="story" id="${s.id}" data-story="${si}" aria-labelledby="${s.id}-h">
     <div class="opener">
@@ -1147,8 +1151,8 @@ function archive(root, keys, intro) {
     slot.innerHTML = place ? shootHTML(only) : ''; foot.innerHTML = place ? creditHTML(place.credit) : '';
     grid.innerHTML = (only ? [only] : keys).map(k => {
       const a = D.albums[k], ps = inAlbum(k);
-      return `<h3>${esc(a.title)}<span>${esc(whereOf(a))}</span></h3>` + ps.map((p, i) =>
-        `<button type="button" data-arch="${k}" data-i="${i}" style="--ar:${(p.w / p.h).toFixed(4)}" aria-label="${esc(capOf(p))}, photo ${i + 1} of ${ps.length}">${thumbHTML(p)}</button>`).join('') + '<span class="end"></span>';
+      return `<h3>${esc(a.title)}<span>${esc(whereOf(a))}</span></h3>` + ps.map((p, i) => // photos from somewhere else get a heading of their own
+        `${p.elsewhere && !ps[i - 1]?.elsewhere ? `<span class="end"></span><h3>${esc(a.title)}<span>${esc(monthYear(p))}</span></h3>` : ''}<button type="button" data-arch="${k}" data-i="${i}" style="--ar:${(p.w / p.h).toFixed(4)}" aria-label="${esc(capOf(p))}, photo ${i + 1} of ${ps.length}">${thumbHTML(p)}</button>`).join('') + '<span class="end"></span>';
     }).join('');
     if (place) { fitTitles(); followScroll(); }
   };

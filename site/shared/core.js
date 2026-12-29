@@ -49,6 +49,7 @@
   const isPortrait = p => p.h > p.w;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const takenAt = p => p.elsewhere ? '' : D.albums[p.album].place; // elsewhere: not where the rest of its album was taken
   const monthYear = p => { const t = p.exif.taken; return t ? `${MONTHS[+t.slice(5, 7) - 1]} ${t.slice(0, 4)}` : ''; };
 
   function readout(p) {
@@ -124,12 +125,12 @@
   function render() {
     const p = list[idx], a = D.albums[p.album], t = ++ticket;
     const img = V.querySelector('.nj-img');
-    img.alt = [p.caption || a.title, a.place].filter(Boolean).join(', ');
+    img.alt = [p.caption || a.title, takenAt(p)].filter(Boolean).join(', ');
     const spill = u => { V.querySelector('.nj-spill').style.backgroundImage = `url(${u})`; };
     if (p.pack) { img.removeAttribute('src'); url(p).then(u => { if (t === ticket) { img.src = u; spill(u); } }); }
     else { img.src = src(p); spill(src(p, 'sm')); }
     V.querySelector('.nj-cap h2').textContent = p.caption || a.title;
-    V.querySelector('.nj-cap p').textContent = [p.caption ? a.title : '', a.place, monthYear(p)].filter(Boolean).join(', ');
+    V.querySelector('.nj-cap p').textContent = [p.caption ? a.title : '', takenAt(p), monthYear(p)].filter(Boolean).join(', ');
     V.querySelector('.nj-readout').innerHTML = readoutHTML(p) + `<span class="nj-gear">${gear(p)}</span>`;
     V.querySelector('.nj-count').textContent = `${idx + 1} of ${list.length}`;
     setAmbient(p);
@@ -165,5 +166,5 @@
     window.dispatchEvent(new CustomEvent('nj:viewer-closed'));
   }
 
-  window.NJ = { D, byId, inAlbum, src, url, thumbHTML, isPortrait, monthYear, readout, readoutHTML, gear, setAmbient, reduced, viewer: { open, close } };
+  window.NJ = { D, byId, inAlbum, src, url, thumbHTML, isPortrait, takenAt, monthYear, readout, readoutHTML, gear, setAmbient, reduced, viewer: { open, close } };
 })();

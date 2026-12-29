@@ -73,7 +73,8 @@ if (!/^\s*<!doctype/i.test(source)) {
 // The value is the town or area to show for a place that may only be seen from high above, and empty for the others. It comes from the
 // lights on the map (scripts/map_lights.mjs), which name the same albums. A place that shows more or less than that stops the build.
 const areas = Object.assign({}, ...JSON.parse(readFileSync(join(SITE, 'loc/atlas/lights.json'), 'utf8')).map((light) => light.near));
-const places = {};
+const { photos } = JSON.parse(readFileSync(join(SITE, 'portfolio.js'), 'utf8').replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
+const places = {}, elsewhere = [];
 for (const file of FILES.filter((path) => path.endsWith('/place.json'))) {
   const id = file.split('/')[1];
   const { wide, spots } = JSON.parse(readFileSync(join(SITE, file), 'utf8'));
@@ -83,9 +84,13 @@ for (const file of FILES.filter((path) => path.endsWith('/place.json'))) {
   if (Boolean(wide) !== id in areas) throw new Error(`[build] site/loc/${id}/ is ${wide ? 'a wide place, but no area for it is' : 'not a wide place, but only an area for it is'} in site/loc/atlas/lights.json`);
   if (wide && spots.some((spot) => spot.arrive !== 'over')) throw new Error(`[build] site/loc/${id}/ may only be seen from high above, but has a spot at street level`);
   places[id] = areas[id] ?? '';
+  if (wide) elsewhere.push(...photos.filter((photo) => photo.album === id && !spots.some((spot) => spot.photos.includes(photo.id))).map((photo) => photo.id));
 }
-const filled = readFileSync(page, 'utf8').replace('const PLACES = {};', () => `const PLACES = ${JSON.stringify(places)};`);
-if (!filled.includes(`const PLACES = ${JSON.stringify(places)};`)) throw new Error('[build] gallery.html has no "const PLACES = {};" to fill in');
+let filled = readFileSync(page, 'utf8');
+for (const [empty, full] of [['const PLACES = {};', `const PLACES = ${JSON.stringify(places)};`], ['const ELSEWHERE = [];', `const ELSEWHERE = ${JSON.stringify(elsewhere)};`]]) {
+  if (!filled.includes(empty)) throw new Error(`[build] gallery.html has no "${empty}" to fill in`);
+  filled = filled.replace(empty, () => full);
+}
 writeFileSync(page, filled);
 
 // The Cave Run 3D pilot goes to beta only, at /3d-pilot/index.html, so it can be tried on real devices before any of it
