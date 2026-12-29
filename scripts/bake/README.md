@@ -137,6 +137,37 @@ Spot: `{id, photos, x, y, z, yaw, pitch, hfov}`, and when they apply:
 
 Limits, compressed, without posters: 3.5 MB for the files a phone reads, 8 MB for the files a computer reads. The bake stops above either.
 
+## Rich places
+
+A place with a `rich` part in its `place.json` has clean streets and lawns, a light of its own and models made with Blender. Washington, D.C. (`dc`) is the first. `site/loc/dc/present/place.json` keeps the look it had before, and on beta a switch on the story goes between the two. To settle on the new look, delete that folder.
+
+```
+pip install bpy numpy scipy pillow shapely rasterio pyarrow mapbox_earcut      # bpy is Blender 5.3 as a Python package
+cd scripts/bake/rich && export RICH_WORK=/tmp/rich
+python3 overture.py                    # map data, about 100 MB
+python3 paths.py; python3 kind.py      # streets and paths; the kinds of ground
+python3 washington.py                  # draws the models, bakes soft shadows into them and says where they stand
+python3 pack.py                        # writes site/w/dc/<hash>/, site/w/dc-models/<hash>/ and place.json, and prints the download sizes
+```
+
+`washington.json` holds the light and how much a phone gets. Limits for one place are 3.5 MB on a phone and 8 MB on a computer.
+
+A bake in the cloud cannot add files to the `places` release. Its two `.tar` files wait in `content/unreleased/`, where `places.mjs fetch` takes them from. Before the pull request is merged, run `gh release upload places content/unreleased/*.tar -R Njones27/Photo_Website` on Nathan's Mac and delete that folder in the branch, so that they stay out of the history of `main` (pull requests are squashed).
+
+What `rich` adds to format 2:
+
+| | |
+|---|---|
+| `rich.sky` | values that replace those of the named sky in `skies.js` |
+| `rich.lite` | how many trees and buildings are in `place-lite.bin` and `buildings-lite.bin`, which a phone loads instead |
+| `paths.webp`, `paths-hd.webp` | over the `near` square: left half roads, right half walks, gray = 128 + 20 for every metre inside the edge |
+| `models[].lite` | the file a phone loads instead of `file` |
+| `models[].hd` | true: only on a computer |
+| `models[].at` | many spots, each `[x, y, yaw, size, height above the ground]`; with `level` true the height is above sea level |
+| after a model's triangles | optional, one byte a corner: how open it is to the sky, 255 fully |
+
+Shapes come from public dimensions, the photos in the story and OpenStreetMap. Google Street View may be looked at, but never captured, traced or used for a model or a texture.
+
 ## Credits
 
 `place.json` carries `credit`, a list the page must show on screen or one tap away:

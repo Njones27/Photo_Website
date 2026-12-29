@@ -22,11 +22,11 @@ async function place({ url, quality }, signal) {
     geo.groundLow = { index: coarser(ground, count(at.xs), count(at.ys), quality.mirror.step).index.array }; geo.cut = pack(skirt(at, 470 * scale)); await step();
     if (meta.far) { const cell = meta.far.size_m / (meta.far.n - 1) * quality.farStep; geo.far = pack(gridMesh(at.fx, at.fx, at.FH, meta.base_m + 3, quality.farStep, (x, y) => Math.max(Math.abs(x), Math.abs(y)) > half - cell / 2 + .5)); }
     const { dots, stems } = markers(at, scale); geo.dots = pack(dots); geo.stems = pack(stems); await step();
-    let solid = null; if (at.buildings.length || at.models.length) { solid = solidMesh(at, quality.buildings); geo.solid = pack(solid.geometry); await step(); }
+    let solid = null; if (at.buildings.length || at.models.length) { solid = solidMesh(at, quality.buildings, quality.roofGear); geo.solid = pack(solid.geometry); await step(); }
     if (meta.pools?.length) geo.pools = pack(poolMesh(at)); if (meta.trail) geo.trail = pack(trailMesh(at));
     let trees = null; if (at.trees) { trees = await treeMesh(at, quality, step); geo.trees = pack(trees.geometry); await step(); }
     const pictures = {}; for (const k of ['ground', 'near', 'far', 'water']) if (files[k]) { pictures[k] = await tiles(files[k]); files[k] = null; await step(); }
-    return { meta, geo, pictures, kind: at.kind, land: { meta, xs: at.xs, ys: at.ys, H: at.H, roofs: at.roofs }, blocks: at.buildings.length, openWater: at.openWater, highest: at.H.reduce((a, b) => Math.max(a, b), 0) - meta.base_m,
+    return { meta, geo, pictures, kind: at.kind, paths: at.paths, land: { meta, xs: at.xs, ys: at.ys, H: at.H, roofs: at.roofs }, blocks: at.buildings.length, openWater: at.openWater, highest: at.H.reduce((a, b) => Math.max(a, b), 0) - meta.base_m,
       trees: trees && { near: trees.near, all: trees.all }, solid: solid && { share: solid.share } };
   } catch (e) { at.close(); throw e; }
 }

@@ -10,12 +10,15 @@ def places():
     areas = {k: v for light in json.load(open(os.path.join(ROOT, "loc/atlas/lights.json"))) for k, v in light.get("near", {}).items()}
     found = [os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(ROOT, "loc/*/place.json"))]
     return json.dumps({k: areas.get(k, "") for k in sorted(found)}).encode()
+def compared():
+    """Places that kept their present look beside a new one."""
+    return json.dumps(sorted(p.split(os.sep)[-3] for p in glob.glob(os.path.join(ROOT, "loc/*/present/place.json")))).encode()
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **k): super().__init__(*a, directory=ROOT, **k)
     def do_GET(self):
         path = self.translate_path(self.path.split("?")[0])
         if path.endswith(".html") and os.path.isfile(path):
-            body = HEAD + open(path, "rb").read().replace(b"const PLACES = {};", b"const PLACES = " + places() + b";") + b"</body></html>"
+            body = HEAD + open(path, "rb").read().replace(b"const PLACES = {};", b"const PLACES = " + places() + b";").replace(b"const COMPARED = [];", b"const COMPARED = " + compared() + b";") + b"</body></html>"
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
         else: super().do_GET()

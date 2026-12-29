@@ -392,6 +392,10 @@ footer { padding: 28px var(--gr) calc(96px + env(safe-area-inset-bottom, 0px)) v
 .still-note { position: fixed; z-index: 16; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; box-sizing: border-box; width: max-content; max-width: min(620px, calc(100vw - 24px));
   display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; padding: 8px 20px; border-radius: 14px; border: 1px solid var(--faint); background: color-mix(in oklab, var(--deep) 95%, transparent); font-size: 14px; color: var(--ink); }
 .still-note[hidden] { display: none; }
+.compare { position: fixed; z-index: 15; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(12 12 14 / .82); }
+.compare[hidden] { display: none; }
+.compare button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: #fff; font: inherit; font-size: 15px; white-space: nowrap; cursor: pointer; }
+.compare button[aria-pressed="true"] { background: #fff; color: #111; }
 @media (min-width: 761px) { .still-note { left: auto; right: var(--gr); bottom: auto; top: calc(72px + env(safe-area-inset-top, 0px)); translate: none; max-width: 480px; } }
 @media (max-width: 760px) { .still-note { width: calc(100vw - 24px); padding-inline: 16px; } body:has(#v-home:not([hidden])) .still-note { bottom: auto; top: calc(66px + env(safe-area-inset-top, 0px)); } /* over the sky, clear of the name */
   .still-note:not([hidden]) ~ .pill { display: none; } } /* they share a spot */
@@ -654,6 +658,8 @@ const $ = s => document.querySelector(s);
 const PLACES = {};
 /* Photos in those albums that were taken somewhere else, also filled in by the build: they hang after the 3D place and name no town. */
 const ELSEWHERE = [];
+/* Places whose new look can be held against the present one. The build fills this in on beta only. */
+const COMPARED = [];
 for (const id of ELSEWHERE) byId[id].elsewhere = true;
 for (const [k, area] of Object.entries(PLACES)) if (area) D.albums[k].place = area;
 
@@ -1088,6 +1094,17 @@ function stayStill(el, why) {
   el.classList.replace('flies', 'stays'); drawTrails();
   scrollBy({ top: mark.getBoundingClientRect().top - was, behavior: 'instant' });
 }
+/** The folder a story's place comes from: present/ holds the look it had before. */
+let look = 'new'; const placeAt = k => `loc/${k}/${look === 'present' && COMPARED.includes(k) ? 'present/' : ''}`;
+/** On beta, a switch between the two looks while such a story is on screen. */
+function compare(el) {
+  if (!COMPARED.length) return; let bar = $('#compare');
+  if (!bar) {
+    document.body.insertAdjacentHTML('beforeend', `<div class="compare" id="compare" role="group" aria-label="Compare the two looks of this place" hidden><button type="button" data-look="new">New look</button><button type="button" data-look="present">Present look</button></div>`);
+    bar = $('#compare'); bar.addEventListener('click', e => { const to = e.target.dataset.look; if (!to || to === look) return; look = to; flying = null; followScroll(); });
+  }
+  bar.hidden = !el || !COMPARED.includes(el.dataset.place) || !el.matches('.flies'); for (const b of bar.children) b.setAttribute('aria-pressed', b.dataset.look === look);
+}
 /** Take the 3D to the story on screen or about to be, and fetch the next one once this one's photos are up. */
 function followScroll() {
   if (!scene) return;
@@ -1096,8 +1113,9 @@ function followScroll() {
     const r = el.getBoundingClientRect(), away = Math.max(r.top - innerHeight + 2, 2 - r.bottom, 0); // 2: a story that only touches the edge is not on screen
     if (away < best || (away === best && el === flying)) { best = away; near = el; }
   }
+  compare(near);
   if (near && near === flying) {
-    const next = all[all.indexOf(near) + 1]; if (next && near.querySelector('.fly').getBoundingClientRect().bottom < innerHeight) flight.ahead(`loc/${next.dataset.place}/`);
+    const next = all[all.indexOf(near) + 1]; if (next && near.querySelector('.fly').getBoundingClientRect().bottom < innerHeight) flight.ahead(placeAt(next.dataset.place));
   }
   if (!near || near === flying) return;
   flying = near;
@@ -1106,7 +1124,7 @@ function followScroll() {
   poster.loading = 'eager'; if (cover) cover.querySelector('img').loading = 'eager';
   let spot = 0;
   const stops = [...el.querySelectorAll('.wall > .hang')].map(h => ({ el: h, spot: spot = spotOf[h.querySelector('[data-photo]').dataset.photo] ?? spot }));
-  flight.to({ place: `loc/${k}/`, poster, cover, stops, fly: q('.fly'), lift: q('.lift'), label: q('.fly-cover .label'), intro: q('.intro'), outro: q('.outro'),
+  flight.to({ place: placeAt(k), poster, cover, stops, fly: q('.fly'), lift: q('.lift'), label: q('.fly-cover .label'), intro: q('.intro'), outro: q('.outro'),
     enter: () => q('.place-view').append(canvas), still: why => stayStill(el, why) });
 }
 document.addEventListener('click', e => {

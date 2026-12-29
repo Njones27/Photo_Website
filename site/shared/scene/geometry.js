@@ -54,26 +54,38 @@ export function earClip(p) {
 }
 
 /** Paints and stones of modeled landmarks, by material number: linear color, then the surface it is drawn as (see SURFACE in shaders.js). */
-const MATERIALS = [[.78, .75, .69, 11], [.55, .51, .43, 11], [.42, .41, .39, 3], [.10, .13, .16, 12], [.62, .63, .65, 13], [.16, .165, .18, 13], [.72, .73, .73, 14], [.045, .048, .055, 14], [.30, .13, .09, 1], [.17, .34, .28, 14], [1, .82, .55, 15]];
+const MATERIALS = [[.78, .75, .69, 11], [.55, .51, .43, 11], [.42, .41, .39, 3], [.10, .13, .16, 12], [.62, .63, .65, 13], [.16, .165, .18, 13], [.72, .73, .73, 14], [.045, .048, .055, 14], [.30, .13, .09, 1], [.17, .34, .28, 14], [1, .82, .55, 15],
+  [.115, .10, .070, 16], [.018, .018, .020, 17], [.30, .285, .26, 3], [.62, .59, .53, 11], [.36, .03, .035, 14], [.03, .05, .16, 14], [.10, .10, .11, 1], [.075, .105, .034, 0], [.52, .50, .46, 3], [.062, .062, .066, 0], [.21, .22, .21, 18]]; // from 11: bronze, polished granite, weathered concrete, warm stone, red, blue, dark brick, hedge, pale concrete, asphalt, dull steel
 export const ROOF = 10;
 
 /** Everything built, in one mesh: walls that know which way they face and how long they are, roofs of every shape, and the modeled landmarks.
     Surfaces: 0 to 6 the wall kinds of the place format, 10 a roof, 11 to 15 landmark materials. Returns the geometry, and `share`: how much of it to draw for the first n blocks. */
-export function solidMesh(place, max) {
+export function solidMesh(place, max, extras = 0) {
   const palette = place.meta.buildings?.palette ?? [], root = c => Math.sqrt(clamp(c)) * 255, list = []; // square root keeps dark colors apart in 8 bits
   if (place.buildings.length <= max) list.push(...place.buildings);
   else { // keep what shapes the skyline and what stands around the photo spots
     const worth = b => b.height / (120 + Math.min(...place.meta.spots.map(s => Math.hypot(b.x - s.x, b.y - s.y))));
     list.push(...place.buildings.map(b => [worth(b), b]).sort((a, b) => b[0] - a[0]).slice(0, max).map(e => e[1]));
   }
-  let cap = 0, most = 0; for (const b of list) { const n = b.pts.length / 2; cap += n * (b.roof === 5 ? 8 : 4) + 24; most += n * (b.roof === 5 ? 42 : 18) + 36; } for (const m of place.models) { cap += m.mat.length; most += m.idx.length; }
+  if (place.meta.rich) list.push(...roofGear(list, extras)); // after the rest, so that reflections leave it out
+  let cap = 0, most = 0; for (const b of list) { const n = b.pts.length / 2; cap += n * (b.roof === 5 ? 8 : 4) + 24; most += n * (b.roof === 5 ? 42 : 18) + 36; } for (const m of place.models) { const n = m.at?.length ?? 1; cap += m.mat.length * n; most += m.idx.length * n; }
   let pos = new Float32Array(cap * 3), foot = new Float32Array(cap), nor = new Int8Array(cap * 4), col = new Uint8Array(cap * 4), face = new Int16Array(cap * 4), info = new Uint8Array(cap * 4), idx = new Uint32Array(most), v = 0, i = 0, seed = 11;
   let rgb, kind, facts; // of the block being built
   const put = (x, y, z, n, base) => { pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = -z; foot[v] = base; if (n) { nor[v * 4] = n[0] * 127; nor[v * 4 + 1] = n[1] * 127; nor[v * 4 + 2] = -n[2] * 127; } col.set(rgb, v * 4); col[v * 4 + 3] = kind; info.set(facts, v * 4); return v++; };
   const tri = (a, b, c) => { idx[i++] = a; idx[i++] = b; idx[i++] = c; }, unit = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
   /** A flat piece of roof or gable from its corners, counterclockwise from outside. Heights come second, as in the scene. */
   const flat = (ps, base) => { const [a, b, c] = ps, n = unit((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])); const m = n[1] < 0 ? n.map(q => -q) : n, vs = ps.map(p => put(p[0], p[1], p[2], m, base)); for (let k = 2; k < vs.length; k++) tri(vs[0], vs[k - 1], vs[k]); };
-  const share = [0];
+  const first = m => !!place.meta.rich && !m.at; // the landmarks of a rich place come before the blocks, so that water mirrors them
+  // a model stands in one spot, or in many: at holds [x, y, yaw, size, height above the ground, or above sea level when the model is `level`]
+  const stand = which => { for (const m of place.models.filter(which).flatMap(m => m.at ? m.at.map(([x, y, yaw = 0, k = 1, z = 0]) => ({ ...m, x, y, yaw, k, z: m.level ? z : place.heightAt(x, y) + place.meta.base_m + z })) : [m])) {
+    const a = m.yaw / 180 * Math.PI, k_ = m.k ?? 1, c = Math.cos(a), s = Math.sin(a), h = m.z - place.meta.base_m, base = v;
+    for (let k = 0; k < m.mat.length; k++) {
+      const [r, g, b, look] = MATERIALS[m.mat[k]] ?? MATERIALS[2], [x, y, z] = m.pos.subarray(k * 3, k * 3 + 3).map(q => q * k_), [nx, ny, nz] = m.nor.subarray(k * 3, k * 3 + 3); rgb = [r, g, b].map(root); kind = look; facts = [60, 0, 2, 0];
+      put(m.x + x * c + y * s, h + z, m.y - x * s + y * c, [(nx * c + ny * s) / 127, nz / 127, (-nx * s + ny * c) / 127], h); if (m.open) face[(v - 1) * 4 + 3] = 1 + m.open[k] * 128;
+    }
+    for (const t of m.idx) idx[i++] = base + t;
+  } };
+  stand(first); const share = [i];
   for (const b of list) {
     const p = b.pts, n = p.length / 2, base = b.bottom, top = base + b.height, eave = b.roof > 1 ? top - Math.min(b.roofH, b.height) : top, wallC = (palette[b.color] ?? [.35, .33, .31]).map(root), roofC = (palette[b.roofColor] ?? palette[b.color] ?? [.2, .2, .2]).map(root);
     seed = (seed * 16807) % 2147483647; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, turn = 0;
@@ -106,17 +118,25 @@ export function solidMesh(place, max) {
     }
     share.push(i);
   }
-  for (const m of place.models) {
-    const a = m.yaw / 180 * Math.PI, c = Math.cos(a), s = Math.sin(a), h = m.z - place.meta.base_m, first = v;
-    for (let k = 0; k < m.mat.length; k++) {
-      const [r, g, b, look] = MATERIALS[m.mat[k]] ?? MATERIALS[2], [x, y, z] = m.pos.subarray(k * 3, k * 3 + 3), [nx, ny, nz] = m.nor.subarray(k * 3, k * 3 + 3); rgb = [r, g, b].map(root); kind = look; facts = [60, 0, 2, 0];
-      put(m.x + x * c + y * s, h + z, m.y - x * s + y * c, [(nx * c + ny * s) / 127, nz / 127, (-nx * s + ny * c) / 127], h);
-    }
-    for (const t of m.idx) idx[i++] = first + t;
-  }
+  stand(m => !first(m));
   const g = new T.BufferGeometry(), put4 = (name, a, n, norm) => g.setAttribute(name, new T.BufferAttribute(a.slice(0, v * n), n, norm));
   g.setIndex(new T.BufferAttribute(idx.slice(0, i), 1)); put4('position', pos, 3); put4('aFoot', foot, 1); put4('aN', nor, 4, true); put4('aC', col, 4); put4('aFace', face, 4); put4('aInfo', info, 4);
   return { geometry: g, all: i, share };
+}
+
+/** Stair heads, plant rooms and air handlers on flat roofs, always the same ones for the same building. Most visible buildings first, up to `most` boxes. */
+function roofGear(list, most) {
+  const out = []; let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const b of list) {
+    if (out.length >= most) break; if (b.roof > 1 || b.taper < .99 || b.plain || b.height < 9) continue;
+    const p = b.pts, n = p.length / 2; let best = 0, area = 0; for (let k = 0; k < n; k++) { const m = (k + 1) % n; area += (p[k * 2] * p[m * 2 + 1] - p[m * 2] * p[k * 2 + 1]) / 2; if (Math.hypot(p[m * 2] - p[k * 2], p[m * 2 + 1] - p[k * 2 + 1]) > Math.hypot(p[((best + 1) % n) * 2] - p[best * 2], p[((best + 1) % n) * 2 + 1] - p[best * 2 + 1])) best = k; }
+    if (area < 260) continue; seed = 1 + Math.abs(Math.round(b.x * 31 + b.y * 17)) % 2147483000; const m = (best + 1) % n, l = Math.hypot(p[m * 2] - p[best * 2], p[m * 2 + 1] - p[best * 2 + 1]), ux = (p[m * 2] - p[best * 2]) / l, uy = (p[m * 2 + 1] - p[best * 2 + 1]) / l, wide = Math.sqrt(area);
+    const inside = (x, y) => { let q = false; for (let a = 0, c = n - 1; a < n; c = a++) if (p[a * 2 + 1] > y !== p[c * 2 + 1] > y && x < (p[c * 2] - p[a * 2]) * (y - p[a * 2 + 1]) / (p[c * 2 + 1] - p[a * 2 + 1]) + p[a * 2]) q = !q; return q; };
+    const box = (x, y, w, d, h, color) => { const c = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([a, e]) => [x + (a * ux - e * uy) / 2, y + (a * uy + e * ux) / 2]); if (!c.every(q => inside(b.x + (q[0] - b.x) * 1.08, b.y + (q[1] - b.y) * 1.08))) return; out.push({ ...b, pts: new Float32Array(c.flat()), x, y, bottom: b.bottom + b.height - .9, height: h + .9, roof: 0, roofH: 0, wall: color ? 5 : 3, color: b.roofColor, plain: 1, flood: 0 }); };
+    box(b.x + (rnd() - .5) * wide * .25, b.y + (rnd() - .5) * wide * .25, Math.min(18, wide * (.25 + rnd() * .2)), Math.min(10, wide * (.16 + rnd() * .12)), 2.6 + rnd() * 1.8, 0); // the plant room
+    for (let k = Math.min(9, 1 + area / 420 | 0); k > 0; k--) box(b.x + (rnd() - .5) * wide * .9, b.y + (rnd() - .5) * wide * .9, 1.8 + rnd() * 3.4, 1.6 + rnd() * 1.4, 1.1 + rnd() * 1.1, 1);
+  }
+  return out;
 }
 
 /** Trees that fill the farther slopes the baked ones do not reach. They take their color, and the baked light in it, from the ground picture. */
