@@ -41,6 +41,7 @@ export async function chrome() {
     await cmd('Runtime.enable'); await cmd('Page.enable'); await cmd('Log.enable');
     // the screen size too: headless Chrome otherwise reports 800x600
     await cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: phone, screenWidth: width, screenHeight: height });
+    await cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }); // Windows servers have animations off
     if (phone) await cmd('Emulation.setTouchEmulationEnabled', { enabled: true });
     const run = async code => { const r = await Promise.race([cmd('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true }), wait(30000).then(() => { throw new Error('no answer in 30 s: ' + code.slice(0, 200)); })]); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
     const until = async (code, ms = 60000) => { for (const t = Date.now(); Date.now() - t < ms; await wait(100)) { if (await run(code).catch(() => false)) return; const e = errors.find(t => /Error/.test(t)); if (e) throw new Error(e); } throw new Error(`timed out waiting for ${code}; ${errors.join(' | ')}`); };
