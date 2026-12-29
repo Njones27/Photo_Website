@@ -9,7 +9,7 @@ try {
   await page.open(site.url + `/shared/scene/dev/index.html?place=${places.split(',')[0]}&force&bar=0`); await page.until('window.ready');
   for (const id of places.split(',')) {
     await page.run(`go('${id}').then(() => 1)`); if (!await page.run('flight.stage?.place?.meta.story === ' + JSON.stringify(id))) throw new Error(page.errors.join());
-    await page.run(`(async () => { await new Promise(r => setTimeout(r, 1000)); window.requestAnimationFrame = () => 1; await new Promise(r => setTimeout(r, 100)); document.querySelector('main').style.visibility = 'hidden'; document.head.insertAdjacentHTML('beforeend', '<style>main * { visibility: hidden !important }</style>'); })()`);
+    await page.run(`(async () => { await new Promise(r => setTimeout(r, 1000)); window.requestAnimationFrame = () => 1; await new Promise(r => setTimeout(r, 100)); document.querySelector('main').style.visibility = 'hidden'; document.head.insertAdjacentHTML('beforeend', '<style>main * { visibility: hidden !important } #scene { opacity: 1 !important; transition: none !important }</style>'); })()`);
     const n = await page.run('flight.stage.place.meta.spots.length'), S = { over: [0, 0, 0], dive: [.45, 0, 0], low: [.72, 0, 0], late: [.88, 0, 0], arrive: [1, 0, 0], out: [1, n - 1, .55] };
     for (let i = 1; i < n; i++) { S[`hop${i}`] = [1, i - .5, 0]; S[`spot${i}`] = [1, i, 0]; }
     for (const [name, [dive, leg, lift]] of Object.entries(S)) {
