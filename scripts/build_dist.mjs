@@ -1,15 +1,20 @@
 // Copies the files the live site needs from site/ into dist/, which the Web stack uploads to the site bucket.
-// Only files in git are copied: the generated photos (site/p, site/k, site/t) and the heavy files
-// of the 3D places (site/w) go to the media bucket instead, through infra/script/publish_photos.sh, and site/ on Nathan's Mac also holds design experiments that are not the site.
+// Only files in git are copied: the generated photos (site/p, site/k, site/t) go to the media bucket instead, through
+// infra/script/publish_photos.sh, and site/ on Nathan's Mac also holds design experiments that are not the site.
+// The heavy files of the 3D places (site/w, from `node scripts/places.mjs fetch`) go into dist-w/, which the Web stack uploads
+// to the media bucket. Without them dist-w/ is left out: the site still builds, but the 3D places have no files to load.
 //
 //   npm run build            (APP_VERSION=<sha> stamps the build, as CI does)
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkedList, placesInGit } from './places.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = join(ROOT, 'site');
 const DIST = join(ROOT, 'dist');
+const DIST_HEAVY = join(ROOT, 'dist-w');
 
 /** Everything the page loads from the site bucket. Keep in step with the <script>/<link> tags in gallery.html. */
 const FILES = [
@@ -26,9 +31,9 @@ const FILES = [
   'est/engagement.jpg',
   'est/events.jpg',
   // the 3D places behind some stories, and the code that shows them (not its test tools in dev/)
-  ...listFiles('shared/scene', /\.js$/),
+  ...listFiles('shared/scene', /\.(js|webp)$/),
   ...listFiles('loc/atlas', /\.(json|bin|webp|png)$/),
-  ...listFiles('loc', /^(place\.json|poster(-tall)?\.webp)$/),
+  ...placesInGit().flatMap((id) => ['place.json', 'poster.webp', 'poster-tall.webp'].map((name) => `loc/${id}/${name}`)),
 ];
 
 /** Files under a folder of site/ whose names match. dev/ folders are left out. */
@@ -94,4 +99,18 @@ for (const [, id] of (html.match(/const PLACES = \[([^\]]*)\]/)?.[1] ?? '').matc
 for (const [, ref] of html.matchAll(/<(?:script[^>]*\bsrc|link[^>]*\bhref)="(?!https?:)([^"?$]+)"/g)) {
   if (!existsSync(join(DIST, ref))) throw new Error(`[build] gallery.html loads ${ref}, which is not in FILES`);
 }
+// CloudFront does not compress application/octet-stream, so the .bin files go up compressed.
+const folders = Object.keys(checkedList());
+const ready = folders.length > 0 && folders.every((folder) => existsSync(join(SITE, 'w', folder)));
+rmSync(DIST_HEAVY, { recursive: true, force: true });
+if (ready) {
+  for (const folder of folders) {
+    mkdirSync(join(DIST_HEAVY, folder), { recursive: true });
+    for (const name of readdirSync(join(SITE, 'w', folder)).filter((n) => /\.(bin|webp|png)$/.test(n))) {
+      const data = readFileSync(join(SITE, 'w', folder, name));
+      writeFileSync(join(DIST_HEAVY, folder, name), name.endsWith('.bin') ? gzipSync(data, { level: 9 }) : data);
+    }
+  }
+}
+console.log(ready ? `Built dist-w/ (${folders.length} folders of 3D places)` : 'Left out dist-w/: site/w has no 3D files. Run: node scripts/places.mjs fetch');
 console.log(`Built dist/ (${FILES.length} files, version ${version})`);

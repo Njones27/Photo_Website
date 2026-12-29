@@ -1,6 +1,6 @@
 # Bake a place
 
-Turns one story into the 3D place around its photos: `site/loc/<album id>/` in git, and the heavy files in `site/w/<album id>/`, which are not in git and go to the media bucket with `infra/script/publish_photos.sh`.
+Turns one story into the 3D place around its photos: `site/loc/<album id>/` in git, and the heavy files in `site/w/<album id>/`, which are not in git. After a bake, `node scripts/places.mjs pack` puts them in this repo's `places` release and lists them in `content/places.json`; the deploy workflow downloads them, checks them and uploads them to the media bucket.
 
 ```
 python3 -m venv ~/.venvs/bake && ~/.venvs/bake/bin/pip install numpy scipy pillow shapely rasterio duckdb

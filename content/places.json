@@ -1,0 +1,72 @@
+{
+ "america-250-washington-dc/5189845c": {
+  "file": "america-250-washington-dc-5189845c.tar",
+  "bytes": 6702592,
+  "sha256": "cf44100ea2be420cd436e62f0a0789c0bf58da04b48948ca1839edb130ae4dae"
+ },
+ "columbus/23c83880": {
+  "file": "columbus-23c83880.tar",
+  "bytes": 4430848,
+  "sha256": "11fec2a3c3056b1d5a74082408c0b58a64418d90d231b6bafa5d7e8ab415e84d"
+ },
+ "cr24/0a0d5de5": {
+  "file": "cr24-0a0d5de5.tar",
+  "bytes": 6855680,
+  "sha256": "2273ffa0986fb89045e94f7cae5f6766d0118190a4ba2e0cfd6a3d9172186237"
+ },
+ "dc/98e9fd5d": {
+  "file": "dc-98e9fd5d.tar",
+  "bytes": 7877120,
+  "sha256": "30650d012adc7d571044e9995075819223f70e40de1cd1d0306bb6d9d4983c7d"
+ },
+ "f22/8b364ba8": {
+  "file": "f22-8b364ba8.tar",
+  "bytes": 4259840,
+  "sha256": "2e14c473f5a93fe6624daf7cb72ebdef9c0f6da09963f011425b4184de0a3f9c"
+ },
+ "landmarks/3efb0eb5": {
+  "file": "landmarks-3efb0eb5.tar",
+  "bytes": 56832,
+  "sha256": "ff5cecff40c05cdec30c43a397c0c6fb0ef8cdcb5b319e3baf382b9e2fcbfeef"
+ },
+ "landmarks/5be004bf": {
+  "file": "landmarks-5be004bf.tar",
+  "bytes": 81920,
+  "sha256": "0878d2513900a66ec2695b031ebe620c36b7a656b7d75f3bb02bdc421eef42f6"
+ },
+ "landmarks/5d2a0881": {
+  "file": "landmarks-5d2a0881.tar",
+  "bytes": 222720,
+  "sha256": "1abbf9a371b45ecc709103ea168e92a79e1922aab919be5bb032a794f905dd04"
+ },
+ "landmarks/b42f3019": {
+  "file": "landmarks-b42f3019.tar",
+  "bytes": 41472,
+  "sha256": "f5c4cb4689c6dbde6032d126730c0760bd5c817cee0649da2cd37e62a6908cfd"
+ },
+ "landmarks/e59ef9e4": {
+  "file": "landmarks-e59ef9e4.tar",
+  "bytes": 21504,
+  "sha256": "1ca1d36a7fe7ef4f625f50041a5fc259b569b96b640527e452b5cf7848c92306"
+ },
+ "pax/27b1edfe": {
+  "file": "pax-27b1edfe.tar",
+  "bytes": 5425664,
+  "sha256": "98bb11e772b0a8618f57428b8cd672187a326fc5086e614f8b8c8ad765f94f8a"
+ },
+ "seafair/a2663215": {
+  "file": "seafair-a2663215.tar",
+  "bytes": 8752640,
+  "sha256": "aea09a0b1366712090bf294f6be61189528ce32eeb1cf95038267b39a880b74e"
+ },
+ "seattle/be5c4820": {
+  "file": "seattle-be5c4820.tar",
+  "bytes": 8047104,
+  "sha256": "146d5382089848251e67f6df32e1aca495bdc3756fb2d0360e0931ec8b575468"
+ },
+ "smokies/3cc3a03b": {
+  "file": "smokies-3cc3a03b.tar",
+  "bytes": 7545344,
+  "sha256": "bd059da734981cc78459cbe6b69809e3ccf7cf05ba507c7452cf6c0a0c73d7bf"
+ }
+}

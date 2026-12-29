@@ -918,7 +918,7 @@ function storyHTML(s, si) {
 /* PLACES: albums with a folder in loc/ (made by scripts/bake). Their place.json says where each photo was taken and whom to credit.
    One canvas and one flight serve the whole page, moving to whichever of these stories is on screen.
    ?still shows the version without 3D, ?force skips the weak-device check. */
-const PLACES = ['cr24', 'f22', 'dc', 'america-250-washington-dc'];
+const PLACES = ['cr24', 'f22', 'dc', 'america-250-washington-dc', 'smokies', 'pax', 'columbus', 'seafair', 'seattle'];
 const flags = new URLSearchParams(location.search);
 document.documentElement.style.setProperty('--page-edge', getComputedStyle(document.body).marginLeft);
 let scene = null, sceneCode = null, flight = null, flying = null; // scene: flight.js once we know this device can run it; flying: the story it is showing

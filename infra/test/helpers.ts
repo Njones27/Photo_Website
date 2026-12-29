@@ -15,6 +15,8 @@ import cdkJson from '../cdk.json';
 
 export const INFRA_DIR = path.resolve(__dirname, '..');
 export const FIXTURE_DIST = path.join(__dirname, 'fixtures', 'site');
+/** A stand-in for dist-w/. */
+export const FIXTURE_PLACES = path.join(__dirname, 'fixtures', 'places');
 /** The CSP the Web stack should build for the fixture page (its one inline script hashed). */
 export const FIXTURE_CSP = contentSecurityPolicy(inlineScriptHashes(fs.readFileSync(path.join(FIXTURE_DIST, 'gallery.html'), 'utf8')));
 
@@ -46,13 +48,14 @@ export function synthConfig(configFile: string, extraContext: Record<string, unk
     const appContext = new AppContext({
         appConfigFileKey: 'APP_CONFIG',
         projectPrefixType: ProjectPrefixType.NameHyphenStage,
-        contextArgs: ['Stack.Web.DistPath'],
+        contextArgs: ['Stack.Web.DistPath', 'Stack.Web.PlacesPath'],
         appProps: {
             context: {
                 // The feature flags `cdk synth` would apply from cdk.json.
                 ...cdkJson.context,
                 APP_CONFIG: configFile,
                 'Stack.Web.DistPath': FIXTURE_DIST,
+                'Stack.Web.PlacesPath': FIXTURE_PLACES,
                 'aws:cdk:bundling-stacks': [],
                 ...extraContext,
             },

@@ -26,6 +26,7 @@ One CloudFront distribution per stage serves everything from one domain:
 |---|---|---|
 | `/` and everything else | site bucket (`gallery.html` is the root object) | CI, from `dist/` (`npm run build`) |
 | `/p/*`, `/k/*`, `/t/*` | media bucket (the generated photos) | `script/publish_photos.sh`, from the Mac |
+| `/w/*` | media bucket (the heavy files of the 3D places) | every deploy: `scripts/places.mjs fetch` downloads them from the `places` release, `npm run build` puts them in `dist-w/`, the Web stack uploads them |
 | `/w/*` | media bucket (heavy files of the 3D places) | the same script |
 | `/api/*` | HTTP API and the booking Lambda | CI |
 

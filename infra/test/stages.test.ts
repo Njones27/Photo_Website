@@ -197,10 +197,30 @@ describe.each(Object.entries(expectations))('%s config', (stage, want) => {
         });
 
         it('uploads the site as revalidate, invalidating CloudFront, never pruning', () => {
-            const deployment = onlyResource(template, 'Custom::CDKBucketDeployment').Properties;
+            const [site] = Object.values(template.findResources('Custom::CDKBucketDeployment', { Properties: { DistributionPaths: Match.anyValue() } }));
+            const deployment = site.Properties;
             expect(deployment.SystemMetadata).toEqual({ 'cache-control': 'public, max-age=0, s-maxage=86400, must-revalidate' });
             expect(deployment.DistributionPaths).toEqual(['/*']);
             expect(deployment.Prune).toBe(false);
+        });
+
+        it('uploads the 3D places to the media bucket before the site, and never deletes any', () => {
+            const all = Object.entries(template.findResources('Custom::CDKBucketDeployment'));
+            const places = all.filter(([, r]) => r.Properties.DestinationBucketKeyPrefix === 'w');
+            const site = all.find(([, r]) => r.Properties.DestinationBucketKeyPrefix === undefined)![1];
+            expect(places.map(([, r]) => r.Properties.Include[0]).sort()).toEqual(['*.bin', '*.png', '*.webp']);
+            for (const [id, { Properties }] of places) {
+                expect(Properties).toMatchObject({ Prune: false, RetainOnDelete: true, Exclude: ['*'] });
+                expect(Properties.DestinationBucketName.Ref).toMatch(/^MediaBucket/);
+                expect(Properties.SystemMetadata['cache-control']).toBe('public, max-age=31536000, immutable');
+                expect(Properties.SystemMetadata['content-encoding']).toBe(Properties.Include[0] === '*.bin' ? 'gzip' : undefined);
+                expect(site.DependsOn).toContain(id);
+            }
+        });
+
+        it('still synthesizes where the 3D files were not downloaded', () => {
+            const without = synthConfig(configPath(stage as 'beta' | 'prod'), { 'Stack.Web.PlacesPath': 'no-such-folder' });
+            templateOf(without.stacks.web).resourceCountIs('Custom::CDKBucketDeployment', 1);
         });
 
         it('publishes the bucket names and distribution to SSM for the photo script and smoke test', () => {

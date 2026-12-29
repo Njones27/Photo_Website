@@ -2,6 +2,7 @@
 import json, math, os, subprocess, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
+from scipy import ndimage
 from PIL import Image
 
 ELEVATION = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage"
@@ -54,7 +55,8 @@ class Area:
                 if curl(ELEVATION + "?" + urllib.parse.urlencode(q), f):
                     a = np.array(Image.open(f)).astype("f4"); bad = ~(np.isfinite(a) & (a > -100) & (a < 6000))
                     if bad.mean() < .001: a[bad] = np.median(a[~bad]); return i, j, a.reshape(m, over, m, over).mean((1, 3))
-                    if bad.mean() == last: a[bad] = 0; return i, j, a.reshape(m, over, m, over).mean((1, 3))       # the same gap twice is open sea, not a hiccup
+                    if bad.mean() == last:       # the same gap twice is open sea, not a hiccup. The values around a gap are blended with its filler, so they are dropped too
+                        a[bad] = 0; a[ndimage.binary_dilation(bad, iterations=3) | (np.abs(a - ndimage.median_filter(a, 15)) > 40)] = 0; return i, j, a.reshape(m, over, m, over).mean((1, 3))
                     last = bad.mean()
                 if os.path.exists(f): os.remove(f)
             raise RuntimeError(f"no heights for piece {ij}")

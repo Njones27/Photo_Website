@@ -45,10 +45,10 @@
  "smokies": {
   "size_m": 14000, "center": [35.6615, -83.4765], "city": false, "conifer": 2,
   "spots": {
-   "smokies-road-spot": {"pitch": 3, "hfov": 40},
-   "smokies-golden-trees": {"pitch": 9, "hfov": 50, "lead": "smokies-ad0a2522"},
+   "smokies-road-spot": {"clear": 0.35, "pitch": 3, "hfov": 40},
+   "smokies-golden-trees": {"clear": 0.6, "pitch": 9, "hfov": 50, "lead": "smokies-ad0a2522"},
    "smokies-valley": {"pitch": -6, "hfov": 42},
-   "smokies-spruce": {"pitch": -3, "hfov": 42},
+   "smokies-spruce": {"clear": 0.6, "pitch": -3, "hfov": 42},
    "smokies-ridge-spot": {"clear": 0.55, "pitch": 2, "hfov": 48}
   }
  },
@@ -74,9 +74,9 @@
   }
  },
  "seafair": {
-  "size_m": 10000, "conifer": 2,
+  "size_m": 8400, "center": [47.5444, -122.2862], "conifer": 2,
   "spots": {
-   "seafair-boeing-field": {"pitch": 2, "hfov": 42},
+   "seafair-boeing-field": {"lat": 47.51634, "lng": -122.29611, "pitch": 2, "hfov": 42},
    "seafair-lake": {"pitch": 16, "hfov": 62, "sky": true}
   }
  },

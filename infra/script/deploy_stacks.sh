@@ -31,7 +31,7 @@ require_account "$APP_CONFIG"
 echo
 
 echo "==--------BuildFrontend---------=="
-(cd "$SCRIPT_DIR/../.." && npm run build)
+(cd "$SCRIPT_DIR/../.." && node scripts/places.mjs fetch && npm run build)
 echo
 
 cd "$SCRIPT_DIR/.."   # infra/

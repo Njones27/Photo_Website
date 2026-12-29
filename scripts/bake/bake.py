@@ -288,7 +288,7 @@ class Bake:
         for s in self.spots if self.city else [s for s in self.spots if not s.get("estimated")] or self.spots:
             n = 260000; far = 1500 if self.city else 1900; yaw = math.radians(s["yaw"]); ang = yaw + rng.uniform(-1, 1, n) * math.pi; r = np.sqrt(rng.random(n)) * far + 8
             ahead = np.abs((ang - yaw + math.pi) % (2 * math.pi) - math.pi) < math.radians(62); x, y = s["x"] + np.sin(ang) * r, s["y"] + np.cos(ang) * r
-            ok = (np.maximum(inn(x, y, self.f1), self.at(self.f0, x, y, self.size) * (r > 700)) > .45) & (ahead | (r < 330)); x, y, r = x[ok], y[ok], r[ok]
+            ok = (np.maximum(inn(x, y, self.f1), self.at(self.f0, x, y, self.size) * ((r > 700) | (inn(x, y, np.ones((n1, n1))) < .5))) > .45) & (ahead | (r < 330)); x, y, r = x[ok], y[ok], r[ok]
             for i in np.argsort(r):
                 cell = 6.2 if r[i] < 260 else 8.2 if r[i] < 520 else 11 if r[i] < 1000 else 14; key = (round(x[i] / cell), round(y[i] / cell), cell)
                 if key not in seen: seen.add(key); T.append((r[i], x[i], y[i], cell))
