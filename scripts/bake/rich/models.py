@@ -1,5 +1,6 @@
 """The models of the rich Washington: python3 scripts/bake/rich/models.py [names]. Shapes follow public dimensions, Nathan's own photos and OpenStreetMap."""
 from meshes import *
+import bmesh
 
 TAU = 2 * math.pi
 
@@ -119,46 +120,46 @@ def pavilion(fine=True):
     m.box(-3.7, 3.7, -3.7, 3.7, 10.2, 10.9, PALE, bottom=True); m.box(-3.3, 3.3, -3.3, 3.3, 10.9, 12.4, PALE); m.box(-3.6, 3.6, -3.6, 3.6, 12.4, 12.9, PALE, bottom=True); return m
 
 
+_dressed = {}
+def dressed(who, k):
+    """A dressed figure from figure.py. Letting its clothes fall takes a few minutes, so it is kept in WORK."""
+    import figure; from data import WORK; f = f"{WORK}/{who}{k}.blend"
+    if (who, k) in _dressed: return _dressed[who, k]
+    if not os.path.exists(f):
+        made = getattr(figure, who)(k)
+        for n, o in made.items():
+            for q in o if isinstance(o, list) else [o]: q.name = n
+        bpy.ops.wm.save_as_mainfile(filepath=f, copy=True)
+    with bpy.data.libraries.load(f) as (src, dst): dst.objects = src.objects
+    for o in dst.objects: o.name.startswith("scene") or bpy.context.collection.objects.link(o)
+    _dressed[who, k] = [o for o in dst.objects if o.type == "MESH"]; return _dressed[who, k]
+
+
+def outward(o):
+    b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(o.data); b.free()
+
+
+def stand(m, who, k, mat, budget, size, x=0., y=0., turn=0., lift=0.):
+    """Put a dressed figure into a drawing, front to the north. budget: triangles for each kind of part."""
+    c, s = -math.cos(turn), -math.sin(turn); first = len(m.v)
+    for o in dressed(who, k):
+        n = o.name.split(".")[0]; many = sum(q.name.split(".")[0] == n for q in dressed(who, k)); most = budget.get(n, budget["rest"]) / many
+        if most < 1: continue
+        outward(o) if n in ("gear", "gun", "towel", "belt", "hat", "rounds", "collar", "boots", "helmet") else None; d = o.modifiers.new("fewer", "DECIMATE"); tris = sum(len(p.vertices) - 2 for p in o.data.polygons); d.ratio = min(1, most / tris); from_blender(m, o, mat, 2.9 if n in ("poncho", "legs", "shirt", "head", "hands", "hair", "boots", "vest") else .7); o.modifiers.remove(d)
+    m.v[first:] = [((p[0] * c - p[1] * s) * size + x, (p[0] * s + p[1] * c) * size + y, p[2] * size + lift, p[3] * c - p[4] * s, p[3] * s + p[4] * c, *p[5:]) for p in m.v[first:]]
+
+
 def soldier(kind=0, fine=True):
     """A soldier on patrol in a rain poncho, 2.2 m tall, after the figures of the Korean War Veterans Memorial. Front to the north."""
-    m = Mesh(); n = 26 if fine else 12; rows = 9 if fine else 5; lean = .13; mat = SILVER; P = []
-    prof = [(.62, .42), (.60, .75), (.54, 1.05), (.46, 1.32), (.40, 1.52), (.36, 1.66), (.29, 1.76), (.17, 1.84), (.11, 1.92), (.10, 1.98)] if fine else [(.62, .42), (.54, 1.05), (.42, 1.5), (.33, 1.72), (.12, 1.9), (.10, 1.98)]
-    for j, (r, z) in enumerate(prof):
-        fold = max(0., (1.74 - z)) * .15
-        for k in range(n):
-            t = TAU * k / n; q = r * (1 + fold * math.sin(t * 5 + kind * 2 + z * 1.5) + fold * .7 * math.sin(t * 9 + kind + z * 3)); wide = 1.12 if z < 1.7 else 1.; hem = .10 * math.sin(t * 3 + kind) if j == 0 else 0; bag = .16 * max(0, -math.sin(t)) * max(0, 1 - abs(z - 1.35) * 2.2); arm = .14 * max(0, math.sin(t)) * max(0, 1 - abs(z - 1.22) * 3)
-            P.append((q * wide * math.cos(t), (q * .82 + bag + arm) * math.sin(t) + lean * (z - .4), z + hem))
-    F = [(j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k) for j in range(len(prof) - 1) for k in range(n)]; me = bpy.data.meshes.new("poncho"); me.from_pydata(P, [], F); o = bpy.data.objects.new("poncho", me); bpy.context.collection.objects.link(o); from_blender(m, o, mat, .8)
-    y = lean * 1.6; m.dome(.125, 1.98, .02, 10, mat, 0, y + .02, 1); m.lathe([(.09, 1.92), (.115, 2.02), (.10, 2.13)], 10, mat, 0, y + .03); m.lathe([(.205, 2.07), (.19, 2.1)], 14 if fine else 8, mat, 0, y + .02); m.dome(.175, 2.09, .17, 14 if fine else 8, mat, 0, y + .02, 4)      # face and helmet
-    for s in (-1, 1):
-        step = .22 * s * (1 if kind % 2 else -1); m.lathe([(.12, .06), (.105, .3), (.14, .62)], 8, mat, s * .19, step); m.box(s * .19 - .09, s * .19 + .09, step - .12, step + .24, 0, .12, mat)
-    if kind != 1: tube(m, (-.44, .50, 1.00), (.56, .60, 1.40), .06, .045, mat); tube(m, (-.44, .50, 1.00), (-.68, .48, .90), .10, .07, mat)       # rifle
-    else: tube(m, (.1, -.45, 1.2), (.1, -.52, 2.75), .03, .012, mat)                                                                     # radio aerial
-    m.box(-.5, .5, -.45, .5, -.3, .04, GRANITE); return m
+    m = Mesh(); stand(m, "patrol", kind, SILVER, dict(poncho=3000, legs=500, head=900, eyes=0, hands=500, boots=400, helmet=500, gun=300, collar=80, rest=100) if fine else dict(poncho=1000, legs=140, head=280, eyes=0, hands=130, boots=120, helmet=160, gun=90, collar=40, rest=20), 1.17, lift=.05)
+    m.box(-.36, .36, -.75, .60, -.3, .035, WEATHERED); return m
 
 
 def servicemen(fine=True):
     """Three bronze soldiers standing close together, after The Three Servicemen. Front to the north."""
-    m = Mesh()
-    for i, (x, y, turn, tall) in enumerate(((-.72, -.12, .25, 1.0), (0., .14, 0., 1.03), (.70, -.05, -.22, .99))):
-        k = 1.28 * tall; c, s = math.cos(turn), math.sin(turn); p = lambda a, b, z, *r: ((a * c - b * s) * k + x, (a * s + b * c) * k + y, z * k + .25, *(q * k for q in r)); w = .03 * (i - 1)
-        pts = dict(hip=p(w, 0, .98, .150, .125), belt=p(w, .01, 1.08, .165, .13), waist=p(w * .6, .01, 1.18, .16, .12), rib=p(0, .02, 1.32, .195, .14), chest=p(0, .02, 1.43, .19, .125), neck=p(0, .03, 1.55, .062), jaw=p(0, .065, 1.61, .070, .075), head=p(0, .05, 1.70, .088, .105), crown=p(0, .04, 1.79, .075, .085),
-                   sl=p(.215, 0, 1.46, .075), ul=p(.285, .0, 1.33, .066), el=p(.32, .02 + .04 * i, 1.18, .055), wl=p(.27, .17, 1.05, .040), hl=p(.23, .25, 1.01, .045), sr=p(-.215, 0, 1.46, .075), ur=p(-.285, -.01, 1.33, .066), er=p(-.315, .0, 1.18, .055), wr=p(-.28, .12 - .04 * i, .99, .040), hr=p(-.26, .18 - .05 * i, .93, .045),
-                   gl=p(.10 + w, .0, .90, .115, .11), kl=p(.15 + w, .05, .54, .082), cl=p(.165, .0, .34, .078), al=p(.17, .0, .12, .058), fl=p(.18, .07, .05, .052), tl=p(.19, .17, .045, .045), gr=p(-.10 + w, .0, .90, .115, .11), kr=p(-.14 + w, .03, .54, .082), cr=p(-.16, -.04, .34, .078), ar=p(-.17, -.05, .12, .058), fr=p(-.18, .02, .05, .052), tr=p(-.19, .12, .045, .045))
-        chain = lambda t: list(zip(t.split(), t.split()[1:])); o = body(pts, sum(map(chain, ("hip belt waist rib chest neck jaw head crown", "chest sl ul el wl hl", "chest sr ur er wr hr", "hip gl kl cl al fl tl", "hip gr kr cr ar fr tr")), []), 2, .34 if fine else .2); from_blender(m, o, BRONZE, .9)
-        hx, hy, hz = p(0, .045, 1.775)[:3]
-        tube(m, p(0, .125, 1.715)[:3], p(0, .165, 1.665)[:3], .022, .036, BRONZE); tube(m, p(-.055, .135, 1.722)[:3], p(.055, .135, 1.722)[:3], .02, .02, BRONZE); tube(m, p(-.03, .143, 1.632)[:3], p(.03, .143, 1.632)[:3], .018, .018, BRONZE)       # nose, brow and mouth
-        for q in (-1, 1): m.dome(.024, p(q * .092, .045, 1.67)[2], .04, 6, BRONZE, *p(q * .092, .045, 1.67)[:2], 2)
-        if i == 0: m.lathe([(.25, hz - .03), (.235, hz), (.15, hz + .02)], 16, BRONZE, hx, hy); m.lathe([(.16, hz - .01), (.25, hz - .035)], 16, BRONZE, hx, hy); m.dome(.148, hz + .01, .125, 16, BRONZE, hx, hy, 4)                                     # the bush hat
-        elif i == 1: m.dome(.128, hz - .03, .11, 14, BRONZE, hx, hy, 4)
-        if i == 0:
-            gun = [p(-.34, .06, 1.62)[:3], p(.24, .26, .98)[:3]]; tube(m, gun[0], gun[1], .05, .045, BRONZE); g2 = [tuple(np.array(gun[0]) + (np.array(gun[0]) - gun[1]) * f) for f in (0, .35)]; tube(m, *g2, .028, .022, BRONZE)
-            for q in range(14 if fine else 0):                  # the belt of rounds over his shoulder
-                f = q / 13; e = p(.17 - .36 * f, .155 + .035 * math.sin(math.pi * f), 1.47 - .36 * f)[:3]; m.box(e[0] - .018, e[0] + .018, e[1] - .03, e[1] + .012, e[2] - .045, e[2] + .045, BRONZE, bottom=True)
-        if i == 2: tube(m, p(-.27, .10, 1.02)[:3], p(-.34, .34, .52)[:3], .035, .05, BRONZE); tube(m, p(-.34, .34, .52)[:3], p(-.38, .44, .30)[:3], .016, .014, BRONZE)
-        for a in (-1, 1):                                       # pouches and vest edges
-            for zz in (1.02, 1.30) if i != 2 else (1.02,): e = p(a * .10, .145, zz)[:3]; m.box(e[0] - .062, e[0] + .062, e[1] - .06, e[1] + .02, e[2] - .07, e[2] + .06, BRONZE, bottom=True)
-    m.prism(circle(18, 1.75), -.5, .22, GRANITE, scale=.96); return m
+    m = Mesh(); b = dict(legs=1500, shirt=1900, vest=1500, head=1700, hands=900, hair=500, eyes=60, boots=500, belt=160, gear=700, hat=500, gun=420, rounds=900, towel=500, rest=100)
+    for i, (x, y, turn) in enumerate(((.80, .10, .10), (0., .02, 0.), (-.74, -.16, -.12))): stand(m, "infantry", i, BRONZE, b if fine else {k: v * .30 for k, v in b.items()}, 1.27, x, y, turn, .24)
+    m.prism(circle(18, 1.75), -.5, .22, WEATHERED, scale=.96); return m
 
 
 def tower(fine=True):
@@ -202,12 +203,25 @@ def jet(tail=BLUE, fine=True):
 
 
 def car(paint=WHITE, fine=True):
-    m = Mesh(); L, B = 2.25, .9; low = [(-B, -L), (B, -L), (B, L), (-B, L)]; m.prism(low, .28, .62, paint, scale=1.0, bottom=True); m.prism([(-B, -L), (B, -L), (B, L), (-B, L)], .62, .88, paint, scale=.95); m.prism([(-.80, -1.75), (.80, -1.75), (.80, 1.0), (-.80, 1.0)], .88, 1.38, DARK, top=paint, scale=.78)
-    for x in (-.86, .86):
-        for y in (-1.4, 1.4):
-            for s in (-1, 1): m.face([(x + s * .06, y + .33 * math.cos(TAU * k / 8) * s, .33 + .33 * math.sin(TAU * k / 8)) for k in range(8)], DARK)
-    for x in (-.62, .62): m.face([(x + .2, L + .01, .55), (x - .2, L + .01, .55), (x - .2, L + .01, .72), (x + .2, L + .01, .72)], LAMP); m.face([(x - .2, -L - .01, .58), (x + .2, -L - .01, .58), (x + .2, -L - .01, .74), (x - .2, -L - .01, .74)], RED)
-    return m
+    """A saloon car, front to the north: a rounded body with wheel arches, windows that lean in, and real wheels."""
+    #        along  half width, hood or window line, roof, half width of the roof
+    S = [(-2.30, .70, .62, .62, .60), (-2.24, .82, .90, .90, .66), (-1.75, .89, .96, .99, .66), (-1.15, .91, .97, 1.36, .58), (-.55, .92, .95, 1.44, .60), (.15, .92, .93, 1.43, .60), (.62, .92, .92, 1.30, .60), (1.12, .91, .90, .95, .66), (1.75, .88, .82, .85, .62), (2.18, .80, .70, .72, .56), (2.32, .66, .55, .55, .50)]
+    m = Mesh(); arch = lambda y, z: max(z, .34 + math.sqrt(max(0, .39 ** 2 - min(abs(y - 1.38), abs(y + 1.38)) ** 2)) if min(abs(y - 1.38), abs(y + 1.38)) < .39 else 0); Y = sorted({q[0] for q in S} | {w + d for w in (-1.38, 1.38) for d in ((-.40, -.36, -.2, 0, .2, .36, .40) if fine else (-.41, -.3, 0, .3, .41))}); at = lambda y, k: float(np.interp(y, [q[0] for q in S], [q[k] for q in S])); P, N, F = [], [], []
+    rows = []
+    for y in Y: w, h, t, g = (at(y, k) for k in (1, 2, 3, 4)); lo = arch(y, .20 if abs(y) < 2.25 else .32); rows.append([(w * .97, lo), (w, max(lo, .52)), (w * .985, max(lo, .74)), (w * .93, h), (g + .06, h + (t - h) * .90), (g * .6, t), (0, t + .02)])
+    for (y0, A), (y1, C) in zip(zip(Y, rows), zip(Y[1:], rows[1:])):
+        for k in range(6):
+            for s in (-1, 1):
+                q = [(s * A[k][0], y0, A[k][1]), (s * A[k + 1][0], y0, A[k + 1][1]), (s * C[k + 1][0], y1, C[k + 1][1]), (s * C[k][0], y1, C[k][1])]; mid = (y0 + y1) / 2; lift = A[4][1] - A[3][1] + C[4][1] - C[3][1]
+                m.face(q if s < 0 else q[::-1], GLASS if (k == 3 and lift > .30 and abs(mid + .28) > .06) or (k >= 4 and (.62 <= mid <= 1.12 or -1.75 <= mid <= -1.15)) else paint)
+    n = 12 if fine else 8
+    for x in (-.80, .80):
+        for y in (-1.38, 1.38):
+            for r, x0, mat in ((.33, .115, DARK), (.21, .118, BRIGHT))[:2 if fine else 1]:
+                for s in (-1, 1): m.face([(x + s * x0, y + r * math.cos(TAU * k / n) * s, .33 + r * math.sin(TAU * k / n)) for k in range(n)], mat)
+            for k in range(12 if fine else 0): a, b = TAU * k / 12, TAU * (k + 1) / 12; m.face([(x - .11, y + .33 * math.cos(a), .33 + .33 * math.sin(a)), (x - .11, y + .33 * math.cos(b), .33 + .33 * math.sin(b)), (x + .11, y + .33 * math.cos(b), .33 + .33 * math.sin(b)), (x + .11, y + .33 * math.cos(a), .33 + .33 * math.sin(a))], DARK)
+    for s in (-1, 1): m.face([(s * .74, 2.215, .56), (s * .42, 2.30, .54), (s * .42, 2.27, .66), (s * .74, 2.19, .69)][::s], LAMP); m.face([(s * .80, -2.262, .66), (s * .46, -2.29, .66), (s * .46, -2.262, .84), (s * .78, -2.25, .84)][::-s], RED); m.box(min(s * .90, s * 1.02), max(s * .90, s * 1.02), .70, .84, .92, 1.03, paint)
+    m.face([(-.62, 2.33, .24), (.62, 2.33, .24), (.62, 2.33, .44), (-.62, 2.33, .44)][::-1], DARK); return m
 
 
 def globe_lamp(fine=True):

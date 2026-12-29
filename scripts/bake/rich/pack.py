@@ -8,7 +8,12 @@ out['paths.webp']=open(W+'/paths-phone.webp','rb').read(); out['paths-hd.webp']=
 out['kind.png']=KIND
 if RICH.get('ground_q'): out['ground.webp']=webp(Image.open(src+'ground-hd.webp').convert('RGB').resize((2048,2048),Image.LANCZOS),RICH['ground_q'])
 out['ground-hd.webp']=webp(Image.open(src+'ground-hd.webp').convert('RGB'),55)
-tn=old['trees']['count']; b=out['place.bin']; body=len(b)-tn*10; out['place-lite.bin']=b[:body+lite['trees']*10]
+for name,size,q in(('near-hd.webp',2048,60),('near.webp',1024,58)): out[name]=webp(Image.open(src+'near-hd.webp').convert('RGB').resize((size,size),Image.LANCZOS),q) # under clean lawns and streets it only gives the color
+tn=old['trees']['count']; b=out['place.bin']; body=len(b)-tn*10
+# trees planted by hand come first, so that a phone has them too
+PLANTS=json.load(open(W+'/plants.json')); ox,oy=old['trees']['origin']; T=[b[body+k*10:body+k*10+10] for k in range(tn)]; clear=lambda r:(lambda x,y:all(np.hypot(x-g[0],y-g[1])>5 for g in PLANTS['grove']))(*(np.frombuffer(r[:4],'<i2')/4+[ox,oy]))
+T=[struct.pack('<hhHBBBB',round((x-ox)*4),round((y-oy)*4),round((z-old['trees']['z0'])*32),round(h*4),round(w*8),(k*7)&31,(2 if k%3 else 4)<<5|24) for k,(x,y,h,w,z) in enumerate(PLANTS['grove'])]+[r for r in T if clear(r)]; T=T[:tn]; assert len(T)==tn or not T; b=out['place.bin']=b[:body]+b''.join(T); tn=len(T)
+out['place-lite.bin']=b[:body+lite['trees']*10]
 # buildings: drop those replaced, keep order (most visible first)
 B=out['buildings.bin']; recs=[]; o=0
 for i in range(old['buildings']['count']): n=B[o]; l=16+n*4; recs.append(B[o:o+l]); o+=l
@@ -38,7 +43,7 @@ new=json.loads(json.dumps(old)); stand=json.load(open(W+'/stand.json'))
 for s in new['spots']: s.update(stand.get(s['id'],{}))
 new['files']=f; new['buildings']={**old['buildings'],'count':len(recs),'bytes':len(out['buildings.bin'])}
 new['models']=RICH.get('models') or old['models']; new['credit']=old['credit']+RICH.get('credit',[])
-new['rich']={'lite':lite,'sky':RICH['sky']}
+new['rich']={'lite':lite,'sky':RICH['sky'],'beds':PLANTS['beds']}; new['light']={**old['light'],**RICH['light']}; new['trees']['count']=tn
 json.dump(new,open(R+'/loc/dc/place.json','w'),separators=(',',':'))
 gz=lambda n:len(gzip.compress(out[n],9)) if n.endswith('.bin') else len(out[n])
 m=lambda k:sum(len(gzip.compress(open(R+x,'rb').read(),9)) for x in {(q.get('lite') or q['file']) if k else q['file'] for q in new['models'] if not(k and q.get('hd'))})

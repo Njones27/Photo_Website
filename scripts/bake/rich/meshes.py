@@ -34,7 +34,7 @@ def finish(m, name, longest=0, reach=14., ground=None, n=48, soft=None):
     """Bake and write a drawn Mesh. reach: metres beyond which nothing darkens. ground: height of the ground plane under it. Returns its address and size."""
     V, T = m.v, np.array(m.i).reshape(-1, 3).tolist()
     if longest: V, T = cut(V, T, longest)
-    A = np.round(np.array(V, float), 4); key, back = np.unique(A, axis=0, return_inverse=True); back = back.ravel(); T = back[np.array(T)]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
+    A = np.array(V, float); A[:, 3:6] = np.round(A[:, 3:6] * 40) / 40; A = np.round(A, 4); key, back = np.unique(A, axis=0, return_inverse=True); back = back.ravel(); T = back[np.array(T)]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
     P = [Vector(p) for p in key[:, :3]]; faces = T.tolist(); R = float(np.abs(key[:, :3]).max()) * 3 + 50
     solid = P + ([Vector((x * R, y * R, ground)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] if ground is not None else []); k = len(P)
     tree = BVHTree.FromPolygons(solid, faces + ([(k, k + 1, k + 2, k + 3)] if ground is not None else []))
@@ -48,6 +48,9 @@ def finish(m, name, longest=0, reach=14., ground=None, n=48, soft=None):
             at = tree.ray_cast(o, t * x + b * y + N * z, reach)
             if at[0] is not None: hit += 1 - (at[3] / reach) ** 1.5 * .8
         open_[i] = 1 - hit / n
+    if longest:                                                                 # soften the baked light between neighbours that face the same way, so that no triangle shows
+        E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); E = E[(key[E[:, 0], 3:6] * key[E[:, 1], 3:6]).sum(1) > .9]
+        for _ in range(3): s = open_.copy(); c = np.ones(len(key)); np.add.at(s, E[:, 0], open_[E[:, 1]]); np.add.at(s, E[:, 1], open_[E[:, 0]]); np.add.at(c, E[:, 0], 1); np.add.at(c, E[:, 1], 1); open_ = s / c
     assert len(key) <= 65535 and T.size <= 240000, (name, len(key), T.size)
     order = np.full(len(key), -1); seq = []                                     # corners in the order they are used: compresses better
     for v in T.ravel():
