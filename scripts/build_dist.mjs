@@ -9,6 +9,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkLights } from './map_lights.mjs';
 import { checkedList, placesInGit } from './places.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -72,7 +73,9 @@ if (!/^\s*<!doctype/i.test(source)) {
 // Tell the page which albums have a 3D place: every folder in site/loc/ with a place.json, so that a new bake needs no edit there.
 // The value is the town or area to show for a place that may only be seen from high above, and empty for the others. It comes from the
 // lights on the map (scripts/map_lights.mjs), which name the same albums. A place that shows more or less than that stops the build.
-const areas = Object.assign({}, ...JSON.parse(readFileSync(join(SITE, 'loc/atlas/lights.json'), 'utf8')).map((light) => light.near));
+const lights = JSON.parse(readFileSync(join(SITE, 'loc/atlas/lights.json'), 'utf8'));
+checkLights(lights, placesInGit());
+const areas = Object.assign({}, ...lights.map((light) => light.near));
 const { photos } = JSON.parse(readFileSync(join(SITE, 'portfolio.js'), 'utf8').replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
 const places = {}, elsewhere = [];
 for (const file of FILES.filter((path) => path.endsWith('/place.json'))) {
