@@ -26,7 +26,7 @@ async function place({ url, quality }, signal) {
     let solid = null; if (at.buildings.length || at.models.length) { solid = solidMesh(at, quality.buildings, quality.roofGear); geo.solid = pack(solid.geometry); await step(); }
     if (meta.pools?.length) geo.pools = pack(poolMesh(at)); if (meta.trail) geo.trail = pack(trailMesh(at));
     let trees = null; if (at.trees) { trees = await treeMesh(at, quality, step); geo.trees = pack(trees.geometry); await step(); }
-    if (meta.rich && quality.hero) at.tree = await scannedTree(quality.crown);
+    if (meta.rich && quality.hero) at.tree = await scannedTree(quality.crown).catch(e => { console.warn('no whole trees:', e.message); return null; }); // the flat pictures stand in for them
     if (meta.rich) for (const [i, s] of meta.spots.entries()) { const g = grassMesh(at, s, quality), h = heroTrees(at, s, quality); if (g) geo['grass' + i] = pack(g); if (h) { geo['hero' + i] = pack(h); reach[i] = h.reach; } await step(); }
     const pictures = {}; for (const k of ['ground', 'near', 'far', 'water', 'dome']) if (files[k]) { pictures[k] = await tiles(files[k]); files[k] = null; await step(); }
     return { meta, geo, reach, pictures, kind: at.kind, paths: at.paths, land: { meta, xs: at.xs, ys: at.ys, H: at.H, roofs: at.roofs }, blocks: at.buildings.length, openWater: at.openWater, highest: at.H.reduce((a, b) => Math.max(a, b), 0) - meta.base_m,
