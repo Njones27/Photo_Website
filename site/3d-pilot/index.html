@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cave Run from Above</title>
+<meta name="claude:search" content="A scroll-driven photo story. A 3D block of Cave Run Lake, Kentucky turns slowly, the page flies down to where a drone hovered, and an autumn photo opens from that view. Three more photos follow on a dark gallery wall, then the view lifts back out. Also called a 3D photo story or scrollytelling map.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c0f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..600&family=Hanken+Grotesk:wght@300..700&display=swap">
+<link rel="stylesheet" href="pilot.css">
+</head>
+<body>
+<div id="backdrop" aria-hidden="true">
+  <picture><source media="(max-aspect-ratio: 1/1)" srcset="place/poster-tall.webp"><img id="poster" src="place/poster.webp" alt=""></picture>
+  <canvas id="scene"></canvas>
+</div>
+
+<header class="top"><a class="mark" href="https://nathanjonesphoto.co/">Nathan Jones</a></header>
+
+<main>
+  <article aria-labelledby="title">
+    <!-- 1 to 4: overview, dive, arrival, and the cover opening out of the view -->
+    <section id="fly">
+      <div class="pin">
+        <div class="copy" id="intro">
+          <h1 id="title">Cave Run from Above</h1>
+          <p>Cave Run Lake, Kentucky</p>
+        </div>
+        <figure id="opening">
+          <div class="shot" id="cover">
+            <img src="photos/cover.jpg" srcset="photos/cover-s.jpg 1280w, photos/cover.jpg 3200w" sizes="(max-aspect-ratio: 16/9) 100vw, 150vh" width="3200" height="1800" fetchpriority="high" alt="Autumn forest in full color above Cave Run Lake, with ridges and blue sky beyond, seen from a drone">
+          </div>
+          <figcaption class="label"><strong>Peak autumn color over Cave Run Lake</strong><span>DJI drone, 24 mm f/1.7</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 5: three more photos; the backdrop glides to each spot in the gaps -->
+    <section id="wall">
+      <figure class="hang" style="--pglow:#d0832f"><div class="shot"><img src="photos/shore.jpg" srcset="photos/shore-s.jpg 1280w, photos/shore.jpg 2400w" sizes="(max-width: 760px) 100vw, 1060px" width="2400" height="1350" loading="lazy" decoding="async" alt="Orange hills above dark water"></div>
+        <figcaption class="label"><strong>Orange hills above dark water</strong><span>DJI drone, 24 mm f/1.7</span></figcaption></figure>
+      <figure class="hang flip" style="--pglow:#e38d1c"><div class="shot"><img src="photos/bluff.jpg" srcset="photos/bluff-s.jpg 1280w, photos/bluff.jpg 2400w" sizes="(max-width: 760px) 100vw, 1060px" width="2400" height="1350" loading="lazy" decoding="async" alt="Golden bluff along the lake's curve"></div>
+        <figcaption class="label"><strong>Golden bluff along the lake’s curve</strong><span>DJI drone, 24 mm f/1.7</span></figcaption></figure>
+      <figure class="hang" style="--pglow:#2090e0"><div class="shot"><img src="photos/dam.jpg" srcset="photos/dam-s.jpg 1280w, photos/dam.jpg 2400w" sizes="(max-width: 760px) 100vw, 1060px" width="2400" height="1350" loading="lazy" decoding="async" alt="Dam wall across glassy water"></div>
+        <figcaption class="label"><strong>Dam wall across glassy water</strong><span>DJI drone, 24 mm f/1.7</span></figcaption></figure>
+    </section>
+
+    <!-- 6: lift back out -->
+    <section id="lift">
+      <div class="pin">
+        <div class="copy" id="outro">
+          <h2>Cave Run from Above</h2>
+          <p>Cave Run Lake, Kentucky</p>
+          <p class="again"><a href="#fly">Fly it again</a></p>
+          <p class="credit">Terrain and aerial imagery: U.S. Geological Survey</p>
+        </div>
+      </div>
+    </section>
+  </article>
+</main>
+<script type="module" src="pilot.js"></script>
+</body>
+</html>

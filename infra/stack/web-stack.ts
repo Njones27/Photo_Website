@@ -1,6 +1,7 @@
 // Private S3 buckets + CloudFront for the gallery. Three origins behind one domain:
 //   default        -> site bucket, filled from dist/ on every deploy (gallery.html, portfolio.js, shared/, est/)
 //   /p/* /k/* /t/* -> media bucket, the generated photo files, filled from Nathan's Mac by script/publish_photos.sh
+//   /w/*           -> media bucket too, the heavy files of the 3D places, filled from dist-w/ on every deploy
 //   /api/*         -> the HTTP API (booking form), same origin so there is no CORS
 // Optional custom domain when Web.DomainName and Web.HostedZoneId are set, plus its www name unless Web.IncludeWww is
 // false (a subdomain such as dev.nathanjonesphoto.co has no www). Outside prod every response says noindex.
@@ -25,8 +26,8 @@ import { configBoolean, configOptionalBoolean, configString } from '../lib/confi
 /** The page CloudFront serves at `/`. */
 export const ROOT_OBJECT = 'gallery.html';
 
-/** Path prefixes served from the media bucket (see scripts/build_site_set.py for what each holds). */
-export const MEDIA_PREFIXES = ['p', 'k', 't'] as const;
+/** Path prefixes served from the media bucket (see scripts/build_site_set.py, and scripts/bake/README.md for `w`). */
+export const MEDIA_PREFIXES = ['p', 'k', 't', 'w'] as const;
 
 /**
  * `'sha256-…'` sources for every inline `<script>` in the page, so the CSP can allow exactly those scripts and no
@@ -55,6 +56,13 @@ export function contentSecurityPolicy(scriptHashes: readonly string[]): string {
         "form-action 'self'",
     ].join('; ');
 }
+
+/** How each kind of file in dist-w/ is served. build_dist.mjs has already compressed the .bin files. */
+const PLACE_FILES = [
+    { id: 'DeployPlaceData', include: '*.bin', contentType: 'application/octet-stream', contentEncoding: 'gzip' },
+    { id: 'DeployPlacePictures', include: '*.webp', contentType: 'image/webp', contentEncoding: undefined },
+    { id: 'DeployPlaceMasks', include: '*.png', contentType: 'image/png', contentEncoding: undefined },
+];
 
 /** Nothing in dist/ is content-hashed, so edges keep files a day (invalidated per deploy) and browsers revalidate. */
 const REVALIDATE = 'public, max-age=0, s-maxage=86400, must-revalidate';
@@ -195,8 +203,30 @@ export class WebStack extends BaseStack {
             }
         }
 
+        // The heavy files of the 3D places, uploaded before the pages that load them. dist-w/ is missing where nobody
+        // downloaded them (scripts/places.mjs), such as the pull-request checks; the files already up then stay as they are.
+        // Their folders are named after their content, so they are cached for a year and old ones are kept for open pages.
+        const placesDir = path.resolve(__dirname, '..', configString(stackConfig, 'PlacesPath', '../dist-w'));
+        const places = !fs.existsSync(placesDir) ? [] : PLACE_FILES.map(({ id, include, contentType, contentEncoding }) => (
+            new s3deploy.BucketDeployment(this, id, {
+                sources: [s3deploy.Source.asset(placesDir)],
+                destinationBucket: this.mediaBucket,
+                destinationKeyPrefix: 'w',
+                exclude: ['*'],
+                include: [include],
+                contentType,
+                contentEncoding,
+                cacheControl: [s3deploy.CacheControl.fromString('public, max-age=31536000, immutable')],
+                prune: false,
+                retainOnDelete: true,
+                // The whole set is a few hundred MB, zipped and unzipped side by side.
+                memoryLimit: 1024,
+                ephemeralStorageSize: cdk.Size.gibibytes(2),
+            })
+        ));
+
         // prune: false, so a file dropped from the site lingers instead of breaking a page someone still has open.
-        new s3deploy.BucketDeployment(this, 'DeploySite', {
+        const site = new s3deploy.BucketDeployment(this, 'DeploySite', {
             sources: [s3deploy.Source.asset(distDir)],
             destinationBucket: this.bucket,
             prune: false,
@@ -204,6 +234,7 @@ export class WebStack extends BaseStack {
             distribution: this.distribution,
             distributionPaths: ['/*'],
         });
+        for (const upload of places) site.node.addDependency(upload);
 
         this.putParameter('WebBucketName', this.bucket.bucketName);
         this.putParameter('MediaBucketName', this.mediaBucket.bucketName);

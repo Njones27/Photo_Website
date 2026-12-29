@@ -1,0 +1,189 @@
+{
+ "cr24": {
+  "size_m": 10000, "center": [38.095, -83.515], "city": false, "fine": [-2100, 1000, -100, 3500], "near": [-2700, 3900, 3200], "why": "Same block, close-up area and fine grid as the approved Cave Run pilot. The four fitted spots come from scripts/cave_run/spots.json", "takeoff_m": 230.7,
+  "spots": {
+   "cr24-0090": {"x": -1360.6, "y": 1830.6, "z": 286.1, "yaw": 168.55, "pitch": -9.18, "hfov": 71.7},
+   "caverun-shore": {"x": -1250.9, "y": 2889.5, "z": 299.8, "yaw": 13.16, "pitch": -14.28, "hfov": 66.2},
+   "cr24-0103": {"x": -905.3, "y": 3077.1, "z": 320.9, "yaw": 120.77, "pitch": -8.0, "hfov": 67.6},
+   "cr24-0105": {"x": -688.2, "y": 2447.0, "z": 307.1, "yaw": 305.91, "pitch": -5.45, "hfov": 71.3}
+  }
+ },
+ "cr25": {
+  "size_m": 10000, "center": [38.095, -83.515], "city": false, "near": [-2900, 2700, 3200], "fine": [-2500, -100, -500, 2300], "takeoff_m": 230.7
+ },
+ "f22": {
+  "size_m": 7000, "center": [41.903, -87.617], "why": "Moved south of the place's middle so the Loop skyline is on the block",
+  "spots": {
+   "f22-lakefront": {"step_m": 45, "pitch": 16, "hfov": 62, "sky": true}
+  }
+ },
+ "dc": {
+  "size_m": 8000,
+  "spots": {
+   "dc-monument-june-24": {"ties": [[0.263, 0.187, "monument"], [0.6, 0.705, "jefferson"]]},
+   "dc-gravelly-capitol-may-29": {"clear": 0.05, "ties": [[0.505, 0.29, "capitol"]]},
+   "dc-monument-grounds": {"lat": 38.8896, "lng": -77.0344, "lead": "dc-ad0a2891", "ties": [[0.495, 0.18, "capitol"]]},
+   "dc-trail-monument": {"clear": -0.05, "ties": [[0.52, 0.288, "monument"]]},
+   "dc-lincoln": {"ties": [[0.5, 0.265, "lincoln"]]},
+   "dc-vietnam-wall": {"ties": [[0.775, 0.295, "monument"]]},
+   "dc-trail-tower": {"pitch": 4},
+   "dc-trail-runway": {"pitch": 1},
+   "dc-reflecting-pool": {"pitch": -3},
+   "dc-korean-memorial": {"pitch": 0},
+   "dc-three-servicemen": {"pitch": 3},
+   "dc-airport-may-17": {"pitch": 12, "hfov": 62, "sky": true},
+   "dc-gravelly-planes-may-29": {"pitch": 9, "hfov": 62, "sky": true},
+   "dc-flyover-june-24": {"pitch": 16, "hfov": 62, "sky": true}
+  }
+ },
+ "america-250-washington-dc": {
+  "size_m": 8000,
+  "spots": {
+   "america-250-flyovers": {"pitch": 16, "hfov": 62, "sky": true}
+  }
+ },
+ "smokies": {
+  "size_m": 14000, "center": [35.6615, -83.4765], "city": false, "conifer": 2,
+  "spots": {
+   "smokies-road-spot": {"clear": 0.35, "pitch": 3, "hfov": 40},
+   "smokies-golden-trees": {"clear": 0.6, "pitch": 9, "hfov": 50, "lead": "smokies-ad0a2522"},
+   "smokies-valley": {"pitch": -6, "hfov": 42},
+   "smokies-spruce": {"clear": 0.6, "pitch": -3, "hfov": 42},
+   "smokies-ridge-spot": {"clear": 0.55, "pitch": 2, "hfov": 48}
+  }
+ },
+ "pax": {
+  "size_m": 8000,
+  "spots": {
+   "pax-show": {"pitch": 16, "hfov": 62, "sky": true}
+  }
+ },
+ "columbus": {
+  "size_m": 8000,
+  "spots": {
+   "columbus-show": {"pitch": 16, "hfov": 62, "sky": true}
+  }
+ },
+ "cape": {
+  "size_m": 24000, "origin": [0, -4500], "center": [28.5082, -80.625], "trail": "exhaust", "forms": {"4": 0.3}, "hfov_min": 36,
+  "spots": {
+   "cape-beach": {"pitch": 6, "hfov": 40},
+   "cape-launch": {"pitch": 14, "hfov": 50},
+   "cape-vab": {"pitch": 5, "hfov": 36},
+   "cape-pads": {"yaw": 43, "pitch": 2, "hfov": 12}
+  }
+ },
+ "seafair": {
+  "size_m": 8400, "center": [47.5444, -122.2862], "conifer": 2,
+  "spots": {
+   "seafair-boeing-field": {"lat": 47.51634, "lng": -122.29611, "pitch": 2, "hfov": 42},
+   "seafair-lake": {"pitch": 16, "hfov": 62, "sky": true}
+  }
+ },
+ "seattle": {
+  "size_m": 8000, "center": [47.613, -122.342], "conifer": 2, "hfov_min": 36,
+  "spots": {
+   "seattle-space-needle": {"lat": 47.6184, "lng": -122.34885, "yaw": 352, "pitch": 22, "hfov": 46},
+   "seattle-lake-union-2024": {"pitch": -7},
+   "seattle-downtown-night": {"pitch": -9},
+   "seattle-port-night": {"pitch": -3},
+   "seattle-ducks": {"skip": true}
+  }
+ },
+ "seattle-wa-summer-2025": {
+  "size_m": 8000, "center": [47.613, -122.342], "conifer": 2, "hfov_min": 36,
+  "spots": {
+   "seattle-2025-avenue": {"pitch": -9, "hfov": 44},
+   "seattle-2025-streets": {"pitch": 12, "hfov": 52},
+   "seattle-2025-lake-union": {"pitch": -6}
+  }
+ },
+ "july4": {
+  "size_m": 8000, "center": [47.613, -122.342], "conifer": 2,
+  "spots": {
+   "july4-2024": {"pitch": 9, "hfov": 50}
+  }
+ },
+ "july-4th-2025-seattle-wa": {
+  "size_m": 8000, "center": [47.613, -122.342], "conifer": 2,
+  "spots": {
+   "july4-2025": {"pitch": 11, "hfov": 50}
+  }
+ },
+ "indianapolis-christmas-2024": {
+  "size_m": 4000, "hfov_min": 42,
+  "spots": {
+   "indy-circle": {"pitch": 20, "hfov": 50},
+   "indy-streets": {"lat": 39.76814, "lng": -86.15821, "yaw": 97, "pitch": 9, "hfov": 58},
+   "indy-statehouse": {"pitch": 5},
+   "indy-tree": {"lat": 39.76762, "lng": -86.18004, "pitch": 8}
+  }
+ },
+ "christmas-2025": {
+  "size_m": 4000, "hfov_min": 42,
+  "spots": {
+   "christmas-2025-circle": {"pitch": 20, "hfov": 50},
+   "christmas-2025-theatre": {"lat": 39.76814, "lng": -86.15821, "yaw": 97, "pitch": 9, "hfov": 58},
+   "christmas-2025-statehouse": {"pitch": 5}
+  }
+ },
+ "lex": {
+  "size_m": 6000, "hfov_min": 42,
+  "spots": {
+   "lex-downtown": {"yaw": 318, "pitch": 9},
+   "lex-railroad": {"pitch": 3},
+   "lex-memorial-hall": {"pitch": 12},
+   "lex-avenue": {"pitch": 2}
+  }
+ },
+ "uk-engineering-takes-flight-2024": {
+  "size_m": 6000,
+  "spots": {
+   "takes-flight-2024-field": {"pitch": 12, "hfov": 62, "sky": true}
+  }
+ },
+ "uk-engineering-takes-flight-2026": {
+  "size_m": 6000,
+  "spots": {
+   "takes-flight-2026-field": {"pitch": 12, "hfov": 62, "sky": true}
+  }
+ },
+ "rocco": {
+  "size_m": 6000, "hfov_min": 42,
+  "spots": {
+   "rocco-maxwell": {"pitch": 4},
+   "rocco-commons": {"pitch": 4},
+   "rocco-library-sign": {"pitch": 5},
+   "rocco-wildcat": {"pitch": 5},
+   "rocco-student-center": {"pitch": 7},
+   "rocco-engineering": {"pitch": 5},
+   "rocco-memorial-hall": {"pitch": 8},
+   "rocco-library-lawn": {"pitch": 6}
+  }
+ },
+ "uk-engineering-headshots-2025": {
+  "size_m": 6000, "hfov_min": 42,
+  "spots": {
+   "headshots-engineering": {"pitch": 5}
+  }
+ },
+ "ic-flag-football-10-8-2025": {
+  "size_m": 6000, "hfov_min": 42,
+  "spots": {
+   "flag-football-10-8-field": {"pitch": 4, "hfov": 50}
+  }
+ },
+ "ic-flag-football-10-21-2025": {
+  "size_m": 6000, "hfov_min": 42,
+  "spots": {
+   "flag-football-10-21-field": {"pitch": 4, "hfov": 50}
+  }
+ },
+ "jc": {
+  "size_m": 5000, "city": false, "hfov_min": 40,
+  "spots": {
+   "jc-point": {"lat": 38.08572, "lng": -83.45583, "yaw": 258, "pitch": 2},
+   "jc-shore": {"lat": 38.08536, "lng": -83.45696, "pitch": 1}
+  }
+ }
+}

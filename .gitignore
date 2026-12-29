@@ -9,6 +9,10 @@ site/p/
 site/k/
 site/t/
 
+# heavy files of the 3D places, made by scripts/bake/ and kept in a GitHub release (scripts/places.mjs)
+site/w/
+site/3d-pilot/photos/
+
 # estimator: only the five sheets the site loads are kept
 site/est/*
 !site/est/headshots.jpg
@@ -43,5 +47,6 @@ scripts/quote_form.template.html
 # Node, CDK and the built site (npm run build)
 node_modules/
 dist/
+dist-w/
 infra/cdk.out/
 *.tsbuildinfo

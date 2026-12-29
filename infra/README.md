@@ -26,6 +26,8 @@ One CloudFront distribution per stage serves everything from one domain:
 |---|---|---|
 | `/` and everything else | site bucket (`gallery.html` is the root object) | CI, from `dist/` (`npm run build`) |
 | `/p/*`, `/k/*`, `/t/*` | media bucket (the generated photos) | `script/publish_photos.sh`, from the Mac |
+| `/w/*` | media bucket (the heavy files of the 3D places) | every deploy: `scripts/places.mjs fetch` downloads them from the `places` release, `npm run build` puts them in `dist-w/`, the Web stack uploads them |
+| `/w/*` | media bucket (heavy files of the 3D places) | the same script |
 | `/api/*` | HTTP API and the booking Lambda | CI |
 
 The booking form posts JSON to `POST /api/booking`. The Lambda checks it and sends it with Amazon SES from and to the
@@ -123,6 +125,10 @@ infra/script/publish_photos.sh infra/config/app-config-prod.json
 
 It syncs `site/p`, `site/k` and `site/t` to the stage's media bucket (deleting photos that left the set) and clears
 CloudFront's copies. Merge the matching `portfolio.js` change too, so the page and the photos agree.
+
+The same run uploads the heavy files of the 3D places from `site/w`. Their folder names change with their content, so they are
+cached for a year and old ones are never deleted. Upload them **before** deploying the `place.json` that names them. Add `places`
+after the config to upload only these.
 
 ## How deploys flow
 

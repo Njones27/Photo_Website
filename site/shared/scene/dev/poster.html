@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>Poster</title>
+<style>html, body { margin: 0; background: #090b0e; } canvas { display: block; width: 100vw; height: 100vh; }</style>
+<canvas></canvas>
+<script type="module">
+// The opening view of ?place=<folder url>, with no text. poster.mjs photographs this page.
+import { createStage } from '../scene.js';
+const vw = innerWidth, vh = innerHeight, stage = createStage(document.querySelector('canvas'), { vw, vh, ch: vh, photo: { x: vw / 2, y: vh / 2, w: vw, h: vw * 9 / 16 } });
+try { await stage.show(await stage.load(new URLSearchParams(location.search).get('place'))); stage.draw({ dive: 0, leg: 0, lift: 0, hold: 0 }, 0, .016); window.done = 'ok'; } catch (e) { window.done = String(e); }
+</script>

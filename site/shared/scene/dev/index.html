@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scene test page</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Private test page for site/shared/scene. Not part of the site: build_dist.mjs does not copy it. It borrows the pilot's styles.
+     index.html?place=city-day, city-golden, city-dusk, city-night, show-golden, show-night, show-wide.  &still shows the version without 3D, &force skips the weak-device check, &bar=0 hides the place links,
+     &stops=1,2,3 picks the spots of the later photos (&stops= for none), &around=4 puts that many empty screens above and below -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..600&family=Hanken+Grotesk:wght@300..700&display=swap">
+<link rel="stylesheet" href="../../../3d-pilot/pilot.css">
+<style>
+  #bar { position: fixed; z-index: 9; right: 12px; bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: end; font-size: 13px; }
+  #bar button { font: inherit; color: var(--ink); background: rgba(0, 0, 0, .6); border: 1px solid rgba(255, 255, 255, .25); padding: 8px 12px; min-height: 40px; cursor: pointer; }
+  .blank { width: 100%; aspect-ratio: 16 / 9; background: linear-gradient(160deg, #56616e, #2a2f37); }
+</style>
+</head>
+<body>
+<div id="backdrop" aria-hidden="true"><picture><source media="(max-aspect-ratio: 1/1)"><img id="poster" alt=""></picture><canvas id="scene"></canvas></div>
+<main></main>
+<nav id="bar" aria-label="Test places"></nav>
+<script type="module">
+import { createFlight } from '../flight.js';
+const q = new URLSearchParams(location.search), $ = s => document.querySelector(s), PLACES = ['city-day', 'city-golden', 'city-dusk', 'city-night', 'show-golden', 'show-night', 'show-wide'];
+const flight = createFlight({ canvas: $('#scene'), backdrop: $('#backdrop'), still: q.has('still'), force: q.has('force') });
+const photo = () => '<img class="blank" src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%279%27/%3E" width="1600" height="900" alt="">';
+const label = t => `<figcaption class="label"><strong>${t}</strong><span>Test photo</span></figcaption>`;
+async function go(id) {
+  const dir = PLACES.includes(id) || id === 'not-there' ? 'fixtures' : 'loc'; // any other name is a real place
+  const spots = q.has('stops') ? q.get('stops').split(',').filter(Boolean).map(Number) : dir === 'loc' || id.startsWith('show') ? (await (await fetch(`${dir}/${id}/place.json`)).json()).spots.map((_, i) => i).slice(1) : [1, 1, 2]; // the made-up town has two photos from one spot
+  return flight.to({
+    place: `${dir}/${id}/`, poster: $('#poster'),
+    enter() {
+      scrollTo(0, 0); document.title = id;
+      $('source').srcset = `${dir}/${id}/poster-tall.webp`; $('#poster').src = `${dir}/${id}/poster.webp`;
+      const gap = q.has('around') ? `<div style="height:${q.get('around') * 100}vh"></div>` : '';
+      $('main').innerHTML = `${gap}<article><section id="fly"><div class="pin"><div class="copy" id="intro"><h1 id="title">${id}</h1><p>A test page</p></div>
+        <figure id="opening"><div class="shot" id="cover">${photo(id, 0)}</div>${label('Cover')}</figure></div></section>
+        <section id="wall">${spots.map((s, i) => `<figure class="hang ${i % 2 ? 'flip' : ''}" style="--pglow:${['#d0832f', '#e38d1c', '#2090e0'][i % 3]}"><div class="shot">${photo(id, i + 1)}</div>${label('Photo ' + (i + 2))}</figure>`).join('')}</section>
+        <section id="lift"><div class="pin"><div class="copy" id="outro"><h2>${id}</h2></div></div></section></article>${gap}`;
+    },
+    still(why) { (window.stills ??= []).push([id, why]); },
+    get fly() { return $('#fly'); }, get lift() { return $('#lift'); }, get cover() { return $('#cover'); }, get label() { return $('#opening .label'); }, get intro() { return $('#intro'); }, get outro() { return $('#outro'); },
+    get stops() { return [...document.querySelectorAll('.hang .shot')].map((el, i) => ({ el, spot: spots[i] })); },
+  });
+}
+if (q.get('bar') !== '0') for (const id of PLACES) { const b = document.createElement('button'); b.textContent = id; b.onclick = () => go(id); $('#bar').append(b); }
+Object.assign(window, { flight, go });
+await go(q.get('place') ?? 'city-day'); window.ready = true;
+</script>
+</body>
+</html>
