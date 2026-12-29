@@ -36,8 +36,9 @@ export async function chrome() {
   /** A page of a given size. phone: pretend to be a touch phone, so the scene picks its phone settings. */
   async function page({ width = 1440, height = 900, scale = 1, phone = false } = {}) {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }), cmd = (m, p) => send(m, p, sessionId), errors = [];
-    listeners.push(m => { if (m.sessionId !== sessionId) return; if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); if (m.method === 'Runtime.consoleAPICalled' && /error|warning/.test(m.params.type)) errors.push(m.params.args.map(a => a.value ?? a.description).join(' ')); });
-    await cmd('Runtime.enable'); await cmd('Page.enable');
+    listeners.push(m => { if (m.sessionId !== sessionId) return; if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); if (m.method === 'Runtime.consoleAPICalled' && /error|warning/.test(m.params.type)) errors.push(m.params.args.map(a => a.value ?? a.description).join(' '));
+      if (m.method === 'Log.entryAdded' && m.params.entry.source === 'rendering') errors.push(m.params.entry.text); }); // what the graphics card's driver has to say
+    await cmd('Runtime.enable'); await cmd('Page.enable'); await cmd('Log.enable');
     // the screen size too: headless Chrome otherwise reports 800x600
     await cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: phone, screenWidth: width, screenHeight: height });
     if (phone) await cmd('Emulation.setTouchEmulationEnabled', { enabled: true });

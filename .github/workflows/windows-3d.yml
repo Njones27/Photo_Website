@@ -1,0 +1,50 @@
+# Draws every kind of 3D surface with Direct3D, which is what browsers on Windows use. A shader can work on a Mac, a phone and
+# Linux and still be refused there, which turns the 3D off for every Windows visitor. Needs no AWS access.
+name: Windows 3D
+
+on:
+  push:
+    branches: [claude/project-thread-6gbz9y]
+  pull_request:
+    branches: [main]
+    paths: ['site/shared/scene/**', '.github/workflows/windows-3d.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-3d-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  direct3d:
+    name: Draw the 3D with Direct3D
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: # side by side, because Direct3D without a graphics card is slow
+        places: ['show-golden,city-day', 'show-night,city-golden', 'show-wide']
+    defaults:
+      run:
+        working-directory: site/shared/scene/dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Make the test places
+        run: |
+          python -m pip install --quiet numpy pillow
+          python fixtures.py
+
+      - name: Draw every surface
+        env:
+          ANGLE: d3d11-warp
+          CHROME: C:/Program Files/Google/Chrome/Application/chrome.exe
+        run: node direct3d.mjs ${{ matrix.places }} ${{ matrix.places == 'show-wide' && github.event_name == 'push' && 'https://nathanjonesphoto.co/?force' || '' }}

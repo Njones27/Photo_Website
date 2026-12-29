@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Private test page for site/shared/scene. Not part of the site: build_dist.mjs does not copy it. It borrows the pilot's styles.
      index.html?place=city-day, city-golden, city-dusk, city-night, show-golden, show-night, show-wide.  &still shows the version without 3D, &force skips the weak-device check, &bar=0 hides the place links,
-     &stops=1,2,3 picks the spots of the later photos (&stops= for none), &around=4 puts that many empty screens above and below -->
+     &patient never gives up for being slow, &stops=1,2,3 picks the spots of the later photos (&stops= for none), &around=4 puts that many empty screens above and below -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..600&family=Hanken+Grotesk:wght@300..700&display=swap">
 <link rel="stylesheet" href="../../../3d-pilot/pilot.css">
 <style>
@@ -22,7 +22,9 @@
 <nav id="bar" aria-label="Test places"></nav>
 <script type="module">
 import { createFlight } from '../flight.js';
+import { SLOW } from '../settings.js';
 const q = new URLSearchParams(location.search), $ = s => document.querySelector(s), PLACES = ['city-day', 'city-golden', 'city-dusk', 'city-night', 'show-golden', 'show-night', 'show-wide'];
+if (q.has('patient')) SLOW.first = SLOW.hopeless = SLOW.patience = 1e9;
 const flight = createFlight({ canvas: $('#scene'), backdrop: $('#backdrop'), still: q.has('still'), force: q.has('force') });
 const photo = () => '<img class="blank" src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%279%27/%3E" width="1600" height="900" alt="">';
 const label = t => `<figcaption class="label"><strong>${t}</strong><span>Test photo</span></figcaption>`;
