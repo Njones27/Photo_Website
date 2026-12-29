@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><title>Tree pictures</title>
+<style>html, body { margin: 0; background: #000; } canvas { display: block; width: 4096px; height: 4096px; }</style>
+<canvas width="4096" height="4096"></canvas>
+<script type="module">
+// Grows sixteen trees and photographs them for tex/trees.webp. trees.py drives this page. ?part=color or ?part=normal
+// Every tree stands in a cell from its trunk's foot to its top, stretched to fill the cell; the scene stretches it back to the tree's own height and width.
+import * as T from '../three.r187.min.js';
+let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, span = (a, b) => a + (b - a) * rnd(), gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd());
+const V = (x, y, z) => new T.Vector3(x, y, z), up = V(0, 1, 0);
+
+/** A tree is a list of limbs [from, to, r0, r1] and leaves [at, along, out, length, width, tone]. Height is about 1. */
+function tree() { return { limbs: [], leaves: [] }; }
+function limb(t, pts, r0, r1) { for (let i = 1; i < pts.length; i++) { const f = k => r0 + (r1 - r0) * k / (pts.length - 1); t.limbs.push([pts[i - 1], pts[i], f(i - 1), f(i)]); } }
+const bend = (a, b, sag, n = 6) => Array.from({ length: n + 1 }, (_, i) => { const k = i / n; return a.clone().lerp(b, k).add(V(0, Math.sin(k * Math.PI) * sag, 0)); });
+/** Leaves in a loose ball, denser toward its skin, as real twigs carry them. */
+function clump(t, c, r, n, size, core, flat = .8) {
+  const tone = span(.86, 1.1);
+  for (let i = 0; i < n; i++) {
+    const d = V(gauss(), gauss() * flat, gauss()).normalize(), at = c.clone().addScaledVector(d, r * Math.pow(rnd(), .42) * span(.8, 1.12)); at.y -= r * .1;
+    const out = at.clone().sub(core).normalize().lerp(d, .55).add(V(gauss(), gauss() + .5, gauss()).multiplyScalar(.42)).normalize(), along = V(gauss(), gauss() - .3, gauss()).cross(out).normalize();
+    t.leaves.push([at, along, out, size * span(.7, 1.3), size * span(.45, .8), tone * span(.8, 1.2)]);
+  }
+}
+function broad({ bole, wide, clumps, squeeze = 1, top = .97, leaf = .0115, per = 620 }) {
+  const t = tree(), mid = (bole + top) / 2, hi = (top - bole) / 2, lean = V(span(-.03, .03), 0, span(-.03, .03)), core = V(lean.x, mid - hi * .25, lean.z), spine = [V(0, 0, 0), V(lean.x * .3, bole * .6, lean.z * .3), V(lean.x, bole, lean.z), V(lean.x * 1.5, mid, lean.z * 1.5), V(lean.x * 2, mid + hi * .6, lean.z * 2)];
+  limb(t, spine, .021, .006); t.limbs.push([V(0, -.01, 0), V(0, .04, 0), .032, .021]);
+  for (let i = 0; i < clumps; i++) {
+    const y = 1 - 2 * (i + .5) / clumps, a = i * 2.39996 + span(-.35, .35), ring = Math.sqrt(1 - y * y), r = span(.60, 1.02) * (rnd() < .2 ? .6 : 1);
+    const c = V(Math.cos(a) * ring * wide * r, mid + Math.sign(y) * Math.pow(Math.abs(y), squeeze) * hi * Math.min(1, r + .1), Math.sin(a) * ring * wide * r).add(lean); if (y < -.55) c.y += hi * .16;
+    const from = V(lean.x, bole + (mid + hi * .3 - bole) * Math.max(0, Math.min(1, (c.y - bole) / hi / 2)) * span(.4, .9), lean.z); limb(t, bend(from, c, -.02, 5), .009, .002);
+    for (let k = 0; k < 4; k++) limb(t, bend(c.clone().lerp(from, .25), c.clone().add(V(gauss(), gauss(), gauss()).multiplyScalar(.045)), .005, 3), .003, .0008);
+    clump(t, c, span(.075, .135) * Math.sqrt(wide / .36), per, leaf, core);
+  }
+  return t;
+}
+function spruce(rows, wide) {
+  const t = tree(); limb(t, [V(0, 0, 0), V(0, .5, 0), V(0, 1, 0)], .017, .002);
+  for (let r = 0; r < rows; r++) {
+    const k = r / rows, y = .07 + .92 * Math.pow(k, .92), reach = wide * Math.pow(1 - k, .82) * span(.85, 1.1), n = Math.round(6 + 7 * (1 - k));
+    for (let i = 0; i < n; i++) {
+      const a = (i + rnd() * .7) / n * 6.2832 + r, len = reach * span(.72, 1.08), dir = V(Math.cos(a), 0, Math.sin(a)), a0 = V(0, y + .02, 0), end = dir.clone().multiplyScalar(len).add(V(0, y - len * .34, 0)), line = bend(a0, end, -len * .10, 5); limb(t, line, .0035, .001);
+      const side = V(-dir.z, 0, dir.x), m = Math.round(26 + 190 * len / .3);
+      for (let j = 0; j < m; j++) { const u = Math.pow(rnd(), .7), at = a0.clone().lerp(end, u).add(V(0, -Math.sin(u * Math.PI) * len * .1 - rnd() * .012, 0)).addScaledVector(side, gauss() * len * .13 * (1.15 - u)), along = dir.clone().addScaledVector(side, gauss() * .7).add(V(0, -.45, 0)).normalize(); t.leaves.push([at, along, V(gauss() * .3, 1, gauss() * .3).addScaledVector(dir, .55).normalize(), span(.014, .026), span(.004, .007), span(.75, 1.2)]); }
+    }
+  }
+  return t;
+}
+function pine(count, wide, low) {
+  const t = tree(), lean = span(-.04, .04), at = y => V(lean * y * y, y, -lean * .5 * y); limb(t, [0, .25, .5, .75, .97].map(at), .02, .005);
+  for (let i = 0; i < count; i++) {
+    const k = (i + .5) / count, y = low + (.96 - low) * k, a = i * 2.4 + span(-.4, .4), len = wide * (1 - Math.pow(Math.abs(k - .35) / .72, 1.8)) * span(.55, 1.05), end = at(y).add(V(Math.cos(a) * len, len * span(.05, .3), Math.sin(a) * len)); limb(t, bend(at(y - .02), end, .01, 5), .006, .0015);
+    for (let p = 0; p < 3; p++) { const c = at(y).lerp(end, [1, .72, .45][p]).add(V(gauss() * .015, .012, gauss() * .015)), r = .058 * [1, .9, .7][p] * span(.8, 1.2);
+      for (let j = 0; j < 210; j++) { const d = V(gauss(), Math.abs(gauss()) * .55 - .12, gauss()).normalize(); t.leaves.push([c.clone().addScaledVector(d, r * Math.pow(rnd(), .5)), d.clone().add(V(gauss(), gauss(), gauss()).multiplyScalar(.3)).normalize(), d.clone().add(V(0, .8, 0)).normalize(), span(.018, .030), span(.0028, .0045), span(.75, 1.2)]); } }
+  }
+  return t;
+}
+function palm(n) {
+  const t = tree(), lean = span(-.09, .09), top = V(lean, .76, 0); limb(t, [V(0, 0, 0), V(lean * .2, .25, 0), V(lean * .55, .52, 0), top], .019, .012);
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4, k = i / n, rise = 1.15 - 1.9 * k, dir = V(Math.cos(a), 0, Math.sin(a)), len = span(.30, .38), pts = []; let p = top.clone().add(V(0, .01, 0)), el = rise;
+    for (let j = 0; j <= 14; j++) { pts.push(p.clone()); p = p.clone().addScaledVector(dir, Math.cos(el) * len / 14).add(V(0, Math.sin(el) * len / 14, 0)); el -= .085 + .02 * j / 6; }
+    limb(t, pts, .0032, .001); const side = V(-dir.z, 0, dir.x);
+    for (let j = 1; j < 60; j++) for (const s of [-1, 1]) { const u = j / 60 * 14, q = pts[Math.floor(u)].clone().lerp(pts[Math.min(14, Math.floor(u) + 1)], u % 1), along = side.clone().multiplyScalar(s).addScaledVector(dir, .55).add(V(0, -.55, 0)).normalize(), l = .085 * Math.sin(Math.PI * Math.min(1, .16 + j / 66)); t.leaves.push([q.clone().addScaledVector(along, l * .5), along, V(0, 1, 0).addScaledVector(side, s * .5).normalize(), l * .5, .0036, span(.8, 1.15) * (k > .8 ? .8 : 1)]); }
+  }
+  return t;
+}
+function bare(wide) {
+  const t = tree(), grow = (p, d, len, r, depth) => { const q = p.clone().addScaledVector(d, len * .5).add(V(gauss(), gauss(), gauss()).multiplyScalar(len * .03)), e = q.clone().addScaledVector(d, len * .5); t.limbs.push([p, q, r, r * .88], [q, e, r * .88, r * .74]); if (!depth) return;
+    const n = depth > 5 ? 3 : rnd() < .35 ? 3 : 2, a0 = rnd() * 6.28; for (let i = 0; i < n; i++) { const a = a0 + i * 6.28 / n + gauss() * .3, s = d.clone().cross(Math.abs(d.y) > .9 ? V(1, 0, 0) : up).normalize(), u = s.clone().cross(d), nd = d.clone().addScaledVector(s, Math.cos(a) * wide * span(.7, 1.2)).addScaledVector(u, Math.sin(a) * wide * span(.7, 1.2)).add(V(0, .13, 0)).normalize(); grow(e, nd, len * span(.68, .86), r * span(.56, .70), depth - 1); } };
+  grow(V(0, 0, 0), V(gauss() * .03, 1, gauss() * .03).normalize(), .26, .021, 8); return t;
+}
+const TREES = [
+  () => broad({ bole: .10, wide: .40, clumps: 46 }), () => broad({ bole: .15, wide: .44, clumps: 40, squeeze: .85 }), () => broad({ bole: .08, wide: .36, clumps: 42, squeeze: 1.15 }), () => broad({ bole: .13, wide: .42, clumps: 48, top: .95 }),
+  () => broad({ bole: .18, wide: .24, clumps: 46, leaf: .0095 }), () => broad({ bole: .26, wide: .27, clumps: 40, leaf: .0095, squeeze: .9 }), () => broad({ bole: .14, wide: .21, clumps: 44, leaf: .009, squeeze: 1.2 }), () => broad({ bole: .02, wide: .52, clumps: 44, top: .9, leaf: .018, per: 480 }),
+  () => spruce(30, .23), () => spruce(24, .27), () => pine(20, .27, .42), () => pine(24, .23, .32),
+  () => palm(26), () => palm(32), () => bare(.62), () => bare(.5),
+];
+
+/** How much sky reaches each point: leaves are counted into a coarse grid, then looked through in a few directions. */
+function shade(t) {
+  const N = 36, g = new Float32Array(N * N * N), cell = v => Math.floor((v + .6) / 1.2 * N), at = (x, y, z) => x < 0 || y < 0 || z < 0 || x >= N || y >= N || z >= N ? 0 : g[(z * N + y) * N + x];
+  for (const [p, , , l, w] of t.leaves) { const x = cell(p.x), y = cell(p.y - .5), z = cell(p.z); if (x >= 0 && x < N && y >= 0 && y < N && z >= 0 && z < N) g[(z * N + y) * N + x] += l * w * 2 / (1.2 / N) ** 2; }
+  const dirs = [[0, 1, 0], [.7, .7, 0], [-.7, .7, 0], [0, .7, .7], [0, .7, -.7], [.8, .2, .55], [-.8, .2, .55], [.8, .2, -.55], [-.8, .2, -.55], [0, -.2, 1]];
+  return p => { let s = 0, w = 0; for (const [i, d] of dirs.entries()) { let block = 0; for (let k = 1.3; k < 11; k++) block += at(cell(p.x + d[0] * k * 1.2 / N), cell(p.y - .5 + d[1] * k * 1.2 / N), cell(p.z + d[2] * k * 1.2 / N)); const f = i === 0 ? 2 : i < 5 ? 1.3 : 1; s += Math.exp(-block * .62) * f; w += f; } return s / w; };
+}
+function mesh(t) {
+  const pos = [], nor = [], tint = [], uv = [], sky = shade(t), quad = (a, b, c, d, n, v) => { for (const [p, u] of [[a, [-1, -1]], [b, [1, -1]], [c, [1, 1]], [a, [-1, -1]], [c, [1, 1]], [d, [-1, 1]]]) { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); tint.push(v[0], v[1]); uv.push(...u); } };
+  for (const [p, along, out, l, w, tone] of t.leaves) { const s = along.clone().cross(out).normalize().multiplyScalar(w), a = along.clone().multiplyScalar(l), v = [tone * (.18 + .82 * sky(p)), 0]; quad(p.clone().sub(s).sub(a), p.clone().add(s).sub(a), p.clone().add(s).add(a), p.clone().sub(s).add(a), out, v); }
+  for (const [a, b, r0, r1] of t.limbs) { const d = b.clone().sub(a).normalize(), s = d.clone().cross(Math.abs(d.y) > .95 ? V(1, 0, 0) : up).normalize(), u = s.clone().cross(d), k = 7, v = [.35 + .65 * sky(a), 1];
+    for (let i = 0; i < k; i++) { const f = j => s.clone().multiplyScalar(Math.cos(j / k * 6.2832)).addScaledVector(u, Math.sin(j / k * 6.2832)), n0 = f(i), n1 = f(i + 1); quad(a.clone().addScaledVector(n0, r0), a.clone().addScaledVector(n1, r0), b.clone().addScaledVector(n1, r1), b.clone().addScaledVector(n0, r1), f(i + .5), v); } }
+  const g = new T.BufferGeometry(); for (const [n, a, k] of [['position', pos, 3], ['aN', nor, 3], ['aT', tint, 2], ['aU', uv, 2]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(a), k)); return [g, pos];
+}
+const part = new URLSearchParams(location.search).get('part') === 'normal' ? 1 : 0, r = new T.WebGLRenderer({ canvas: document.querySelector('canvas'), antialias: false, preserveDrawingBuffer: true, alpha: true, premultipliedAlpha: false }); T.ColorManagement.enabled = false; r.outputColorSpace = T.LinearSRGBColorSpace; r.setClearColor(0, 0); r.autoClear = false; r.clear();
+for (const [i, make] of TREES.entries()) {
+  const [g, pos] = mesh(make()); let x0 = 0, x1 = 0, y1 = 0; for (let k = 0; k < pos.length; k += 3) { x0 = Math.min(x0, pos[k]); x1 = Math.max(x1, pos[k]); y1 = Math.max(y1, pos[k + 1]); }
+  const half = Math.max(-x0, x1) * 1.03, m = new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: { uS: { value: new T.Vector2(1 / half, 2 / (y1 * 1.02)) }, uPart: { value: part } },
+    vertexShader: `in vec3 aN; in vec2 aT, aU; uniform vec2 uS; out vec3 vN; out vec2 vT, vU; void main() { vN = aN; vT = aT; vU = aU; gl_Position = vec4(position.x * uS.x, position.y * uS.y - 1., -position.z * .6, 1.); }`, // the trunk stays in the middle of its cell
+    fragmentShader: `precision highp float; in vec3 vN; in vec2 vT, vU; uniform int uPart; out vec4 o; void main() { if (vT.y < .5 && abs(vU.x) > (1. - vU.y * vU.y) * 1.05) discard; vec3 n = normalize(vN); if (n.z < 0.) n = vT.y > .5 ? -n : normalize(n * vec3(1., 1., -.35));
+      float shade = vT.y > .5 ? .02 + .22 * clamp(vT.x * (.75 + .25 * n.z), 0., 1.) : .30 + .70 * clamp(vT.x * (.86 + .14 * abs(vU.x)), 0., 1.); o = uPart == 1 ? vec4(n * .5 + .5, 1.) : vec4(vec3(shade), 1.); }` }); // bark is stored below .25, leaves above .30
+  const s = new T.Scene(), q = new T.Mesh(g, m); q.frustumCulled = false; s.add(q); r.setViewport((i % 4) * 1024 + 12, (3 - Math.floor(i / 4)) * 1024 + 4, 1000, 1016); r.render(s, new T.PerspectiveCamera()); g.dispose(); m.dispose();
+}
+window.done = true;
+</script>

@@ -32,7 +32,7 @@ export function cameraPath(place) {
     return best;
   });
   const CENTER = new T.Vector3(-150, 0, 150).multiplyScalar(scale * U);
-  const pose = { pos: v(), quat: new T.Quaternion(), k: 1, cx: 0, cy: 0, sky: 0, ex: 1, trees: 0, mark: 1 };
+  const pose = { pos: v(), quat: new T.Quaternion(), k: 1, cx: 0, cy: 0, sky: 0, ex: 1, trees: 0, mark: 1, trail: 0, spot: 0, level: 1 }; // spot: the nearest one; level: how far the water's own height can be trusted between two spots
   const lens = (s, { vw, vh, photo }) => s === spots[0] ? Math.tan(rad(s.hfov / 2)) / (photo.w / 2) : Math.tan(rad(Math.max(s.hfov, LOOK.minLens) / 2)) / (Math.max(vw, vh * .9) / 2);
 
   /** From the overview (t = 0) to a spot (t = 1). Distance shrinks by a steady ratio, so the drop feels even all the way in. */
@@ -50,14 +50,14 @@ export function cameraPath(place) {
     const kO = Math.tan(rad(17)) / Math.min(vh * .5, vw * (tall ? .56 : .32)), kP = lens(spot, size), z = smooth(.15, .85, e), cover = spot === spots[0];
     pose.k = Math.exp(mix(Math.log(kO), Math.log(kP), z));
     pose.cx = mix(tall ? vw * .5 : vw * .635, cover ? photo.x : vw / 2, z); pose.cy = mix(tall ? vh * .40 : vh * .45, cover ? photo.y : vh / 2, z);
-    pose.sky = smooth(.20, .50, e); pose.ex = ex; pose.trees = smooth(.42, .70, e); pose.mark = 1 - smooth(.34, .56, e);
+    pose.sky = smooth(.20, .50, e); pose.ex = ex; pose.trees = smooth(.42, .70, e); pose.mark = 1 - smooth(.34, .56, e); pose.trail = 1 - smooth(.90, .985, t); pose.spot = spots.indexOf(spot); pose.level = 1;
   }
   function glide(leg, size) {
     const i = Math.min(Math.floor(leg), spots.length - 2), t = leg - i, a = spots[i], b = spots[i + 1], { vw, vh, photo } = size, hop = hops[i];
     pose.pos.lerpVectors(a.pos, b.pos, t).multiplyScalar(U); pose.pos.y += Math.sin(clamp(t) * PI) ** hop.p * hop.h * U;
     pose.quat.slerpQuaternions(a.quat, b.quat, smooth(.05, .95, t));
     const first = i ? 1 : t; pose.k = mix(lens(a, size), lens(b, size), t); pose.cx = mix(photo.x, vw / 2, first); pose.cy = mix(photo.y, vh / 2, first);
-    pose.sky = 1; pose.ex = 1; pose.trees = 1; pose.mark = 0;
+    pose.sky = 1; pose.ex = 1; pose.trees = 1; pose.mark = 0; pose.trail = 0; pose.spot = t < .5 ? i : i + 1; pose.level = a.mirror === b.mirror ? 1 : smooth(.04, .25, Math.abs(t - .5));
   }
   const inAz = spots[0].yaw + 180 + LOOK.swingIn;
   /** s: { dive 0..1, leg 0..spots-1, lift 0..1, end }. end is the spot the way out starts from, normally the last photo's; the place's last spot when left out. */
