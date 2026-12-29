@@ -116,15 +116,21 @@ export const buildings = {
 };
 
 export const trees = {
-  vertexShader: /* glsl */`in vec4 aP; in vec4 aC; uniform float uEx, uGrow, uCity; out vec2 vQ; out vec4 vC; out vec3 vRel; out float vS;
-    void main() { vQ = position.xy; vC = aC; vS = fract(aP.x * .137 + aP.z * .071);
+  vertexShader: /* glsl */`in vec4 aP; in vec4 aC; uniform float uEx, uGrow, uCity; out vec2 vQ; out vec4 vC; out vec3 vRel; out float vS; out float vTrunk;
+    void main() { vQ = position.xy; vTrunk = 0.; vC = aC; vS = fract(aP.x * .137 + aP.z * .071);
       vec3 c = vec3(aP.x, (aP.y + (aC.a < 0. ? 5. : mix(10.5 + vS * 4., aP.w * 1.25, uCity))) * uEx, aP.z) * ${U}; float d = distance(c, cameraPosition) * 100.;
       float g = uGrow * smoothstep(6., 26., d) * smoothstep(4400., 3000., d); // never fills the lens
       vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = normalize(mix(vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), vec3(0., 1., 0.), .45));
+      if (uCity > .5 && aC.a >= 0.) { // town trees stand clear of the ground: near ones reach down to it with a trunk, and they grow from the ground up
+        c.y = (aP.y * uEx + aP.w * 1.25 * g) * ${U}; vTrunk = smoothstep(380., 260., d / projectionMatrix[1][1]); // judged by size on screen, so a long lens shows them too
+       
+        if (vQ.y < 0. && vTrunk > 0.) vQ.y = -min(1.3 / ((.80 + vS * .35) * max(up.y, .3)), 3.);
+      }
       vec3 w = c + (rt * vQ.x * .72 + up * vQ.y * (.80 + vS * .35)) * aP.w * g * ${U}; vRel = w - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
-  fragmentShader: /* glsl */`in vec2 vQ; in vec4 vC; in vec3 vRel; in float vS; uniform vec3 uLeaf;
+  fragmentShader: /* glsl */`in vec2 vQ; in vec4 vC; in vec3 vRel; in float vS; in float vTrunk; uniform vec3 uLeaf;
     void main() { vec2 t = vQ * .11 + vS * vec2(7.3, 3.1); vec4 n = texture(uNoise, t), n2 = texture(uNoise, mat2(.8, .6, -.6, .8) * t * 2.7);
-      float r = length(vQ) + (n.b - .5) * .46 + (n2.a - .5) * .34 + smoothstep(-.2, -1., vQ.y) * .12, a = clamp((.84 - r) / max(fwidth(r), .001) + .5, 0., 1.); if (a < .02) discard;
+      float r = length(vQ) + (n.b - .5) * .46 + (n2.a - .5) * .34 + smoothstep(-.2, -1., vQ.y) * .12, a = clamp((.84 - r) / max(fwidth(r), .001) + .5, 0., 1.);
+      float wide = .055 + .03 * smoothstep(-.9, -1.5, vQ.y), bark = vTrunk * step(vQ.y, -.45) * clamp((wide - abs(vQ.x + (n.g - .5) * .05)) / max(fwidth(vQ.x), .001) + .5, 0., 1.); if (max(a, bark) < .02) discard;
       vec3 F = -normalize(vRel), Rt = normalize(cross(vec3(0., 1., 0.), F)), Up = cross(F, Rt); float leaf = texture(uNoise, mat2(.6, .8, -.8, .6) * t * 6.1).a;
       vec3 c;
       if (vC.a < 0.) c = vC.rgb * (.42 + .72 * smoothstep(-.9, .7, vQ.y + (n2.a - .5) * .6 + dot(Rt, uLight) * vQ.x * .5)) * (.74 + vS * .52);
@@ -132,6 +138,10 @@ export const trees = {
         vec2 b = vQ + (vec2(n.b, n2.b) - .5) * 1.1; vec3 N = normalize(Rt * b.x + Up * b.y + F * sqrt(max(.12, 1. - dot(b, b))));
         float sunl = max(dot(N, uLight) + .18, 0.) / 1.18 * mix(.30, 1., vC.a) * smoothstep(-.9, .35, vQ.y + n.b * .4);
         c = tone(vC.rgb * uLeaf * (.34 + n2.a * .5 + leaf * .56) * (.70 + vS * .5) * (sunl * uSunC + (.5 + .5 * N.y) * smoothstep(-1., .5, vQ.y) * uAmbC));
+      }
+      if (bark > 0.) { // the trunk shows wherever the leaves do not cover it
+        float side = clamp(vQ.x / wide, -1., 1.); vec3 N = Rt * side + F * sqrt(1. - side * side);
+        c = mix(tone(vec3(.115, .088, .064) * (.75 + leaf * .5) * (max(dot(N, uLight), 0.) * uSunC + .6 * uAmbC)), c, a); a = max(a, bark);
       }
       outC = vec4(haze(c, vRel), a); }`,
 };
