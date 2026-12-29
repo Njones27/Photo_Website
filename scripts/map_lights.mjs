@@ -1,6 +1,7 @@
 // The lights on the home page's map, made from the pins in locations.json. Run it after adding a pin, and commit the list it writes.
 //
-//   node scripts/map_lights.mjs <locations.json>     writes site/loc/atlas/lights.json
+//   node scripts/map_lights.mjs <locations.json>            writes site/loc/atlas/lights.json
+//   node scripts/map_lights.mjs <locations.json> --check    only compares the committed list with the pins
 //
 // The full locations file stays on Nathan's Mac: this repository is public, and the file names private places. Only the list goes in git.
 //
@@ -11,6 +12,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { toKm } from '../site/shared/scene/earth.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), TOWN = 40, STATES = { Indiana: { lat: 39.9, lng: -86.28 }, Kentucky: { lat: 37.53, lng: -85.3 } };
 const km = (a, b) => { const r = Math.PI / 180, h = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
@@ -33,9 +35,38 @@ export function lightsFrom({ places }) {
   return out.map(({ id, lat, lng, albums, near }) => ({ id, lat: +lat.toFixed(2), lng: +lng.toFixed(2), albums, ...(Object.keys(near).length && { near }) }));
 }
 
+/** Stops if a light is off the map, an album is on two lights, or an album with a 3D place has no light. The build runs this: it needs no private file. */
+export function checkLights(lights, withPlace) {
+  const { center, layers: [{ box: [x0, y0, x1, y1] }] } = JSON.parse(readFileSync(join(ROOT, 'site/loc/atlas/atlas.json'), 'utf8')), seen = new Set();
+  for (const l of lights) {
+    const [x, y] = toKm(l.lat, l.lng, center);
+    if (!(x > x0 && x < x1 && y > y0 && y < y1)) throw new Error(`[lights] ${l.id} is not on the map`);
+    for (const k of l.albums) { if (seen.has(k)) throw new Error(`[lights] ${k} is on two lights`); seen.add(k); }
+  }
+  const dark = withPlace.filter(k => !seen.has(k)); if (dark.length) throw new Error(`[lights] no light for ${dark.join(', ')}: run scripts/map_lights.mjs with the full locations file`);
+}
+
+/** Stops if a light stands more than 1 km, measured on the map, from the middle of the pins it is for, or is too far from a place that shares it. */
+export function checkPins(lights, { places }) {
+  const { center } = JSON.parse(readFileSync(join(ROOT, 'site/loc/atlas/atlas.json'), 'utf8')), off = (a, b) => { const p = toKm(a.lat, a.lng, center), q = toKm(b.lat, b.lng, center); return Math.hypot(p[0] - q[0], p[1] - q[1]); };
+  const groups = new Map();
+  for (const [id, p] of Object.entries(places)) for (const k of Object.keys(p.albums)) {
+    const l = lights.find(o => o.albums.includes(k)); if (!l) throw new Error(`[lights] no light for ${k}`);
+    if (p.area_only && l.near?.[k] !== p.label) throw new Error(`[lights] ${k} should be labelled ${p.label}`);
+    const pins = p.spots.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng)), at = p.area_only ? [STATES[p.label] ?? p] : pins.length ? pins : [p];
+    if (!groups.has(l)) groups.set(l, new Map()); groups.get(l).set(id, { at, wide: p.area_only });
+  }
+  for (const [l, all] of groups) {
+    const exact = [...all.values()].filter(p => !p.wide), d = off(l, middle((exact.length ? exact : [...all.values()]).flatMap(p => p.at)));
+    if (d > 1) throw new Error(`[lights] ${l.id} is ${d.toFixed(1)} km from its pins`);
+    for (const [id, p] of all) if (off(l, middle(p.at)) > TOWN * 1.1) throw new Error(`[lights] ${id} is too far from the light ${l.id}`);
+  }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!process.argv[2]) throw new Error('Say which locations file to read: the full one, not the older copy in content/.');
-  const lights = lightsFrom(JSON.parse(readFileSync(process.argv[2], 'utf8')));
-  writeFileSync(join(ROOT, 'site/loc/atlas/lights.json'), `${JSON.stringify(lights)}\n`);
+  const file = join(ROOT, 'site/loc/atlas/lights.json'), all = JSON.parse(readFileSync(process.argv[2], 'utf8')), check = process.argv[3] === '--check', lights = check ? JSON.parse(readFileSync(file, 'utf8')) : lightsFrom(all);
+  checkLights(lights, []); checkPins(lights, all);
+  if (!check) writeFileSync(file, `${JSON.stringify(lights)}\n`);
   for (const l of lights) console.log(l.id.padEnd(14), l.lat, l.lng, l.albums.join(' '));
 }
