@@ -114,12 +114,12 @@ img { max-width: 100%; }
 .map-copy p { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
 .lights { list-style: none; margin: 0; padding: 0; }
 .lights li { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.lights :is(a, button) { position: absolute; top: -22px; left: -17px; display: flex; align-items: center; gap: 3px; height: 44px; padding: 0 8px 0 0; border: 0; background: none; cursor: pointer; text-decoration: none; white-space: nowrap;
+.lights :is(a, button) { position: absolute; box-sizing: border-box; top: -22px; left: -17px; display: flex; align-items: center; gap: 3px; height: 44px; padding: 0 8px 0 0; border: 0; background: none; cursor: pointer; text-decoration: none; white-space: nowrap;
   font: 500 14px var(--text); color: var(--ink); text-shadow: 0 0 3px #06080b, 0 1px 10px #06080b; }
 .lights li[data-side="l"] > * { left: auto; right: -17px; flex-direction: row-reverse; padding: 0 0 0 8px; }
-.lights li[data-side="t"] > * { top: -48px; padding: 0 0 18px; left: 0; translate: -50% 0; } .lights li[data-side="b"] > * { top: 4px; padding: 18px 0 0; left: 0; translate: -50% 0; }
+.lights li[data-side="t"] > * { top: -35px; padding: 0 0 26px; left: 0; translate: -50% 0; } .lights li[data-side="b"] > * { top: -9px; padding: 26px 0 0; left: 0; translate: -50% 0; }
 .lights li:is([data-side="t"], [data-side="b"]) i { position: absolute; }
-.lights li[data-side="t"] i { left: calc(50% - 17px); bottom: -13px; } .lights li[data-side="b"] i { left: calc(50% - 17px); top: -21px; }
+.lights li[data-side="t"] i { left: calc(50% - 17px); bottom: -8px; } .lights li[data-side="b"] i { left: calc(50% - 17px); top: -8px; }
 .lights small { margin-left: 5px; font-size: 12px; font-weight: 500; color: #ffd696; }
 .lights i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle, #fff6e2 0 3px, rgba(255, 214, 150, .55) 4px, rgba(255, 190, 110, .16) 9px, transparent 16px); transition: scale .3s var(--ease-out); }
 .lights :is(a, button):is(:hover, :focus-visible) { color: #ffe3b3; } .lights :is(a, button):is(:hover, :focus-visible) i { scale: 1.5; }
@@ -131,8 +131,11 @@ img { max-width: 100%; }
 .places .map { position: relative; inset: auto; visibility: visible; aspect-ratio: 16 / 9; max-height: none; }
 .places .map-still { display: block; position: absolute; inset: 0; mask-image: linear-gradient(transparent, #000 16%, #000 82%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 82%, transparent); } .places .map-still img { width: 100%; height: 100%; }
 .places .map-copy { top: auto; bottom: 28px; } .places .map-data { top: auto; bottom: 10px; }
-@media (max-aspect-ratio: 1 / 1) { .places .map { aspect-ratio: 3 / 4; } }
+@media (max-aspect-ratio: 1 / 1) and (max-width: 760px) { .places .map { aspect-ratio: 9 / 16; } }
 @media (max-width: 760px) { .lights :is(a, button) { font-size: 13px; } }
+@media (max-width: 480px) and (min-height: 501px) and (max-height: 700px) { .lights :is(a, button) { font-size: 12px; } .lights small { margin-left: 4px; font-size: 11px; } }
+@media (max-width: 760px) { .map-copy::before { inset: -14px -40px; } }
+@media (max-width: 480px) and (max-height: 600px) { .hero.flies .map-copy { top: calc(100svh - 92px); } .hero.flies .map-copy p { display: none; } }
 @media (max-height: 500px) { .map-copy { top: calc(100svh - 92px); } .map-copy p { display: none; } }
 
 /* ---------- story index ---------- */
@@ -544,7 +547,7 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
     </section>
     <section class="places" id="places" aria-label="Map" hidden>
       <div class="map" id="map">
-        <picture class="map-still"><source media="(max-aspect-ratio: 1/1)" srcset="loc/atlas/still-tall.webp"><img src="loc/atlas/still.webp" alt="" loading="lazy" decoding="async"></picture>
+        <picture class="map-still"><source media="(max-aspect-ratio: 1/1) and (max-width: 760px)" srcset="loc/atlas/still-tall.webp"><img src="loc/atlas/still.webp" alt="" loading="lazy" decoding="async"></picture>
         <ul class="lights" id="lights"></ul>
         <div class="map-copy"><h2>Places</h2><p>Choose a light to see its photos.</p></div>
         <details class="map-data"><summary>Map data</summary><ul class="credit" id="map-credit"></ul></details>
@@ -1057,13 +1060,17 @@ const getAtlas = () => atlasData ??= Promise.all([...['loc/atlas/atlas.json', 'l
 async function placeStill() {
   const a = await getAtlas(), box = a.layers[0].box, { earth } = a; if ($('#places').hidden) return;
   a.ground ??= await fetch('loc/atlas/' + a.height.file).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none' })).then(p => earth.heights(p, box));
-  const { m, ex } = a.still[matchMedia('(max-aspect-ratio: 1/1)').matches ? 'tall' : 'wide'], w = homeMap.clientWidth, h = homeMap.clientHeight, els = [...$('#lights').children]; if (!w) return;
+  const { m, ex } = a.still[matchMedia('(max-aspect-ratio: 1/1) and (max-width: 760px)').matches ? 'tall' : 'wide'], w = homeMap.clientWidth, h = homeMap.clientHeight, els = [...$('#lights').children]; if (!w) return;
   const at = a.lights.map((l, i) => { const [x, y, z] = earth.onEarth(l.x, l.y, a.ground(l.x, l.y) * ex), q = m[3] * x + m[7] * y + m[11] * z + m[15];
     return { x: ((m[0] * x + m[4] * y + m[8] * z + m[12]) / q * .5 + .5) * w, y: (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / q * .5) * h, w: els[i].querySelector('span').offsetWidth }; });
   const sides = earth.placeNames(at, [10, 10, w - 10, h - 10]); els.forEach((el, i) => { el.style.left = `${at[i].x / w * 100}%`; el.style.top = `${at[i].y / h * 100}%`; el.dataset.side = sides[i]; });
 }
 addEventListener('resize', () => { if (!$('#places').hidden && atlasData) placeStill(); });
 const placeSheet = $('#place-sheet');
+/** The light a tap is for: the one whose name was touched, or else the nearest. Close together, their tap areas overlap. */
+const lightAt = (x, y) => { const all = [...$('#lights').children].map(li => ({ el: li.firstElementChild, name: li.querySelector('span').getBoundingClientRect(), dot: li.getBoundingClientRect() }));
+  return (all.find(({ name: n }) => x >= n.left && x <= n.right && y >= n.top && y <= n.bottom) ?? all.sort((a, b) => Math.hypot(a.dot.x - x, a.dot.y - y) - Math.hypot(b.dot.x - x, b.dot.y - y))[0]).el; };
+$('#lights').addEventListener('click', e => { if (!e.detail) return; const el = lightAt(e.clientX, e.clientY); if (!el.contains(e.target)) { e.preventDefault(); e.stopPropagation(); el.click(); } }, true); // detail 0: the keyboard, or the click made here
 $('#lights').addEventListener('click', async e => {
   const b = e.target.closest('[data-light]'); if (!b) return;
   const l = (await getAtlas()).lights[+b.dataset.light];
