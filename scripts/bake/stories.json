@@ -65,7 +65,7 @@
   }
  },
  "cape": {
-  "size_m": 22000, "origin": [0, -3800], "center": [28.5018, -80.625], "trail": "exhaust", "forms": {"4": 0.3}, "hfov_min": 36,
+  "size_m": 24000, "origin": [0, -4500], "center": [28.5082, -80.625], "trail": "exhaust", "forms": {"4": 0.3}, "hfov_min": 36,
   "spots": {
    "cape-beach": {"pitch": 6, "hfov": 40},
    "cape-launch": {"pitch": 14, "hfov": 50},
@@ -114,23 +114,23 @@
   "size_m": 4000, "hfov_min": 42,
   "spots": {
    "indy-circle": {"pitch": 20, "hfov": 50},
-   "indy-streets": {"pitch": 6},
+   "indy-streets": {"lat": 39.76814, "lng": -86.15821, "yaw": 97, "pitch": 9, "hfov": 58},
    "indy-statehouse": {"pitch": 5},
-   "indy-tree": {"pitch": 8}
+   "indy-tree": {"lat": 39.76762, "lng": -86.18004, "pitch": 8}
   }
  },
  "christmas-2025": {
   "size_m": 4000, "hfov_min": 42,
   "spots": {
    "christmas-2025-circle": {"pitch": 20, "hfov": 50},
-   "christmas-2025-theatre": {"pitch": 6},
+   "christmas-2025-theatre": {"lat": 39.76814, "lng": -86.15821, "yaw": 97, "pitch": 9, "hfov": 58},
    "christmas-2025-statehouse": {"pitch": 5}
   }
  },
  "lex": {
   "size_m": 6000, "hfov_min": 42,
   "spots": {
-   "lex-downtown": {"pitch": 9},
+   "lex-downtown": {"yaw": 318, "pitch": 9},
    "lex-railroad": {"pitch": 3},
    "lex-memorial-hall": {"pitch": 12},
    "lex-avenue": {"pitch": 2}
@@ -182,8 +182,8 @@
  "jc": {
   "size_m": 5000, "city": false, "hfov_min": 40,
   "spots": {
-   "jc-point": {"pitch": 1},
-   "jc-shore": {"pitch": 1}
+   "jc-point": {"lat": 38.08572, "lng": -83.45583, "yaw": 258, "pitch": 2},
+   "jc-shore": {"lat": 38.08536, "lng": -83.45696, "pitch": 1}
   }
  }
 }

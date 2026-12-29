@@ -273,12 +273,12 @@ def soldiers_sailors():
     m.prism(sq(8.4), 62, 63.6, DARK_METAL, bottom=True); m.prism(sq(9.6), 63.6, 65, STONE, bottom=True); m.prism(sq(7), 65, 69, STONE); m.windows((-3.5, -3.5), (3.5, -3.5), (66,), 1.2, 2, 2.1); m.windows((3.5, 3.5), (-3.5, 3.5), (66,), 1.2, 2, 2.1); m.windows((3.5, -3.5), (3.5, 3.5), (66,), 1.2, 2, 2.1); m.windows((-3.5, 3.5), (-3.5, -3.5), (66,), 1.2, 2, 2.1)
     m.prism(sq(7.8), 69, 70, STONE, bottom=True); m.lathe([(3, 70), (2.6, 73.5), (2.9, 74), (1.6, 74.8)], 16, STONE)
     m.lathe([(1.5, 74.6), (1.15, 77.5), (.75, 80), (.95, 81.8), (.45, 83)], 12, DARK_METAL); m.dome(.6, 82.9, 1.2, 10, DARK_METAL, rings=4); tube(m, (.6, 0, 81.6), (2.2, 0, 86.5), .45, .3, DARK_METAL); tube(m, (-.7, 0, 81.4), (-1.7, 0, 78), .4, .3, DARK_METAL)       # Victory with her torch
-    n = 52; k = 26                  # garlands of lights from the balcony to the edge of the circle
+    n = 52; k = 24                  # garlands of lights from the balcony to the edge of the circle
     for i in range(n):
         t = 2 * math.pi * i / n; c, s = math.cos(t), math.sin(t)
         for j in range(k):
-            f = (j + .5 * (i % 2)) / k; r, z = 5 + 29 * f, 62 - 60 * f - 6 * f * (1 - f); p = np.array([r * c, r * s, z]); e = .2; q = [p + np.array(v) * e for v in ((1, 1, 1), (-1, -1, 1), (-1, 1, -1), (1, -1, -1))]
-            for a in ((0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)): m.face([q[v] for v in a], LAMP)
+            f = (j + .5 * (i % 2)) / k; r, z = 5 + 29 * f, 62 - 60 * f - 6 * f * (1 - f); p = np.array([r * c, r * s, z]); e = .13; q = [p + np.array(v) * e for v in ((1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+            for a in ((0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (1, 0, 5), (2, 1, 5), (3, 2, 5), (0, 3, 5)): m.face([q[v] for v in a], LAMP)
     return m
 
 

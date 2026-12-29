@@ -53,7 +53,11 @@ class Area:
                 q = dict(bbox=f"{X(w)},{Y(s)},{X(e)},{Y(nn)}", bboxSR=3857, imageSR=3857, size=f"{m * over},{m * over}", format="tiff", pixelType="F32",
                          interpolation="RSP_BilinearInterpolation", adjustAspectRatio="false", f="image")
                 if curl(ELEVATION + "?" + urllib.parse.urlencode(q), f):
-                    a = np.array(Image.open(f)).astype("f4"); bad = ~(np.isfinite(a) & (a > -100) & (a < 6000))
+                    try: a = np.array(Image.open(f)).astype("f4")
+                    except OSError:              # the server cuts a piece that is all open sea a little short: a few KB instead of several MB
+                        if os.path.getsize(f) < (m * over) ** 2 * 4 / 100: return i, j, np.zeros((m, m), "f4")
+                        os.remove(f); continue
+                    bad = ~(np.isfinite(a) & (a > -100) & (a < 6000))
                     if bad.mean() < .001: a[bad] = np.median(a[~bad]); return i, j, a.reshape(m, over, m, over).mean((1, 3))
                     if bad.mean() == last:       # the same gap twice is open sea, not a hiccup. The values around a gap are blended with its filler, so they are dropped too
                         a[bad] = 0; a[ndimage.binary_dilation(bad, iterations=3) | (np.abs(a - ndimage.median_filter(a, 15)) > 40)] = 0; return i, j, a.reshape(m, over, m, over).mean((1, 3))
