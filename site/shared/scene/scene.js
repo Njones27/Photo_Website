@@ -62,13 +62,13 @@ export function createStage(canvas, box) {
   const noise = noiseTexture();
   const flatStack = new T.DataArrayTexture(new Uint8Array(4), 1, 1, 1); flatStack.needsUpdate = true;
   const target = (w, h, type, samples = 0) => new T.WebGLRenderTarget(w, h, { type, samples, depthBuffer: samples > 0, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, colorSpace: T.NoColorSpace }), hdr = bright ? T.HalfFloatType : T.UnsignedByteType;
-  const cloudMap = target(quality.clouds, quality.clouds / 4, T.UnsignedByteType), envMap = target(256, 128, T.UnsignedByteType); cloudMap.texture.wrapS = envMap.texture.wrapS = T.RepeatWrapping;
+  const cloudMap = target(quality.clouds, Math.round(quality.clouds / 3), T.UnsignedByteType), envMap = target(256, 128, T.UnsignedByteType); cloudMap.texture.wrapS = envMap.texture.wrapS = T.RepeatWrapping;
   const shadeMap = () => { const d = new T.DepthTexture(quality.shadow, quality.shadow, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; return new T.WebGLRenderTarget(quality.shadow, quality.shadow, { depthTexture: d }); }, shadeNear = shadeMap(), shadeAll = shadeMap(), sunCam = new T.OrthographicCamera();
   const shared = { uSun: vec(), uLight: vec(), uSky: num(), uEx: num(1), uNoise: val(noise), uLow: vec(), uMid: vec(), uHigh: vec(), uGlow: vec(), uGlowAmount: num(), uTint: vec(), uHazeM: num(1), uSunC: vec(), uAmbC: vec(), uSize: num(1), uStars: num(), uCloudLit: vec(), uCloudDark: vec(),
     uCloudMap: val(cloudMap.texture), uEnv: val(envMap.texture), uShadeNear: val(shadeNear.depthTexture), uShadeAll: val(shadeAll.depthTexture), uToNear: val(new T.Matrix4()), uToAll: val(new T.Matrix4()), uShadeOn: val(new T.Vector2(0, 0)) };
   const mirror = target(4, 4, hdr); mirror.depthBuffer = true;
   const own = {
-    uGrow: num(), uOpen: num(), uLow01: num(), uCrown: num(), uEdge: num(), uBox: vec(), uNear: val(blank), uKind: val(blank), uDetail: val(flatStack), uTrees: val(blank), uReach: val(new T.Vector2(...LOOK.detail)), uFine: num(1), uScale: num(1), uFarSize: num(1), uLeaf: vec(), uWindows: num(),
+    uGrow: num(), uOpen: num(), uLow01: num(), uCrown: num(), uEdge: num(), uBox: vec(), uNear: val(blank), uKind: val(blank), uDetail: val(flatStack), uTrees: val(blank), uReach: val(new T.Vector2(...LOOK.detail)), uFine: num(1), uGrade: vec(), uScale: num(1), uFarSize: num(1), uLeaf: vec(), uWindows: num(),
     uMask: val(blank), uDeep: vec(), uDeep2: vec(), uBank: vec(), uShallow: vec(), uGlint: vec(), uA: num(1), uPx: num(1), uMirror: val(mirror.texture), uMirrorOn: val(new T.Vector2()), uRes: val(new T.Vector2()), uZoom: val(new T.Vector2()), uTrailA: num(), uJet: num(),
   };
   const groundMap = val(blank), farMap = val(blank), scene = new T.Scene(), meshes = {}, empty = new T.BufferGeometry();
@@ -93,7 +93,7 @@ export function createStage(canvas, box) {
 
   const rt = target(4, 4, hdr, 4), glowMap = target(4, 4, hdr);
   const paint = (o, uniforms) => { const q = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, depthWrite: false, uniforms, vertexShader: o.vertexShader, fragmentShader: o.fragmentShader })), s = new T.Scene(); q.frustumCulled = false; s.add(q); return s; }, whole = o => ({ ...o, fragmentShader: S.COMMON + 'out vec4 outC;\n' + o.fragmentShader });
-  const cloudU = { uHeap: num(), uThin: num(), uSteps: val(phone ? 14 : 28) }, envU = { uLand: vec() }, cloudScene = paint(whole(S.clouds), { ...shared, uCloudMap: val(blank), uEnv: val(blank), ...cloudU }), envScene = paint(whole(S.env), { ...shared, uEnv: val(blank), ...envU });
+  const cloudU = { uHeap: num(), uThin: num(), uSteps: val(phone ? 20 : 28) }, envU = { uLand: vec() }, cloudScene = paint(whole(S.clouds), { ...shared, uCloudMap: val(blank), uEnv: val(blank), ...cloudU }), envScene = paint(whole(S.env), { ...shared, uEnv: val(blank), ...envU });
   const settleU = { uT: val(blank) }, settleScene = paint(S.settle, settleU);
   const brightScene = paint(S.bright, { uT: val(rt.texture), uOver: num(bright ? 1 : .93) });
   const postU = { uT: val(rt.texture), uB: val(glowMap.texture), uC: val(new T.Vector2(.5, .5)), uBlur: num(), uSoft: num(), uDim: num(1), uFade: num(1), uGlowOn: num(), uRes: val(new T.Vector2()) }, post = paint(S.post, postU);
@@ -121,14 +121,14 @@ export function createStage(canvas, box) {
       geo.ground = gridMesh(place.xs, place.ys, place.H, meta.base_m, quality.gridStep); await step();
       geo.groundLow = coarser(geo.ground, Math.ceil((place.xs.length - 1) / quality.gridStep) + 1, Math.ceil((place.ys.length - 1) / quality.gridStep) + 1, quality.mirror.step);
       const path = cameraPath(place); geo.cut = skirt(place, 470 * path.scale);
-      if (meta.far) { const cell = meta.far.size_m / (meta.far.n - 1); geo.far = gridMesh(place.fx, place.fx, place.FH, meta.base_m + 3, 1, (x, y) => Math.max(Math.abs(x), Math.abs(y)) > half - cell / 2 + .5); }
+      if (meta.far) { const cell = meta.far.size_m / (meta.far.n - 1) * quality.farStep; geo.far = gridMesh(place.fx, place.fx, place.FH, meta.base_m + 3, quality.farStep, (x, y) => Math.max(Math.abs(x), Math.abs(y)) > half - cell / 2 + .5); }
       if (meta.water) { geo.water = new T.PlaneGeometry(meta.size_m, meta.size_m); geo.water.rotateX(-Math.PI / 2); }
       Object.assign(geo, markers(place, path.scale)); await step();
       let solid = null; if (place.buildings.length || place.models.length) { solid = solidMesh(place, quality.buildings); geo.solid = solid.geometry; await step(); }
       if (meta.pools?.length) geo.pools = poolMesh(place); if (meta.trail) geo.trail = trailMesh(place);
-      let trees = null; if (place.trees) { trees = treeMesh(place, quality); geo.trees = trees.geometry; await step(); }
+      let trees = null; if (place.trees) { trees = await treeMesh(place, quality, step); geo.trees = trees.geometry; await step(); }
       // keep only what drawing needs; the raw files can go
-      return { meta, path, geo, tex, trees: trees && { near: trees.near, all: trees.all }, solid: solid && { all: solid.all, upTo: solid.upTo }, highest: place.H.reduce((a, b) => Math.max(a, b), 0) - meta.base_m, city: place.buildings.length > 0, openWater: place.openWater, free, drop: () => place.close() };
+      return { meta, path, geo, tex, trees: trees && { near: trees.near, all: trees.all }, solid: solid && { all: solid.all, upTo: solid.upTo }, highest: place.H.reduce((a, b) => Math.max(a, b), 0) - meta.base_m, city: place.buildings.length > 2000, openWater: place.openWater, free, drop: () => place.close() };
     } catch (e) { free(); throw e; }
   }
 
@@ -139,7 +139,7 @@ export function createStage(canvas, box) {
     // trees and buildings take the light that was baked into the ground, warmed as in the pilot; older places fall back to the sky's own
     const l = meta.light, dir = l?.dir ?? meta.sun; shared.uLight.value.set(dir[0], dir[2], -dir[1]);
     set(shared.uSunC, l ? l.sun.map((c, i) => c * LOOK.warmSun[i]) : sky.sun); set(shared.uAmbC, l ? l.sky.map((c, i) => c * LOOK.warmShade[i]) : sky.ambient);
-    set(shared.uCloudLit, sky.cloudLit); set(shared.uCloudDark, sky.cloudDark); shared.uStars.value = sky.stars; own.uWindows.value = sky.windows; set(own.uLeaf, sky.leaf);
+    set(shared.uCloudLit, sky.cloudLit); set(shared.uCloudDark, sky.cloudDark); shared.uStars.value = sky.stars; own.uWindows.value = sky.windows; set(own.uLeaf, sky.leaf); set(own.uGrade, sky.land ?? [1, 1, 1]);
     set(own.uDeep, sky.deep); set(own.uDeep2, sky.deep2); set(own.uBank, sky.bank); set(own.uShallow, sky.shallow); set(own.uGlint, sky.glint);
     own.uOpen.value = p.openWater ? 1 : 0; own.uCrown.value = p.trees && !p.city ? 1 : 0; own.uEdge.value = meta.far ? 0 : 1; own.uScale.value = p.path.scale; own.uFarSize.value = meta.far?.size_m ?? 1;
     own.uBox.value.set(meta.near?.x ?? 0, meta.near?.y ?? 0, meta.near?.size_m ?? 0); own.uJet.value = meta.trail?.kind === 'exhaust' ? 1 : 0;

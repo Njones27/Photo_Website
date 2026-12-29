@@ -18,7 +18,7 @@ export const COMMON = /* glsl */`
   vec3 cloudy(vec3 d, float soft) {
     vec3 c = skyAt(d); if (d.y <= 0.) return c;
     vec3 k = textureLod(uCloudMap, onMap(d), soft).rgb; vec3 s = normalize(uSun + vec3(0., 1e-4, 0.)); float near = max(dot(d, s), 0.);
-    vec3 lit = mix(uCloudDark, uCloudLit, k.g) + uGlow * uGlowAmount * k.b * pow(near, 6.) * .5;      // thin edges shine toward the sun
+    vec3 lit = mix(uCloudDark, uCloudLit, k.g) + uGlow * uGlowAmount * k.b * pow(near, 6.) * .3;      // thin edges shine toward the sun
     return mix(c, mix(lit, c, .55 * smoothstep(.10, .0, d.y)), k.r * smoothstep(.0, .035, d.y));
   }
   vec3 room(vec3 d) { float g = exp(-abs(d.y + .52) * 3.2); return mix(vec3(.034, .042, .056), vec3(.135, .112, .092), g); }  // dark gallery light around the block
@@ -83,7 +83,7 @@ export const sky = {
   fragmentShader: /* glsl */`in vec3 vD; uniform vec3 uGlint; void main() { vec3 d = normalize(vD), c = room(d);
     if (uSky > 0.) {
       vec3 w = cloudy(d, 0.); float k = d.y > 0. ? textureLod(uCloudMap, onMap(d), 1.).r : 0.;
-      float s = dot(d, uSun); w += uGlint * (smoothstep(.99988, .99997, s) * 3. + pow(max(s, 0.), 900.) * .35) * (1. - k * .92) * step(0., uSun.y);
+      float s = dot(d, uSun); w += uGlint * (smoothstep(.99988, .99997, s) * 3. + pow(max(s, 0.), 900.) * .35) * (1. - k) * (1. - k) * step(0., uSun.y);
       if (uStars > 0. && d.y > 0.) {
         vec3 g = d * 170., id = floor(g); vec3 h = fract(sin(vec3(dot(id, vec3(127.1, 311.7, 74.7)), dot(id, vec3(269.5, 183.3, 246.1)), dot(id, vec3(113.5, 271.9, 124.6)))) * 43758.5453);
         if (h.x > .985) w += uStars * (1. - k) * smoothstep(.05, .35, d.y) * (.25 + .75 * h.y) * smoothstep(.34, .0, length(fract(g) - .5 - (h - .5) * .3));
@@ -130,7 +130,7 @@ export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; 
     }
     outC = vec4(haze(c, vRel), smoothstep(.35, .9, uSky)); }`;
 
-export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear, uKind; uniform sampler2DArray uDetail; uniform vec3 uBox; uniform vec2 uReach; uniform float uGrow, uCrown, uEdge, uLow01, uFine;
+export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear, uKind; uniform sampler2DArray uDetail; uniform vec3 uBox; uniform vec2 uReach; uniform float uGrow, uCrown, uEdge, uLow01, uFine; uniform vec3 uGrade;
   vec3 picture(vec2 m, float soft) {
     vec3 c = texture(uMap, m / uSize + .5, soft).rgb;
     vec2 n = vec2(m.x - uBox.x, m.y - (uBox.y - uBox.z)) / max(uBox.z, 1.), e = min(n, 1. - n); vec3 close = texture(uNear, clamp(n, 0., 1.), soft).rgb;
@@ -143,6 +143,9 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
     if (k < 1 || k > 7) { float hi = max(c.r, max(c.g, c.b)), sat = (hi - min(c.r, min(c.g, c.b))) / (hi + .01); k = c.g > max(c.r * .98, c.b * 1.06) ? hi < .3 ? 2 : 1 : sat < .14 ? 6 : 4; }
     return k;
   }
+  /** A material without a visible repeat: two shifted copies, mixed in soft patches. */
+  vec4 loose(vec2 p, float layer, vec2 m) { float k = texture(uNoise, m / 90.).b * 9., i = floor(k), f = smoothstep(.25, .75, k - i); vec2 x = dFdx(p), y = dFdy(p);
+    return mix(textureGrad(uDetail, vec3(p + sin(vec2(3., 7.) * i) * 5., layer), x, y), textureGrad(uDetail, vec3(p + sin(vec2(3., 7.) * (i + 1.)) * 5., layer), x, y), f); }
   /** The picture has a pixel for every half metre or two. Closer than that, the real material takes over the detail and the picture keeps the color. */
   vec3 underfoot(vec2 m, vec3 plain, float d) {
     float near = smoothstep(uReach.y, uReach.x, d); if (near <= 0.) return plain;
@@ -150,7 +153,7 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
     vec2 wob = (texture(uNoise, m / 21.).ba - .5) * 3. + (texture(uNoise, m / 5.3 + .2).ba - .5) * 1.2;
     vec3 c = mix(plain, picture(m + wob * uFine, 0.), low); vec3 soft = picture(m, 3.); c = max(c + (c - soft) * .22 * near, c * .75);
     int k = kindAt(m, soft); float layer = float(k - 1), rough = k == 1 ? 1. : k == 2 ? 1.15 : k == 5 ? 1.2 : k == 6 ? .55 : k == 3 ? .8 : .9;
-    vec4 a = texture(uDetail, vec3(m / 2.9, layer)), b = texture(uDetail, vec3(mat2(.6, .8, -.8, .6) * m / 11.3, layer)), e = texture(uDetail, vec3(mat2(.8, -.6, .6, .8) * m / 41., layer)); // each size fades by itself once its grains are smaller than a pixel
+    vec4 a = loose(m / 2.9, layer, m), b = loose(mat2(.6, .8, -.8, .6) * m / 11.3, layer, m + 31.), e = texture(uDetail, vec3(mat2(.8, -.6, .6, .8) * m / 41., layer)); // each size fades by itself once its grains are smaller than a pixel
     float l = (a.r - .5) * 1.15 + (b.r - .5) * .6 + (e.r - .5) * .45, tint = (a.g - .5) * .45 + (b.g - .5) * .4 + (e.g - .5) * .3;
     vec2 slope = (a.ba - .5) * 1.1 + (mat2(.6, -.8, .8, .6) * (b.ba - .5)) * .8; vec2 s = normalize(vec2(uLight.x, -uLight.z) + 1e-5);
     float patchy = texture(uNoise, m / 47.).b * .6 + texture(uNoise, m / 13. + .3).b * .4;
@@ -160,7 +163,7 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
     return c;
   }
   void main() { vec2 m = vec2(vM.x, -vM.z); vec3 c = picture(m, 0.);
-    float d = length(vRel) * 100.; c = underfoot(m, c, d);
+    float d = length(vRel) * 100.; c = underfoot(m, c, d) * mix(vec3(1.), uGrade, uSky);
     float crown = texture(uNoise, m / 820.).b * .55 + texture(uNoise, m / 1050. + .4).a * .45; c *= mix(1., .62 + crown * .76, uCrown * smoothstep(9000., 2500., d)); c = mix(c, c * vec3(.66, .56, .50), uCrown * uGrow * smoothstep(3600., 1200., d)); // crown-sized shading; darker under the trees once they stand
     c = haze(c, vRel);
     if (uEdge > 0.) { vec3 v = normalize(vRel); c = mix(c, skyAt(vec3(v.x, 0., v.z)), uSky * smoothstep(uSize * .36, uSize * .495, max(abs(m.x), abs(m.y)))); } // no land beyond the block: melt into the horizon
@@ -234,8 +237,8 @@ export const solid = {
         glow *= mix(1., .55 + .7 * smoothstep(-half_.y, half_.y, back.y), clear);                                                 // brighter toward the ceiling lamps
       } else if (kind >= 10 || kind == 5) { vec3 R = reflect(V, N); float fr = shine + (1. - shine) * pow(1. - max(-dot(V, N), 0.), 5.) * (1. - rough * .7); vec3 seen = around(R, rough); if (kind == 12) c = mix(base * .2, seen, .12 + .88 * fr); else if (kind == 13 || kind == 5) c = mix(c, seen * mix(vec3(1.), base * 1.6, .7), fr * .8); else c = mix(c, seen, fr * .35);
         vec3 H = normalize(uLight - V); float p = exp2(9. * (1. - rough)); c += sun * lit * pow(max(dot(N, H), 0.), p) * shine * p * .06; }
-      float dark = smoothstep(.0, .3, uWindows);
-      if ((flags & 2) == 2 && kind != 15) c += base * vec3(1., .80, .56) * dark * (1.05 * exp(-vUp / 55.) + .28) * (wall || kind > 10 ? 1. : .6) * (.75 + .25 * grime); // lamps at its foot after dark
+      float dark = smoothstep(.0, .3, uWindows), flood = smoothstep(.05, .75, uWindows) * (.62 + .22 * N.x + .16 * N.z) * clamp(1.15 - N.y, .12, 1.);
+      if ((flags & 2) == 2 && kind != 15) c += base * vec3(1., .80, .56) * flood * (.95 * exp(-vUp / 45.) + .25) * (wall || kind > 10 ? 1. : .6) * (.75 + .25 * grime); // lamps at its foot after dark
       c = tone(c) + glow * lampOn * dark * 1.55; if (kind == 15) c = mix(tone(base), vec3(1.6, 1.25, .8), dark);
       outC = vec4(haze(c, vRel), 1.); }`,
 };

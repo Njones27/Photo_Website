@@ -1,5 +1,5 @@
 // The five skies. Colors are display values, except the light on trees and buildings (sun, ambient), which is linear.
-// Ground pictures arrive with their light already baked in. clouds: how much of the sky the heaped ones fill, thin: the same for the high streaks.
+// Ground pictures arrive with their light already baked in. land, when given: a grade over the ground picture. clouds: how much of the sky the heaped ones fill, thin: the same for the high streaks.
 export const SKIES = {
   day: {
     low: [.80, .87, .93], mid: [.50, .70, .91], high: [.15, .38, .74], glow: [1, .98, .93], glowAmount: .35, tint: [.90, .95, 1], hazeKm: 14,
@@ -16,7 +16,7 @@ export const SKIES = {
   dusk: {
     low: [.80, .50, .40], mid: [.42, .37, .54], high: [.10, .14, .31], glow: [1, .54, .27], glowAmount: .9, tint: [.72, .72, .86], hazeKm: 9,
     clouds: .38, thin: .60, cloudLit: [.93, .59, .49], cloudDark: [.31, .27, .39], stars: .15,
-    sun: [1.1, .50, .30], ambient: [.26, .26, .38], leaf: [.95, .90, .95],
+    land: [1.16, .97, .90], sun: [1.1, .50, .30], ambient: [.26, .26, .38], leaf: [.95, .90, .95],
     deep: [.03, .06, .13], deep2: [.05, .09, .18], bank: [.06, .05, .07], shallow: [.09, .09, .12], glint: [1, .58, .34], windows: .38,
   },
   night: {

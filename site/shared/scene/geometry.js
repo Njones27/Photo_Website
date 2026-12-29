@@ -120,29 +120,29 @@ export function solidMesh(place, max) {
 }
 
 /** Trees that fill the farther slopes the baked ones do not reach. They take their color, and the baked light in it, from the ground picture. */
-function farTrees(place, q) {
+async function farTrees(place, q, step) {
   const { meta, half, heightAt, roofAt, trees } = place, n = 1024, c = new OffscreenCanvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(place.files.ground, 0, 0, n, n); const px = g.getImageData(0, 0, n, n).data;
   const colorAt = (x, y) => { const k = (clamp((y + half) / meta.size_m * n | 0, 0, n - 1) * n + clamp((x + half) / meta.size_m * n | 0, 0, n - 1)) * 4; return [px[k] / 255, px[k + 1] / 255, px[k + 2] / 255]; };
   const blueLight = meta.sky === 'night' || meta.sky === 'dusk', leafy = ([r, g, b]) => { const hi = Math.max(r, g, b); return (hi - Math.min(r, g, b)) / (hi + .01) >= (hi < .34 ? .24 : .34) && !(blueLight && b >= g) && b < g * 1.15; }; // not roads, fields, rock or water
-  const out = [], STEP = q.farTreeStep, edge = half * .98, shore = meta.water ? 3 : 0, cell = 40, planted = new Set(), key = (x, y) => Math.floor(x / cell) * 4096 + Math.floor(y / cell);
-  for (let i = 0; i < Math.min(trees.n, q.trees); i++) planted.add(key(trees.x[i], trees.y[i]));
+  const out = [], STEP = q.farTreeStep, edge = half * .98, shore = meta.water ? 3 : 0, cell = 220, planted = new Set(), key = (x, y) => Math.floor(x / cell) * 4096 + Math.floor(y / cell);
+  for (let i = 0; i < Math.min(trees.n, q.trees); i++) for (const a of [-1, 1]) for (const b of [-1, 1]) planted.add(key(trees.x[i] + a * cell / 2, trees.y[i] + b * cell / 2)); // near real ones, an empty spot is a real clearing
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let gy = -edge; gy < edge; gy += STEP) for (let gx = -edge; gx < edge; gx += STEP) {
-    const x = gx + rnd() * STEP, y = gy + rnd() * STEP, thin = rnd(); let want = 0;
+  let row = 0; for (let gy = -edge; gy < edge; gy += STEP) { if (++row % 24 === 0) await step(); for (let gx = -edge; gx < edge; gx += STEP) {
+    const x = gx + rnd() * STEP, y = gy + rnd() * STEP, thin = rnd(); let want = 0; if (planted.has(key(x, y))) continue;
     for (const s of meta.spots) { const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy); if (d > 4600) continue; const turn = Math.abs(((Math.atan2(dx, dy) / Math.PI * 180 - s.yaw + 540) % 360) - 180); if (turn < 55) want = Math.max(want, 2600 / d); }
-    if (thin > want || planted.has(key(x, y))) continue;
+    if (thin > want) continue;
     const h = heightAt(x, y); if (h < shore || roofAt(x, y) > 0) continue;
     const c = colorAt(x, y); if (!leafy(c)) continue;
     out.push([x, h, y, q.farTreeSize * (.75 + rnd() * .5), c, thin / want]);
-  }
+  } }
   return out.length > q.farTrees ? out.sort((a, b) => a[5] - b[5]).slice(0, q.farTrees) : out;
 }
 
 /** Which pictures in tex/trees.webp show each form: the first, and how many. */
 const PICTURES = [[0, 4], [4, 3], [8, 2], [10, 2], [12, 2], [14, 2], [7, 1], [0, 4]];
 /** Tree cards, the baked ones first and most important first, so weak devices can draw only those. */
-export function treeMesh(place, q) {
-  const { trees: t, meta: { trees: { palette } } } = place, far = place.buildings.length ? [] : farTrees(place, q), near = Math.min(t.n, q.trees), all = near + far.length; // in a town the baked trees already cover the whole block
+export async function treeMesh(place, q, step) {
+  const { trees: t, meta: { trees: { palette } } } = place, far = place.buildings.length > 2000 ? [] : await farTrees(place, q, step), near = Math.min(t.n, q.trees), all = near + far.length; // in a town the baked trees already cover the whole block
   const at = new Float32Array(all * 4), size = new Float32Array(all * 4), col = new Float32Array(all * 4), grow = t.n > near ? Math.min(1.25, (t.n / near) ** .25) : 1;
   for (let i = 0; i < near; i++) { const [first, n] = PICTURES[t.form[i]], v = t.vary[i]; at.set([t.x[i], t.z[i], -t.y[i], t.h[i] * (1 + (grow - 1) * .4)], i * 4); size.set([t.w[i] * grow, first + v % n, v, v & 16 ? -1 : 1], i * 4); col.set([...(palette[t.color[i]] ?? palette[0]), t.light[i]], i * 4); }
   far.forEach(([x, h, y, tall, c], k) => { const i = near + k, v = k * 7 & 31, warm = c[0] > c[1]; at.set([x, h, -y, tall], i * 4); size.set([tall * (warm || v & 1 ? .88 : .5), warm || v & 1 ? v % 7 : 10 + v % 2, v, v & 16 ? -1 : 1], i * 4); col.set([...c, -1], i * 4); });

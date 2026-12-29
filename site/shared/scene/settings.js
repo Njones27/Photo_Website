@@ -4,18 +4,19 @@ export const PHONE = {
   anisotropy: 4,       // texture sharpness at low angles
   hd: false,           // the 4096 px ground pictures
   gridStep: 2,         // use every nth terrain line
-  trees: 16000,        // baked trees, most important first
+  farStep: 2,          // and of the land beyond the block
+  trees: 26000,        // baked trees, most important first
   farTrees: 22000,     // most trees filled in on the slopes further out
   farTreeStep: 20,     // metres between them
   farTreeSize: 17,     // how tall
-  buildings: 9000,     // blocks, most visible first
+  buildings: 5000,     // blocks, most visible first
   shadow: 1024,        // shadow map size
-  clouds: 2048,        // width of the cloud picture, painted once a place
+  clouds: 3072,        // width of the cloud picture, painted once a place
   mirror: { scale: 1 / 3, step: 4, buildings: .25, trees: 0 }, // the reflection in water: its size, how coarse its land is, what share of the buildings and trees it shows
 };
 export const COMPUTER = {
-  dpr: 1.75, anisotropy: 8, hd: true, gridStep: 1, trees: 60000, farTrees: 70000, farTreeStep: 13, farTreeSize: 15, buildings: 40000,
-  shadow: 2048, clouds: 4096, mirror: { scale: 1 / 2, step: 4, buildings: .5, trees: .35 },
+  dpr: 1.75, anisotropy: 8, hd: true, gridStep: 1, farStep: 1, trees: 60000, farTrees: 40000, farTreeStep: 13, farTreeSize: 15, buildings: 13000,
+  shadow: 2048, clouds: 4096, mirror: { scale: 1 / 2, step: 4, buildings: .3, trees: .35 },
 };
 export const LOOK = {
   blurMax: .085,       // speed blur at its strongest, as a share of the screen; 0 turns it off
