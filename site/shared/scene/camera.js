@@ -59,10 +59,10 @@ export function cameraPath(place) {
     const first = i ? 1 : t; pose.k = mix(lens(a, size), lens(b, size), t); pose.cx = mix(photo.x, vw / 2, first); pose.cy = mix(photo.y, vh / 2, first);
     pose.sky = 1; pose.ex = 1; pose.trees = 1; pose.mark = 0;
   }
-  const last = spots.at(-1), inAz = spots[0].yaw + 180 + LOOK.swingIn, outAz = last.yaw + 180 + LOOK.swingOut;
-  /** s: { dive 0..1, leg 0..spots-1, lift 0..1 }. */
+  const inAz = spots[0].yaw + 180 + LOOK.swingIn;
+  /** s: { dive 0..1, leg 0..spots-1, lift 0..1, end }. end is the spot the way out starts from, normally the last photo's; the place's last spot when left out. */
   function at(s, turn, size) {
-    if (s.lift > 0) descend(1 - s.lift, last, outAz + turn * LOOK.spin, size);
+    if (s.lift > 0) { const last = spots[s.end] ?? spots.at(-1); descend(1 - s.lift, last, last.yaw + 180 + LOOK.swingOut + turn * LOOK.spin, size); }
     else if (s.leg > 0 && spots.length > 1) glide(s.leg, size);
     else descend(s.dive, spots[0], inAz + turn * LOOK.spin, size);
     return pose;

@@ -114,7 +114,7 @@ export function createStage(canvas, box) {
   /* ---------- drawing ---------- */
   const lastPos = new T.Vector3(), lastQ = new T.Quaternion(), tmp = new T.Vector3(); let blur = 0, fresh = true, drawn = '';
   /**
-   * s: dive, lift 0..1; leg 0..spots-1; hold 0..1 while a photo covers the scene; fade 1 shown, 0 dark (default 1).
+   * s: dive, lift 0..1; leg 0..spots-1; end, the spot to lift out from (default the last); hold 0..1 while a photo covers the scene; fade 1 shown, 0 dark (default 1).
    * Returns true while something is still settling. The same state twice draws nothing.
    */
   function draw(s, turn, dt) {

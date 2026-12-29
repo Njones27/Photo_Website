@@ -19,6 +19,7 @@ They need Node 24, Python with numpy and Pillow, and Google Chrome (`CHROME=<pat
     node poster.mjs ../../../loc/cr24           # writes poster.webp and poster-tall.webp into a place
     node compare.mjs /tmp/out && python3 diff.py /tmp/out    # side by side with the pilot
     node switch.mjs                             # ten changes of place, checking that nothing is left behind
+    node rest.mjs                               # a story among others: sleeps out of view, lifts from its last photo
     node shots.mjs /tmp/out dc,cr24 portrait    # pictures along a place's path
 
 `PILOT_PHOTOS` and `LOC` point the tools at the pilot's photos and at real places kept elsewhere.
