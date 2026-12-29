@@ -6,8 +6,8 @@ const random = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const inside = (ring, x, y) => { let q = false; for (let a = 0, c = ring.length - 1; a < ring.length; c = a++) if (ring[a][1] > y !== ring[c][1] > y && x < (ring[c][0] - ring[a][0]) * (y - ring[a][1]) / (ring[c][1] - ring[a][1]) + ring[a][0]) q = !q; return q; };
 
 /** Is there open lawn here? Also tells how far it is to the nearest road or walk. */
-function lawn({ meta: { near, pools }, kind, paths, roofAt }) {
-  const read = (p, each, ch, x, y) => { const u = (x - near.x) / near.size_m, v = (y - (near.y - near.size_m)) / near.size_m; if (u <= 0 || v <= 0 || u >= 1 || v >= 1) return 0; return p.data[((v * p.h | 0) * p.w + (u * p.w | 0)) * each + ch]; };
+function lawn({ meta: { near, pools, rich }, kind, paths, roofAt }) {
+  const box = [near.x, near.y, near.size_m, near.size_m], read = (p, each, ch, x, y) => { const [x0, y0, wide, tall] = p === paths && rich.ways || box, u = (x - x0) / wide, v = (y - (y0 - tall)) / tall; if (u <= 0 || v <= 0 || u >= 1 || v >= 1) return 0; return p.data[((v * p.h | 0) * p.w + (u * p.w | 0)) * each + ch]; };
   return (x, y) => { if (read(kind, 1, 0, x, y) > 2 || roofAt(x, y) > 0) return -1; const edge = -(Math.max(read(paths, 2, 0, x, y), read(paths, 2, 1, x, y)) - 128) / 20; return edge < .12 || pools?.some(p => inside(p.ring, x, y)) ? -1 : edge; };
 }
 /** The ground as it is drawn, which on a phone skips lines of the terrain. */

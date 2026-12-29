@@ -1,6 +1,6 @@
 """The models of the rich Washington: python3 scripts/bake/rich/models.py [names]. Shapes follow public dimensions, Nathan's own photos and OpenStreetMap."""
 from meshes import *
-import bmesh
+import bmesh, random, shapely
 
 TAU = 2 * math.pi
 
@@ -238,4 +238,104 @@ def bench(fine=True):
     for k in range(4): m.box(-.95, .95, -.05 + k * .13, .05 + k * .13, .43, .47, DARK_BRICK, bottom=True)
     for k in range(3): m.box(-.95, .95, -.14, -.10, .56 + k * .14, .66 + k * .14, DARK_BRICK, bottom=True)
     for x in (-.85, .85): m.box(x - .03, x + .03, -.12, .42, 0, .43, DARK); m.box(x - .03, x + .03, -.17, -.12, 0, .98, DARK)
+    return m
+
+
+# ---- buildings drawn from their real outline: the airport and the lodge by the Washington Monument
+def sides(ring, bay):
+    """The outline in pieces of about `bay` metres, counterclockwise: both ends, and the way out."""
+    for a, b in zip(ring, ring[1:]):
+        a, b = np.array(a, float), np.array(b, float); L = math.dist(a, b)
+        if L < .3: continue
+        n = max(1, round(L / bay)); o = np.array([(b - a)[1], -(b - a)[0]]) / L
+        for k in range(n): yield a + (b - a) * k / n, a + (b - a) * (k + 1) / n, o, L / n
+
+
+def outline(p, by=0., ease=1.): return list(shapely.geometry.polygon.orient(max(getattr(p.buffer(by, join_style=2), "geoms", [p.buffer(by, join_style=2)]), key=lambda g: g.area).simplify(ease)).exterior.coords)
+
+
+def lid(m, ring, z, mat):
+    import mapbox_earcut as cutter
+    V = np.array(ring)[:-1]
+    for t in cutter.triangulate_float64(V, np.array([len(V)], "<u4")).reshape(-1, 3):
+        f = [(*V[k], z) for k in t]; m.face(f if np.cross(np.subtract(f[1], f[0]), np.subtract(f[2], f[0]))[2] > 0 else f[::-1], mat)
+
+
+def strip(m, a, b, o, z0, z1, out, mat, top=None):
+    """A flat band on a wall, standing out from it. top: how far its upper edge leads back in."""
+    p, q = a + o * out, b + o * out; m.face([(*p, z0), (*q, z0), (*q, z1), (*p, z1)], mat)
+    if top is not None: r, s = a + o * top, b + o * top; m.face([(*p, z1), (*q, z1), (*s, z1), (*r, z1)], mat); m.face([(*r, z0), (*s, z0), (*q, z0), (*p, z0)], mat) if top < out else None
+
+
+def post(m, p, o, z0, z1, wide, deep, mat):
+    d = np.array([-o[1], o[0]]) * wide / 2; c = [p - d, p - d + o * deep, p + d + o * deep, p + d]
+    for u, v in ((c[1], c[0]), (c[2], c[1]), (c[3], c[2])): f = [(*u, z0), (*v, z0), (*v, z1), (*u, z1)]; m.face(f[::-1], mat)
+
+
+def hall(p, h, style, fine=True, seed=1):
+    """p: the outline in metres. style: terminal, hangar or garage."""
+    m = Mesh(); rnd = random.Random(seed); ring = outline(p, 0, .8 if fine else 2.5); bay = {"terminal": 6.2, "hangar": 7.5, "garage": 9.}[style] * (1 if fine else 4)
+    for a, b, o, l in sides(ring, bay):
+        d = (b - a) / l; at = lambda s: a + d * s
+        if style == "terminal":
+            floors = [(.9, 6.6), (8., h - 2.4)] if h > 13 else [(.9, h - 2.)]; strip(m, a, b, o, -2, .9, .12, PALE, 0)
+            for z0, z1 in floors:
+                strip(m, a, b, o, z0, z1, 0, CURTAIN)
+            if h > 13: strip(m, a, b, o, 6.6, 8., .30, PALE, 0)
+            if fine: post(m, a, o, -1, h - 2, .42, .55, WHITE)
+        elif style == "garage":
+            z = 0
+            while z < h - 1:
+                strip(m, a, b, o, z - (2 if z == 0 else 0), z + 1.15, .15, PALE, -.6); strip(m, a, b, o, z + 1.15, z + 3.3, -.9 if fine else 0, DARK); z += 3.3
+            post(m, a, o, -1, z, .7, .1, PALE); strip(m, a, b, o, z - .1, z + 1.1, .15, PALE, -.2); h_ = z
+        else:
+            big = l > 5 and math.dist(a, b) > 5; strip(m, a, b, o, -2, 1.1, .10, PALE, 0); strip(m, a, b, o, 1.1, h - 3.4, 0, PALE); strip(m, a, b, o, h - 3.4, h - 1.7, -.05, GLASS); strip(m, a, b, o, h - 1.7, h, 0, PALE)
+            if fine:
+                for k in range(int(l / 2.5)): post(m, at(1.2 + k * 2.5), o, 1.1, h - 3.4, .22, .16, WHITE)
+                post(m, a, o, -1, h, .6, .35, DARK_METAL)
+        if style != "garage": strip(m, a, b, o, h - (2.4 if h > 13 else 1.6), h + .5, .9 if style == "terminal" else .35, WHITE, 0)
+    top = h_ if style == "garage" else h; lid(m, ring, top, ASPHALT if style == "garage" else WEATHERED)
+    if style == "garage": return m
+    for a, b, o, l in sides(ring, 40): strip(m, b, a, -o, top - .1, top + .5, 0, PALE)       # the inside of the roof edge
+    q = shapely.Polygon(ring); r = np.array(q.minimum_rotated_rectangle.exterior.coords); u = r[1] - r[0]; u = u / np.hypot(*u); v = np.array([-u[1], u[0]]); wide, slim = q.buffer(-10), q.buffer(-4); c = np.array(q.centroid.coords[0])
+    P = (r[:4] - c) @ np.array([u, v]).T; G = 13.7                                                      # the domes of Terminal 2 stand on a grid of 45 feet
+    for i in np.arange(P[:, 0].min(), P[:, 0].max(), G):
+        for j in np.arange(P[:, 1].min(), P[:, 1].max(), G):
+            x, y = c + u * (i + G / 2) + v * (j + G / 2); here = shapely.Point(x, y)
+            if style == "terminal" and h > 13 and wide.contains(here):
+                n = 12 if fine else 6; m.lathe([(6.3, top), (6.3, top + .7)], n, WHITE, x, y); m.dome(6.1, top + .7, 2.3, n, PALE, x, y, 4 if fine else 2, 1.2); m.lathe([(1.2, top + 2.9), (1.2, top + 3.5), (0, top + 3.7)], 8 if fine else 5, GLASS, x, y)
+            elif slim.contains(here) and rnd.random() < (.42 if style == "terminal" else .3):
+                w, l_, t = rnd.uniform(1.2, 3), rnd.uniform(1.6, 5), rnd.uniform(1.1, 2.6); k = [tuple(np.array([x, y]) + u * sx * l_ + v * sy * w) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; m.prism(k, top, top + t, rnd.choice((PALE, PALE, WHITE, DARK_METAL)))
+                if fine: m.prism([tuple(np.array([x, y]) + u * (sx * l_ * .4 + l_ * .3) + v * sy * w * .5) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], top + t, top + t + .5, DARK_METAL)
+    return m
+
+
+def lodge(fine=True):
+    """The Washington Monument Lodge: a small house of white marble under a hipped roof of slate, a porch with columns to the east and west. 12 by 13.8 m."""
+    m = Mesh(); X, Y, H = 5.6, 6.5, 4.5; P = 1.35                                                     # P: how far the porches are cut in
+    m.box(-X - .25, X + .25, -Y - .25, Y + .25, -1, .32, WARM)
+    for s in (-1, 1): m.box(-X, X, min(s * 2.6, s * Y), max(s * 2.6, s * Y), .32, H, MARBLE)
+    m.box(-X + P, X - P, -2.6, 2.6, .32, H, MARBLE)
+    for s in (-1, 1):
+        for y in (-1.45, 1.45): m.column(s * (X - .3), y, .24, .32, H - .1, MARBLE, 16 if fine else 8)
+        for y in (-2.45, 2.45): m.box(*sorted((s * (X - .55), s * (X + .06))), y - .24, y + .24, .32, H, MARBLE)
+        x = s * (X - P); m.box(*sorted((x, x + s * .10)), -.95, .95, .32, 3.15, WHITE); m.box(*sorted((x, x + s * .14)), -.72, .72, .32, 2.55, DARK_METAL); m.box(*sorted((x, x + s * .15)), -.72, .72, 2.62, 3.02, GLASS)      # the door and the light over it
+        for k in range(3): m.box(*sorted((s * X, s * (X + 1.1 - k * .36))), -2.2, 2.2, -.6, -.05 + k * .13, WARM)
+    def window(p, o, w=1.05, z0=1.25, z1=3.35):
+        o = np.array(o, float); d = np.array([-o[1], o[0]]); p = np.array(p, float); a, b = p + d * w / 2, p - d * w / 2; f = d * .17
+        g = lambda u, v: (u, v) if np.cross(np.append(v - u, 0), (0, 0, 1)) @ np.append(o, 0) > 0 else (v, u)
+        A, B = g(a, b); strip(m, A, B, o, z0, z1, .02, GLASS)
+        for q in (a + f / 2, b - f / 2): post(m, q, o, z0 - .1, z1 + .1, .17, .11, WHITE)
+        A, B = g(a + f, b - f); strip(m, A, B, o, z1, z1 + .26, .16, MARBLE, 0); strip(m, A, B, o, z0 - .20, z0, .20, MARBLE, 0)
+        if fine: post(m, p, o, z0, z1, .05, .06, WHITE); A, B = g(a, b); [strip(m, A, B, o, z - .03, z + .03, .06, WHITE) for z in (z0 + (z1 - z0) * k / 3 for k in (1, 2))]
+    for s in (-1, 1):
+        for y in (-4.7, 4.7): window((s * X, y), (s, 0))
+        for x in (-3.4, 0, 3.4): window((x, s * Y), (0, s))
+    for z0, z1, e in ((H, H + .36, .06), (H + .36, H + .58, .22), (H + .58, H + .74, .42)): m.box(-X - e, X + e, -Y - e, Y + e, z0, z1, MARBLE, bottom=True)
+    if fine:
+        for x0, x1, y0, y1 in ((-X - .30, X + .30, -Y - .30, -Y - .06), (-X - .30, X + .30, Y + .06, Y + .30)):                      # little blocks under the eaves
+            for k in range(28): x = x0 + (x1 - x0) * (k + .25) / 28; m.box(x, x + .2, y0, y1, H + .44, H + .58, MARBLE, bottom=True)
+        for s in (-1, 1):
+            for k in range(32): y = -Y + 2 * Y * (k + .25) / 32; m.box(*sorted((s * (X + .06), s * (X + .30))), y, y + .2, H + .44, H + .58, MARBLE, bottom=True)
+    m.hip(-X - .46, X + .46, -Y - .46, Y + .46, H + .74, H + 3.3, SLATE, flat=.03); m.box(-.45, .45, .9, 1.7, H + 2.2, H + 4.2, BRICK); m.box(-.55, .55, .8, 1.8, H + 4.2, H + 4.4, PALE, bottom=True)
     return m

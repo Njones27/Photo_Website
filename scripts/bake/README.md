@@ -167,7 +167,10 @@ What `rich` adds to format 2:
 |---|---|
 | `rich.sky` | values that replace those of the named sky in `skies.js` |
 | `rich.lite` | how many trees and buildings are in `place-lite.bin` and `buildings-lite.bin`, which a phone loads instead |
-| `paths.webp`, `paths-hd.webp` | over the `near` square: left half roads, right half walks, gray = 128 + 20 for every metre inside the edge |
+| `paths.webp`, `paths-hd.webp` | over the `rich.ways` box: left half roads, right half walks and aprons, gray = 128 + 20 for every metre inside the edge |
+| `rich.ways` | `[x, y, width, height]`, the box around its middle that those pictures cover; the `near` square when left out |
+| `rich.airfield` | `[x1, y1, x2, y2]`, where the ground between runways is mown grass |
+| `rich.runways` | up to three, each `[x1, y1, x2, y2]` from one end to the other, which get their white markings and tire marks |
 | `rich.dome` | true when the place has `sky.webp` and `sky-hd.webp` |
 | `spots[].wall` | `[x1, y1, x2, y2]`, a polished upright wall by the spot that mirrors the scene |
 | `rich.beds` | outlines of beds with low bushes, each a list of `[x, y]` |

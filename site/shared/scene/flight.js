@@ -134,13 +134,14 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
     if (!able || !next.place) return goStill(able ? 'no place' : 'not on this device');
     root.classList.remove('still'); root.classList.add('live'); measure(); paintPage(stateAt(ys));
     try {
-      // the cover and the poster come first; the 3D code and its data only after both are on screen or ready
-      await Promise.allSettled([next.poster?.decode(), next.cover?.querySelector('img')?.decode()]); if (stale()) return;
+      // the poster comes first, then the 3D code and its data. The cover is on its way by now, and is not seen before the camera is down
+      next.cover?.querySelector('img')?.decode().catch(() => {}); await next.poster?.decode().catch(() => {}); if (stale()) return;
       const { createStage } = await import('./scene.js'); if (stale()) return;
       if (!stage) { stage = createStage(canvas, box); canvas.addEventListener('webglcontextlost', () => stage && giveUp('graphics context lost'), { once: true }); }
       const place = await stage.load(next.place, mine.signal); if (stale() || !stage) return place.free();
       measure(); await stage.show(place, mine.signal); if (stale() || !stage) return; measure(); fade = fadeTo = 1; ys = scrollY;
       stage.draw(stateAt(ys), turn, .016); shown = true; root.classList.add('has-scene'); last = performance.now(); wake();
+      stage.finish(mine.signal).then(wake, e => stale() || !stage || console.warn('3D scene left unfinished:', e));
     } catch (e) {
       if (stale()) return;
       if (!stage || /too slow/.test(e.message)) return giveUp(e.message); // no graphics to speak of
