@@ -28,7 +28,7 @@ A pin on top of a building is moved out in the direction the camera faced, at le
 
 `atlas.py` makes `site/loc/atlas/`: the relief map of the US in three sharpnesses and its heights. `atlas.py near` or another layer name bakes only that picture. After a bake, run `node site/shared/scene/dev/home.mjs still` for the version without 3D.
 
-The lights need no bake. The build makes them from the pins in `content/locations.json` (`scripts/map_lights.mjs`), so a new pin shows up with the next build. To see it without a build, run `node scripts/map_lights.mjs`. Places within 20 km share a light, and a place marked `area_only` never uses a pin.
+The lights need no bake. After adding a pin, run `node scripts/map_lights.mjs <locations.json>` with the full locations file, which stays on Nathan's Mac because this repository is public, and commit `site/loc/atlas/lights.json`. Places within 40 km share a light, and for a place marked `area_only` only its state is written down.
 
 Checked against the 2023 Census Bureau state boundaries: half of the state lines are within 0.4 km and 90% within 1.3 km. A pixel of the map is 2.5 km wide.
 
