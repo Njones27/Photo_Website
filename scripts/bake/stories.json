@@ -13,7 +13,7 @@
  "f22": {
   "size_m": 7000, "center": [41.903, -87.617],
   "why": "Moved south of the place's middle so the Loop skyline is on the block",
-  "spots": {"f22-lakefront": {"pitch": 16, "hfov": 62, "sky": true}}
+  "spots": {"f22-lakefront": {"step_m": 45, "pitch": 16, "hfov": 62, "sky": true}}
  },
  "dc": {
   "size_m": 8000,
