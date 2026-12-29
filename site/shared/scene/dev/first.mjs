@@ -4,7 +4,7 @@
 import { join } from 'node:path';
 import { SITE, chrome, serve, wait } from './tools.mjs';
 const [hash = 'home', screen = 'desktop', slower = '6', before = '1.5', profile] = process.argv.slice(2), P = process.env.PHOTOS ?? SITE;
-const site = await serve({ '/p/': join(P, 'p'), '/k/': join(P, 'k'), '/t/': join(P, 't'), '/w/': join(process.env.PLACES ?? SITE, 'w'), ...(process.env.SCENE && { '/shared/scene/': process.env.SCENE }) }), browser = await chrome();
+const site = await serve({ '/p/': join(P, 'p'), '/k/': join(P, 'k'), '/t/': join(P, 't') }), browser = await chrome();
 try {
   const page = await browser.page(screen === 'phone' ? { width: 390, height: 844, scale: 3, phone: true } : { width: 1512, height: 860, scale: 1 }), { cmd, run } = page;
   await cmd('Page.addScriptToEvaluateOnNewDocument', { source: `window.__f = []; window.__l = []; window.__m = []; { let last = 0; const tick = t => { const n = performance.now(); if (last) __f.push([last, n - last, scrollY]); last = n; requestAnimationFrame(tick); }; requestAnimationFrame(tick);

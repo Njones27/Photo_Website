@@ -102,7 +102,7 @@ export function createStage(canvas, box) {
   /** The same for plain numbers: one layer, or 1024 rows, a frame. */
   async function putNumbers(t, data, signal) {
     const { width: w, height: h, depth } = t.image, stack = !!t.isDataArrayTexture, n = stack ? depth : Math.ceil(h / 1024), size = w * 4 * (stack ? h : 1024); t.source.dataReady = false; t.mipmapsAutoUpdate = false; t.needsUpdate = true; renderer.initTexture(t);
-    for (let i = 0; i < n; i++) { const part = data.subarray(i * size, (i + 1) * size), tall = part.length / w / 4, one = stack ? new T.DataArrayTexture(part, w, tall, 1) : new T.DataTexture(part, w, tall); t.mipmapsAutoUpdate = i === n - 1; renderer.copyTextureToTexture(one, t, null, new T.Vector3(0, stack ? 0 : i * 1024, stack ? i : 0)); await pause(signal); }
+    for (let i = 0; i < n; i++) { const part = data.subarray(i * size, (i + 1) * size), tall = part.length / w / 4, one = new T.DataTexture(part, w, tall); /* also for a layer: three.js copies nothing from a stack */ t.mipmapsAutoUpdate = i === n - 1; renderer.copyTextureToTexture(one, t, null, new T.Vector3(0, stack ? 0 : i * 1024, stack ? i : 0)); await pause(signal); }
   }
 
   /* ---------- places ---------- */
