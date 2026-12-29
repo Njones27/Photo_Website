@@ -13,7 +13,10 @@ How locations.json is laid out
     center_from        "map", or "guess" when even the general area still has to be confirmed
     radius_m           how far the block reaches from the middle
     timezone           the place's own time zone
-    area_only          true for wildlife: a wide area, never an exact spot
+    area_only          true for wildlife, homes, schools and private people: a wide area, never an exact spot
+    wide               the same rule for the 3D bake: a block seen from above with no marker. Set exactly when area_only is
+    trail              optional [[lat, lng, height_m], ...]: the show line at an air show, or a rocket's path.
+                       Only where Nathan or a landmark makes it clear
     ask_first          true for the places built first, so their pins are asked for first
     albums.<shoot>     the shoots that use this place, each with
       clock            how to read that camera's capture times (see utc_of)
@@ -393,7 +396,16 @@ def problems(loc, pf):
         if (s["heading"] is None) != (s["heading_from"] is None): out.append(f"{s['id']}: heading and heading_from disagree")
         if place["area_only"] and (s["lat"] is not None or s["pin"] != "none"): out.append(f"{s['id']}: wildlife and private shoots must not have an exact spot")
     for pid, p in loc["places"].items():
-        if p["area_only"] and (round(p["lat"], 1), round(p["lng"], 1)) != (p["lat"], p["lng"]): out.append(f"{pid}: the area is too exact")
+        # Wildlife stays within about 10 km. A town or public place Nathan named may be given to about 1 km.
+        digits = 1 if any(pf["albums"].get(a, {}).get("genre") == "wildlife" for a in p["albums"]) else 2
+        if p["area_only"] and (round(p["lat"], digits), round(p["lng"], digits)) != (p["lat"], p["lng"]): out.append(f"{pid}: the area is too exact")
+        if p.get("wide", False) is not p["area_only"]: out.append(f"{pid}: wide and area_only disagree")
+        trail = p.get("trail")
+        if trail is not None:
+            if p["area_only"]: out.append(f"{pid}: a wide area must not have a trail")
+            if not (isinstance(trail, list) and len(trail) > 1 and all(isinstance(t, list) and len(t) == 3 and all(type(n) in (int, float) for n in t) for t in trail)):
+                out.append(f"{pid}: trail must be two or more [lat, lng, height_m] points")
+            elif any(meters(p["lat"], p["lng"], t[0], t[1]) > 50_000 for t in trail): out.append(f"{pid}: trail is more than 50 km away")
         for a in p["albums"]:
             covered = {x["id"] for s in p["spots"] if s["album"] == a for x in photos_at(s, p, pf)}
             story = pf["stories"].get(a) or {}

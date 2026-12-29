@@ -2721,6 +2721,7 @@
    "timezone": "America/Indiana/Indianapolis",
    "area_only": true,
    "ask_first": false,
+   "wide": true,
    "albums": {
     "eagle": {
      "clock": {
@@ -2772,6 +2773,7 @@
    "timezone": "America/Chicago",
    "area_only": true,
    "ask_first": false,
+   "wide": true,
    "albums": {
     "huntsville-ducks-spring-2026": {
      "clock": {
