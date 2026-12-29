@@ -50,7 +50,7 @@ export function createStage(canvas, box) {
     uCloudMap: val(cloudMap.texture), uEnv: val(envMap.texture), uShadeNear: val(shadeNear.depthTexture), uShadeAll: val(shadeAll.depthTexture), uToNear: val(new T.Matrix4()), uToAll: val(new T.Matrix4()), uShadeOn: val(new T.Vector2(0, 0)) };
   const mirror = target(4, 4, hdr); mirror.depthBuffer = true;
   const own = {
-    uGrow: num(), uOpen: num(), uLow01: num(), uCrown: num(), uEdge: num(), uBox: vec(), uNear: val(blank), uKind: val(blank), uDetail: val(flatStack), uTrees: val(blank), uReach: val(new T.Vector2(...LOOK.detail)), uFine: num(1), uGrade: vec(), uScale: num(1), uFarSize: num(1), uLeaf: vec(), uWindows: num(),
+    uGrow: num(), uOpen: num(), uLow01: num(), uCrown: num(), uEdge: num(), uBox: vec(), uNear: val(blank), uKind: val(blank), uPaths: val(blank), uRich: num(), uShore: num(), uDetail: val(flatStack), uTrees: val(blank), uReach: val(new T.Vector2(...LOOK.detail)), uFine: num(1), uGrade: vec(), uScale: num(1), uFarSize: num(1), uLeaf: vec(), uWindows: num(),
     uMask: val(blank), uDeep: vec(), uDeep2: vec(), uBank: vec(), uShallow: vec(), uGlint: vec(), uA: num(1), uPx: num(1), uMirror: val(mirror.texture), uMirrorOn: val(new T.Vector2()), uRes: val(new T.Vector2()), uZoom: val(new T.Vector2()), uTrailA: num(), uJet: num(),
   };
   const groundMap = val(blank), farMap = val(blank), scene = new T.Scene(), meshes = {}, empty = new T.BufferGeometry();
@@ -100,9 +100,9 @@ export function createStage(canvas, box) {
   }
   const picture = ({ width, height }, mips = true) => { const t = new T.DataTexture(null, width, height); t.colorSpace = T.NoColorSpace; t.anisotropy = aniso; t.magFilter = T.LinearFilter; t.minFilter = mips ? T.LinearMipmapLinearFilter : T.LinearFilter; t.generateMipmaps = mips; return t; };
   /** The same for plain numbers: one layer, or 1024 rows, a frame. */
-  async function putNumbers(t, data, signal) {
-    const { width: w, height: h, depth } = t.image, stack = !!t.isDataArrayTexture, n = stack ? depth : Math.ceil(h / 1024), size = w * 4 * (stack ? h : 1024); t.source.dataReady = false; t.mipmapsAutoUpdate = false; t.needsUpdate = true; renderer.initTexture(t);
-    for (let i = 0; i < n; i++) { const part = data.subarray(i * size, (i + 1) * size), tall = part.length / w / 4, one = new T.DataTexture(part, w, tall); /* also for a layer: three.js copies nothing from a stack */ t.mipmapsAutoUpdate = i === n - 1; renderer.copyTextureToTexture(one, t, null, new T.Vector3(0, stack ? 0 : i * 1024, stack ? i : 0)); await pause(signal); }
+  async function putNumbers(t, data, signal, each = 4) { // each: bytes a pixel
+    const { width: w, height: h, depth } = t.image, stack = !!t.isDataArrayTexture, n = stack ? depth : Math.ceil(h / 1024), size = w * each * (stack ? h : 1024); t.source.dataReady = false; t.mipmapsAutoUpdate = false; t.needsUpdate = true; renderer.initTexture(t);
+    for (let i = 0; i < n; i++) { const part = data.subarray(i * size, (i + 1) * size), tall = part.length / w / each, one = new T.DataTexture(part, w, tall, t.format); one.unpackAlignment = t.unpackAlignment; /* also for a layer: three.js copies nothing from a stack */ t.mipmapsAutoUpdate = i === n - 1; renderer.copyTextureToTexture(one, t, null, new T.Vector3(0, stack ? 0 : i * 1024, stack ? i : 0)); await pause(signal); }
   }
 
   /* ---------- places ---------- */
@@ -114,12 +114,12 @@ export function createStage(canvas, box) {
       for (const [k, g] of Object.entries(p.geo)) if (k !== 'groundLow') geo[k] = mesh(g); geo.groundLow = mesh({ index: p.geo.groundLow.index, attributes: {} }); geo.groundLow.setAttribute('position', geo.ground.attributes.position); // the same corners
       if (meta.water) { geo.water = new T.PlaneGeometry(meta.size_m, meta.size_m); geo.water.rotateX(-Math.PI / 2); }
       const { near, all } = p.trees ?? {}, share = p.solid?.share; await nextFrame(); check(signal); const path = cameraPath({ meta, buildings: { length: p.blocks }, ...landOf(p.land) });
-      return { meta, path, geo, tex, pictures, kind: p.kind, trees: p.trees && { near, all }, solid: share && { upTo: part => share[Math.round(clamp(part) * (share.length - 1))] }, highest: p.highest, city: p.blocks > 2000, openWater: p.openWater, free };
+      return { meta, path, geo, tex, pictures, kind: p.kind, paths: p.paths, trees: p.trees && { near, all }, solid: share && { upTo: part => share[Math.round(clamp(part) * (share.length - 1))] }, highest: p.highest, city: p.blocks > 2000, openWater: p.openWater, free };
     } catch (e) { free(); throw e; }
   }
 
   async function show(p, signal) {
-    const old = now, { meta, tex } = p, sky = SKIES[meta.sky], set = (u, a) => u.value.fromArray(a); now = null; old?.free();
+    const old = now, { meta, tex } = p, sky = { ...SKIES[meta.sky], ...meta.rich?.sky }, set = (u, a) => u.value.fromArray(a); now = null; old?.free();
     try {
       check(signal);
       if (own.uDetail.value === flatStack) {
@@ -129,6 +129,7 @@ export function createStage(canvas, box) {
         own.uDetail.value = d; own.uTrees.value = l; shared.uNoise.value = n;
       }
       if (p.kind) { const { data, w, h } = p.kind, t = tex.kind = new T.DataTexture(data, w, h, T.RedFormat); t.unpackAlignment = 1; t.needsUpdate = true; renderer.initTexture(t); await pause(signal); } // read exactly, never blended
+      if (p.paths) { const { data, w, h } = p.paths, t = tex.paths = new T.DataTexture(null, w, h, 1030 /* RGFormat, which the trimmed three.js does not name */); t.magFilter = t.minFilter = T.LinearFilter; t.unpackAlignment = 1; await putNumbers(t, data, signal, 2); p.paths = null; }
       for (const k in p.pictures) { tex[k] = picture(p.pictures[k]); await putTiles(tex[k], p.pictures[k], signal); }
       await built; check(signal);
 
@@ -141,7 +142,7 @@ export function createStage(canvas, box) {
       set(own.uDeep, sky.deep); set(own.uDeep2, sky.deep2); set(own.uBank, sky.bank); set(own.uShallow, sky.shallow); set(own.uGlint, sky.glint);
       own.uOpen.value = p.openWater ? 1 : 0; own.uCrown.value = p.trees && !p.city ? 1 : 0; own.uEdge.value = meta.far ? 0 : 1; own.uScale.value = p.path.scale; own.uFarSize.value = meta.far?.size_m ?? 1;
       own.uBox.value.set(meta.near?.x ?? 0, meta.near?.y ?? 0, meta.near?.size_m ?? 0); own.uJet.value = meta.trail?.kind === 'exhaust' ? 1 : 0;
-      groundMap.value = p.tex.ground; farMap.value = p.tex.far ?? blank; own.uNear.value = p.tex.near ?? blank; own.uMask.value = p.tex.water ?? blank; own.uKind.value = p.tex.kind ?? blank;
+      groundMap.value = p.tex.ground; farMap.value = p.tex.far ?? blank; own.uNear.value = p.tex.near ?? blank; own.uMask.value = p.tex.water ?? blank; own.uKind.value = p.tex.kind ?? blank; own.uPaths.value = p.tex.paths ?? blank; own.uRich.value = meta.rich ? 1 : 0; own.uShore.value = meta.rich && meta.water ? 1 : 0;
       for (const [k, m] of Object.entries(meshes)) m.geometry = k === 'sky' ? skyBall : p.geo[k] ?? empty;
       for (const [k, m] of Object.entries(casting)) { m.geometry = p.geo[k] ?? empty; m.visible = !!p.geo[k]; }
       now = p; await paintSky(sky, signal);
@@ -245,7 +246,8 @@ export function createStage(canvas, box) {
     low.projectionMatrixInverse.copy(low.projectionMatrix).invert();
     const { geo } = now, show = { sky: true, ground: true, far: on.far, solid: on.solid && q.buildings, trees: on.trees && q.trees }; for (const name in meshes) meshes[name].visible = !!show[name];
     meshes.ground.geometry = geo.groundLow; if (show.solid) geo.solid.setDrawRange(0, now.solid.upTo(q.buildings)); if (show.trees) geo.trees.instanceCount = Math.round(now.trees.all * q.trees); own.uReach.value.set(0, .001); // no close-up ground
-    renderer.setRenderTarget(mirror); renderer.clear(); renderer.render(scene, low); meshes.ground.geometry = geo.ground; own.uReach.value.set(...LOOK.detail);
+    const rest = renderer.getClearAlpha(); if (now.meta.rich) renderer.setClearColor(0x4a4a34, 1); // a bank seen from under its edge is grass, not a black hole
+    renderer.setRenderTarget(mirror); renderer.clear(); renderer.render(scene, low); renderer.setClearColor(0, rest); meshes.ground.geometry = geo.ground; own.uReach.value.set(...LOOK.detail);
   }
   function resize(b) {
     size = b; dpr = Math.min(devicePixelRatio || 1, dprCap); renderer.setPixelRatio(dpr); renderer.setSize(b.vw, b.ch, false); drawn = '';

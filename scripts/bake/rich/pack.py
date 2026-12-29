@@ -1,0 +1,46 @@
+"""Puts the rich place together from the present one and what the other scripts made, and prints what a phone and a computer download."""
+import json,os,hashlib,shutil,struct,io,gzip,numpy as np; from PIL import Image; from data import P,S,SITE,WORK
+old=P; src=S; R=SITE; W=WORK; KIND=open(W+'/kind.png','rb').read(); GONE=json.load(open(W+'/gone.json'))
+out={n:open(src+n,'rb').read() for n in os.listdir(src)}
+RICH=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'washington.json'))); lite=RICH['lite']; RICH['models']=json.load(open(W+'/models.json'))
+def webp(im,q): b=io.BytesIO(); im.save(b,'webp',quality=q,method=6); return b.getvalue()
+out['paths.webp']=open(W+'/paths-phone.webp','rb').read(); out['paths-hd.webp']=open(W+'/paths-hd.webp','rb').read()
+out['kind.png']=KIND
+if RICH.get('ground_q'): out['ground.webp']=webp(Image.open(src+'ground-hd.webp').convert('RGB').resize((2048,2048),Image.LANCZOS),RICH['ground_q'])
+out['ground-hd.webp']=webp(Image.open(src+'ground-hd.webp').convert('RGB'),55)
+tn=old['trees']['count']; b=out['place.bin']; body=len(b)-tn*10; out['place-lite.bin']=b[:body+lite['trees']*10]
+# buildings: drop those replaced, keep order (most visible first)
+B=out['buildings.bin']; recs=[]; o=0
+for i in range(old['buildings']['count']): n=B[o]; l=16+n*4; recs.append(B[o:o+l]); o+=l
+def keep(r):
+    c=(np.frombuffer(r[16:],'<i2').reshape(-1,2)/4).mean(0); return not any(np.hypot(c[0]-x,c[1]-y)<far for x,y,far in GONE)
+def airport(r):  # terminals of glass, sheds and garages of concrete
+    c=(np.frombuffer(r[16:],'<i2').reshape(-1,2)/4).mean(0); return bytes([*r[:3],4 if abs(c[1]+2729)<3 else 3,*r[4:]]) if -1000<c[0]<-300 and -4000<c[1]<-2450 else r
+recs=[airport(r) for r in recs if keep(r)]
+out['buildings.bin']=b''.join(recs); 
+SPOTS=old['spots']
+def worth(r):
+    n=r[0]; p=np.frombuffer(r[16:],'<i2').reshape(-1,2)/4; c=p.mean(0); h=struct.unpack('<H',r[10:12])[0]/10; return h/(120+min(np.hypot(c[0]-s['x'],c[1]-s['y']) for s in SPOTS))
+L=sorted(range(len(recs)),key=lambda i:-worth(recs[i]))[:lite['buildings']]; L.sort(); out['buildings-lite.bin']=b''.join(recs[i] for i in L); lite['buildings']=len(L)
+h=hashlib.sha256()
+for n in sorted(out): h.update(out[n])
+f=f"/w/dc/{h.hexdigest()[:8]}/"
+os.makedirs(R+f,exist_ok=True)
+for n,v in out.items(): open(R+f+n,'wb').write(v)
+# every new model in one folder, named after what is in it
+OLD={m['file'] for m in old['models']}; fresh={m[k] for m in RICH['models'] for k in('file','lite') if k in m and m[k] not in OLD}; mh=hashlib.sha256()
+for x in sorted(fresh,key=lambda x:x.split('/')[-1]): mh.update(open(R+x,'rb').read())
+box=f"/w/dc-models/{mh.hexdigest()[:8]}/"; os.makedirs(R+box,exist_ok=True)
+for m in RICH['models']:
+    for k in('file','lite'):
+        if m.get(k) in fresh: to=box+m[k].split('/')[-1]; shutil.copyfile(R+m[k],R+to); m[k]=to
+new=json.loads(json.dumps(old)); stand=json.load(open(W+'/stand.json'))
+for s in new['spots']: s.update(stand.get(s['id'],{}))
+new['files']=f; new['buildings']={**old['buildings'],'count':len(recs),'bytes':len(out['buildings.bin'])}
+new['models']=RICH.get('models') or old['models']; new['credit']=old['credit']+RICH.get('credit',[])
+new['rich']={'lite':lite,'sky':RICH['sky']}
+json.dump(new,open(R+'/loc/dc/place.json','w'),separators=(',',':'))
+gz=lambda n:len(gzip.compress(out[n],9)) if n.endswith('.bin') else len(out[n])
+m=lambda k:sum(len(gzip.compress(open(R+x,'rb').read(),9)) for x in {(q.get('lite') or q['file']) if k else q['file'] for q in new['models'] if not(k and q.get('hd'))})
+ph=[n for n in out if n in('place-lite.bin','buildings-lite.bin','ground.webp','near.webp','kind.png','far.webp','water.png','paths.webp')]; hd=[n for n in out if n in('place.bin','buildings.bin','ground-hd.webp','near-hd.webp','kind.png','far.webp','water.png','paths-hd.webp')]
+print('phone %.2f MB'%((sum(map(gz,ph))+m(1))/1e6),'computer %.2f MB'%((sum(map(gz,hd))+m(0))/1e6), {n:gz(n)//1000 for n in ph})

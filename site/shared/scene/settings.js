@@ -10,12 +10,13 @@ export const PHONE = {
   farTreeStep: 20,     // metres between them
   farTreeSize: 17,     // how tall
   buildings: 5000,     // blocks, most visible first
+  roofGear: 1200,      // boxes on flat roofs, in places with a rich part
   shadow: 1024,        // shadow map size
   clouds: 3072,        // width of the cloud picture, painted once a place
   mirror: { scale: 1 / 3, step: 4, buildings: .25, trees: 0 }, // the reflection in water: its size, how coarse its land is, what share of the buildings and trees it shows
 };
 export const COMPUTER = {
-  dpr: 1.75, anisotropy: 8, hd: true, gridStep: 1, farStep: 1, trees: 60000, farTrees: 40000, farTreeStep: 13, farTreeSize: 15, buildings: 13000,
+  dpr: 1.75, anisotropy: 8, hd: true, gridStep: 1, farStep: 1, trees: 60000, farTrees: 40000, farTreeStep: 13, farTreeSize: 15, buildings: 13000, roofGear: 9000,
   shadow: 2048, clouds: 4096, mirror: { scale: 1 / 2, step: 4, buildings: .3, trees: .35 },
 };
 export const LOOK = {

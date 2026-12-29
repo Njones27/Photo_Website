@@ -36,20 +36,29 @@ function readTrees(view, meta, into) {
   }
 }
 
-/** A landmark modeled on its own: quarter-turn-free metres from the center of its base, x east, y north, z up, before its yaw. */
+/** A landmark modeled on its own: quarter-turn-free metres from the center of its base, x east, y north, z up, before its yaw.
+    Models made in Blender carry one more byte a corner at the end: how much open sky it sees, baked with soft shadows. */
 function readModel(buf) {
   const v = new DataView(buf), nv = v.getUint32(0, true), ni = v.getUint32(4, true), size = v.getFloat32(8, true) / 32767, at = 12 + nv * 10;
-  if (nv > 65535 || ni > 36000 || ni % 3 || buf.byteLength !== at + ni * 2) throw new Error('a landmark file is damaged');
+  const baked = buf.byteLength === at + ni * 2 + nv;
+  if (nv > 65535 || ni > (baked ? 240000 : 36000) || ni % 3 || !baked && buf.byteLength !== at + ni * 2) throw new Error('a landmark file is damaged');
   const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 3), mat = new Uint8Array(nv), idx = new Uint16Array(ni);
   for (let i = 0, o = 12; i < nv; i++, o += 10) { for (let k = 0; k < 3; k++) { pos[i * 3 + k] = v.getInt16(o + k * 2, true) * size; nor[i * 3 + k] = v.getInt8(o + 6 + k); } mat[i] = v.getUint8(o + 9); }
   for (let i = 0; i < ni; i++) idx[i] = v.getUint16(at + i * 2, true);
-  return { pos, nor, mat, idx };
+  return { pos, nor, mat, idx, open: baked ? new Uint8Array(buf, at + ni * 2, nv) : null };
 }
 
 /** One number a pixel, in the order the picture is stored. */
 export function gray(picture) {
   const { width: w, height: h } = picture, c = new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(picture, 0, 0); const p = g.getImageData(0, 0, w, h).data, data = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) data[i] = p[i * 4]; return { data, w, h };
+}
+
+/** Two gray pictures side by side, as pairs of numbers: how far inside a road, and how far inside a path or square, each pixel lies. */
+function halves(picture) {
+  const { width, height: h } = picture, w = width / 2, c = new OffscreenCanvas(width, 512), g = c.getContext('2d', { willReadFrequently: true }), data = new Uint8Array(w * h * 2);
+  for (let top = 0; top < h; top += 512) { const tall = Math.min(512, h - top); g.drawImage(picture, 0, -top); const p = new Uint32Array(g.getImageData(0, 0, width, tall).data.buffer); for (let y = 0; y < tall; y++) for (let x = 0, i = y * width, o = (top + y) * w * 2; x < w; x++, i++, o += 2) { data[o] = p[i]; data[o + 1] = p[i + w]; } }
+  return { data, w, h };
 }
 
 /** The tallest roof over each cell of a coarse grid, in metres above base. Keeps trees off roofs and the camera out of walls. */
@@ -83,34 +92,42 @@ export function landOf({ meta, xs, ys, H, roofs }) {
   return { heightAt, roofAt, inside, topAt };
 }
 
+/** The file that describes a place. A folder can hold a second version of it in a folder of its own, such as loc/dc/present/. */
+const about = 'place.json';
+/** What a place with a `rich` part adds: smaller tree and building files for phones, and models that differ by device or stand in many spots. */
+function forDevice(meta, hd) {
+  const { rich } = meta; if (!rich) return meta;
+  if (!hd && rich.lite) { meta.trees.count = rich.lite.trees; meta.buildings.count = rich.lite.buildings; }
+  meta.models = meta.models.filter(m => hd || !m.hd).map(m => hd || !m.lite ? m : { ...m, file: m.lite }); return meta;
+}
 /** The files a place needs besides place.json. hd: the larger ground pictures, which only computers get. */
-const filesOf = (meta, hd) => ({ bin: 'place.bin', ground: hd ? 'ground-hd.webp' : 'ground.webp', near: meta.near && (hd ? 'near-hd.webp' : 'near.webp'), far: meta.far && 'far.webp', kind: meta.near && 'kind.png',
-  water: meta.water && 'water.png', blocks: meta.buildings && 'buildings.bin' });
+const filesOf = (meta, hd) => ({ bin: meta.rich?.lite && !hd ? 'place-lite.bin' : 'place.bin', paths: meta.rich && (hd ? 'paths-hd.webp' : 'paths.webp'), ground: hd ? 'ground-hd.webp' : 'ground.webp', near: meta.near && (hd ? 'near-hd.webp' : 'near.webp'), far: meta.far && 'far.webp', kind: meta.near && 'kind.png',
+  water: meta.water && 'water.png', blocks: meta.buildings && (meta.rich?.lite && !hd ? 'buildings-lite.bin' : 'buildings.bin') });
 
 /** Bring a place's files into the browser's cache, one at a time and behind everything else, so that showing it later starts at once. */
 export async function fetchAhead(url, signal, hd) {
   const base = new URL(url.endsWith('/') ? url : url + '/', location.href), get = async at => { const r = await fetch(at, { signal, priority: 'low' }); if (!r.ok) throw new Error(`${at.pathname}: ${r.status}`); return r; };
-  const meta = await (await get(new URL('place.json', base))).json(), home = new URL(meta.files, base);
+  const meta = forDevice(await (await get(new URL(about, base))).json(), hd), home = new URL(meta.files, base);
   for (const name of [...Object.values(filesOf(meta, hd)), ...(meta.models ?? []).map(m => m.file)]) if (name) await (await get(new URL(name, home))).arrayBuffer();
 }
 
 export async function readPlace(url, signal, hd) {
   const base = new URL(url.endsWith('/') ? url : url + '/', location.href);
-  let home = base;
+  let home = base; const once = {}; // a model that stands in several lists is fetched once
   const get = async (name, as) => { const at = new URL(name, home), r = await fetch(at, { signal }); if (!r.ok) throw new Error(`${at.pathname}: ${r.status}`); return r[as](); };
   const picture = async name => createImageBitmap(await get(name, 'blob'), { imageOrientation: 'flipY', colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 
-  const meta = await get('place.json', 'json'), half = meta.size_m / 2;
+  const meta = forDevice(await get(about, 'json'), hd), half = meta.size_m / 2;
   if (meta.version !== 2) throw new Error(`place format ${meta.version} is not supported`);
   home = new URL(meta.files, base);
   if (!SKIES[meta.sky]) throw new Error(`unknown sky "${meta.sky}"`);
   if (!meta.spots?.length) throw new Error('a place needs at least one spot');
 
   const wanted = { ...Object.fromEntries(Object.entries(filesOf(meta, hd)).map(([k, name]) => [k, name && (name.endsWith('.bin') ? get(name, 'arrayBuffer') : picture(name))])),
-    models: Promise.all((meta.models ?? []).map(async m => ({ ...m, ...readModel(await get(m.file, 'arrayBuffer')) }))) };
+    models: Promise.all((meta.models ?? []).map(async m => ({ ...m, ...await (once[m.file] ??= get(m.file, 'arrayBuffer').then(readModel)) }))) };
   const keys = Object.keys(wanted), got = await Promise.allSettled(Object.values(wanted)), files = {};
   got.forEach((r, i) => { files[keys[i]] = r.value || null; });
-  const close = () => { for (const k of ['ground', 'near', 'far', 'water', 'kind']) files[k]?.close(); };
+  const close = () => { for (const k of ['ground', 'near', 'far', 'water', 'kind', 'paths']) files[k]?.close?.(); };
   try {
     const failed = got.find(r => r.status === 'rejected'); if (failed) throw failed.reason;
     const { bin } = files, [gw, gh] = meta.grid, fn = meta.far?.n ?? 0, tn = meta.trees?.count ?? 0;
@@ -123,11 +140,11 @@ export async function readPlace(url, signal, hd) {
     for (const b of buildings) { const n = b.pts.length / 2; b.x = b.y = 0; for (let k = 0; k < n; k++) { b.x += b.pts[k * 2] / n; b.y += b.pts[k * 2 + 1] / n; } }
     let trees = null;
     if (tn) { const f = () => new Float32Array(tn), u = () => new Uint8Array(tn); trees = { n: tn, x: f(), y: f(), z: f(), h: f(), w: f(), light: f(), form: u(), vary: u(), color: u() }; readTrees(new DataView(bin, o, tn * 10), meta, trees); }
-    const kind = files.kind ? gray(files.kind) : null;
+    const kind = files.kind ? gray(files.kind) : null, paths = files.paths ? halves(files.paths) : null;
     const roofs = buildings.length ? roofMap(buildings, meta.size_m) : null;
     // does open water run off one whole side of the block, as on a coast?
     const wet = (n, at) => { let k = 0; for (let i = 0; i < n; i++) k += H[at(i)] <= meta.base_m - 2; return k / n; };
     const openWater = meta.water && Math.max(wet(gw, i => i), wet(gw, i => (gh - 1) * gw + i), wet(gh, j => j * gw), wet(gh, j => j * gw + gw - 1)) > .8;
-    return { meta, half, xs, ys, H, fx, FH, trees, kind, buildings, roofs, models: files.models, ...landOf({ meta, xs, ys, H, roofs }), openWater, files, close };
+    return { meta, half, xs, ys, H, fx, FH, trees, kind, paths, buildings, roofs, models: files.models, ...landOf({ meta, xs, ys, H, roofs }), openWater, files, close };
   } catch (e) { close(); throw e; }
 }

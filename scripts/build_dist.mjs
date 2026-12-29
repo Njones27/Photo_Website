@@ -11,12 +11,15 @@ import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkLights } from './map_lights.mjs';
-import { checkedList, placesInGit } from './places.mjs';
+import { checkedList, comparedPlaces, placesInGit } from './places.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = join(ROOT, 'site');
 const DIST = join(ROOT, 'dist');
 const DIST_HEAVY = join(ROOT, 'dist-w');
+
+// Beta only: places that can be switched between their new look and the present one
+const compared = /app-config-beta\.json$/.test(process.env.APP_CONFIG ?? '') ? comparedPlaces() : [];
 
 /** Everything the page loads from the site bucket. Keep in step with the <script>/<link> tags in gallery.html. */
 const FILES = [
@@ -34,6 +37,7 @@ const FILES = [
   'est/events.jpg',
   // the 3D places behind some stories
   ...placesInGit().flatMap((id) => ['place.json', 'poster.webp', 'poster-tall.webp'].map((name) => `loc/${id}/${name}`)),
+  ...compared.map((id) => `loc/${id}/present/place.json`),
 ];
 
 /** Files under a folder of site/ whose names match. dev/ folders are left out. */
@@ -96,7 +100,7 @@ checkLights(lights, placesInGit());
 const areas = Object.assign({}, ...lights.map((light) => light.near));
 const { photos } = JSON.parse(readFileSync(join(SITE, 'portfolio.js'), 'utf8').replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
 const places = {}, elsewhere = [];
-for (const file of FILES.filter((path) => path.endsWith('/place.json'))) {
+for (const file of FILES.filter((path) => /^loc\/[^/]+\/place\.json$/.test(path))) {
   const id = file.split('/')[1];
   const { wide, spots } = JSON.parse(readFileSync(join(SITE, file), 'utf8'));
   for (const poster of ['poster.webp', 'poster-tall.webp']) {
@@ -108,7 +112,7 @@ for (const file of FILES.filter((path) => path.endsWith('/place.json'))) {
   if (wide) elsewhere.push(...photos.filter((photo) => photo.album === id && !spots.some((spot) => spot.photos.includes(photo.id))).map((photo) => photo.id));
 }
 let filled = readFileSync(page, 'utf8');
-for (const [empty, full] of [['const PLACES = {};', `const PLACES = ${JSON.stringify(places)};`], ['const ELSEWHERE = [];', `const ELSEWHERE = ${JSON.stringify(elsewhere)};`]]) {
+for (const [empty, full] of [['const PLACES = {};', `const PLACES = ${JSON.stringify(places)};`], ['const ELSEWHERE = [];', `const ELSEWHERE = ${JSON.stringify(elsewhere)};`], ['const COMPARED = [];', `const COMPARED = ${JSON.stringify(compared)};`]]) {
   if (!filled.includes(empty)) throw new Error(`[build] gallery.html has no "${empty}" to fill in`);
   filled = filled.replace(empty, () => full);
 }

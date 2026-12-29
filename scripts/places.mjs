@@ -27,6 +27,11 @@ export function placesInGit() {
   return execFileSync('git', ['ls-files', 'site/loc'], { cwd: ROOT, encoding: 'utf8' }).split('\n').map((f) => f.match(/^site\/loc\/([^/]+)\/place\.json$/)?.[1]).filter(Boolean).sort();
 }
 
+/** Places that also keep the look they had before, in present/, so that both can be compared on beta. */
+export function comparedPlaces() {
+  return placesInGit().filter((id) => existsSync(join(ROOT, 'site', 'loc', id, 'present', 'place.json')));
+}
+
 /** The phone sized copies portfolio.js names (made by scripts/small_photos.py), by folder. */
 function photoFolders() {
   const { photos, small = {} } = JSON.parse(readFileSync(join(ROOT, 'site', 'portfolio.js'), 'utf8').replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
@@ -43,9 +48,9 @@ function photoFolders() {
 /** The files under site/w that the place.json files and portfolio.js name, by folder: `{ 'f22/1a2b3c4d': ['place.bin'] }`. */
 export function neededFolders() {
   const folders = photoFolders();
-  for (const id of placesInGit()) {
+  for (const id of [...placesInGit(), ...comparedPlaces().map((id) => `${id}/present`)]) {
     const place = JSON.parse(readFileSync(join(ROOT, 'site', 'loc', id, 'place.json'), 'utf8'));
-    for (const path of [...(place.files ? [`${place.files}place.bin`] : []), ...(place.models ?? []).map((m) => m.file)]) {
+    for (const path of [...(place.files ? [`${place.files}place.bin`] : []), ...(place.models ?? []).flatMap((m) => [m.file, ...(m.lite ? [m.lite] : [])])]) {
       const [, folder, name] = path.match(/^\/w\/([\w-]+\/[0-9a-f]+)\/([\w.-]+)$/) ?? [];
       if (!folder) throw new Error(`[places] ${id}/place.json has an odd path: ${path}`);
       (folders[folder] ??= []).push(name);
@@ -111,7 +116,8 @@ async function fetchAll() {
   const list = checkedList();
   for (const [folder, { file, bytes, sha256: want }] of Object.entries(list)) {
     if (existsSync(join(HEAVY, folder))) continue;
-    const data = await download(`https://github.com/${REPO}/releases/download/${RELEASE}/${file}`);
+    const waiting = join(ROOT, 'content', 'unreleased', file); // baked away from Nathan's Mac and not in the release yet
+    const data = existsSync(waiting) ? readFileSync(waiting) : await download(`https://github.com/${REPO}/releases/download/${RELEASE}/${file}`);
     if (data.length !== bytes || sha256(data) !== want) throw new Error(`[places] ${file} is not the file content/places.json lists`);
     // Unpacked next door and moved into place, so a run that stops half-way never leaves half a folder.
     const temp = mkdtempSync(join(HEAVY, '.fetch-'));
