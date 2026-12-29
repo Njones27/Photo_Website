@@ -1,0 +1,47 @@
+{
+ "cr24": {
+  "size_m": 10000, "center": [38.095, -83.515], "buildings": false, "fine": [-2100, 1000, -100, 3500], "near": [-2700, 3900, 3200], "tree_origin": [-1100, 2300],
+  "why": "Same block, close-up area and fine grid as the approved Cave Run pilot. The four fitted spots come from scripts/cave_run/spots.json",
+  "takeoff_m": 230.7,
+  "spots": {
+   "cr24-0090": {"x": -1360.6, "y": 1830.6, "z": 286.1, "yaw": 168.55, "pitch": -9.18, "hfov": 71.7},
+   "caverun-shore": {"x": -1250.9, "y": 2889.5, "z": 299.8, "yaw": 13.16, "pitch": -14.28, "hfov": 66.2},
+   "cr24-0103": {"x": -905.3, "y": 3077.1, "z": 320.9, "yaw": 120.77, "pitch": -8.0, "hfov": 67.6},
+   "cr24-0105": {"x": -688.2, "y": 2447.0, "z": 307.1, "yaw": 305.91, "pitch": -5.45, "hfov": 71.3}
+  }
+ },
+ "f22": {
+  "size_m": 7000, "center": [41.903, -87.617],
+  "why": "Moved south of the place's middle so the Loop skyline is on the block",
+  "spots": {"f22-lakefront": {"pitch": 16, "hfov": 62, "sky": true}}
+ },
+ "dc": {
+  "size_m": 8000,
+  "spots": {
+   "dc-monument-june-24": {"ties": [[0.263, 0.187, "monument"], [0.600, 0.705, "jefferson"]]},
+   "dc-gravelly-capitol-may-29": {"clear": 0.05, "ties": [[0.505, 0.290, "capitol"]]},
+   "dc-monument-grounds": {"lat": 38.8896, "lng": -77.0344, "lead": "dc-ad0a2891", "ties": [[0.495, 0.180, "capitol"]]},
+   "dc-trail-monument": {"clear": -0.05, "ties": [[0.520, 0.288, "monument"]]},
+   "dc-lincoln": {"ties": [[0.500, 0.265, "lincoln"]]},
+   "dc-vietnam-wall": {"ties": [[0.775, 0.295, "monument"]]},
+   "dc-trail-tower": {"pitch": 4},
+   "dc-trail-runway": {"pitch": 1},
+   "dc-reflecting-pool": {"pitch": -3},
+   "dc-korean-memorial": {"pitch": 0},
+   "dc-three-servicemen": {"pitch": 3},
+   "dc-airport-may-17": {"pitch": 12, "hfov": 62, "sky": true},
+   "dc-gravelly-planes-may-29": {"pitch": 9, "hfov": 62, "sky": true},
+   "dc-flyover-june-24": {"pitch": 16, "hfov": 62, "sky": true}
+  }
+ },
+ "america-250-washington-dc": {
+  "size_m": 8000,
+  "spots": {"america-250-flyovers": {"pitch": 16, "hfov": 62, "sky": true}}
+ },
+ "landmarks": {
+  "monument": {"lat": 38.889484, "lng": -77.035279, "top_m": 169.0, "plain": true},
+  "capitol": {"lat": 38.889806, "lng": -77.009056, "top_m": 88.0, "plain": true},
+  "jefferson": {"lat": 38.881389, "lng": -77.036528, "top_m": 39.3, "plain": true},
+  "lincoln": {"lat": 38.889278, "lng": -77.050139, "top_m": 30.0, "plain": true}
+ }
+}

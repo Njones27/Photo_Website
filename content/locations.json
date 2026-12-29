@@ -1,0 +1,2396 @@
+{
+ "places": {
+  "cave-run": {
+   "name": "Cave Run Lake, Kentucky",
+   "lat": 38.1125,
+   "lng": -83.529,
+   "center_from": "map",
+   "radius_m": 2500,
+   "timezone": "America/New_York",
+   "area_only": false,
+   "ask_first": true,
+   "albums": {
+    "cr24": {
+     "clock": {
+      "utc_offset": "local",
+      "why": "The drone takes its time from the phone"
+     },
+     "sun": {
+      "azimuth": 248.9,
+      "elevation": 5.7,
+      "dir": [-0.9284, -0.3582, 0.0991],
+      "color": "#ffb16b",
+      "strength": 0.63,
+      "phase": "golden",
+      "photo": "cr24-dji-fly-20241026-180700-0090-1729996156127-photo-enhanced-nr-2"
+     }
+    },
+    "cr25": {
+     "clock": {
+      "utc_offset": "local",
+      "why": "The drone takes its time from the phone"
+     },
+     "sun": {
+      "azimuth": 255.6,
+      "elevation": 2.9,
+      "dir": [-0.9675, -0.2479, 0.05],
+      "color": "#ff9c56",
+      "strength": 0.54,
+      "phase": "golden",
+      "photo": "caverun-topdown"
+     }
+    }
+   },
+   "spots": [
+    {
+     "id": "cr24-0067",
+     "album": "cr24",
+     "name": "Golden peninsula in deep blue water",
+     "photos": [
+      "cr24-dji-fly-20241026-175046-0067-1729996272224-photo"
+     ],
+     "pin": "exact",
+     "lat": 38.117303,
+     "lng": -83.5317942,
+     "height_m": 36.6,
+     "height_from": "takeoff",
+     "heading": 148.6,
+     "heading_from": "drone",
+     "pitch": -2.3,
+     "sun": {
+      "azimuth": 246.2,
+      "elevation": 8.6,
+      "dir": [-0.905, -0.3983, 0.1494],
+      "color": "#ffc481",
+      "strength": 0.71,
+      "phase": "golden",
+      "photo": "cr24-dji-fly-20241026-175046-0067-1729996272224-photo"
+     }
+    },
+    {
+     "id": "cr24-0069",
+     "album": "cr24",
+     "name": "Spillway channel below the dam",
+     "photos": [
+      "cr24-dji-fly-20241026-175112-0069-1729996260355-photo"
+     ],
+     "pin": "exact",
+     "lat": 38.1173036,
+     "lng": -83.5317965,
+     "height_m": 70.1,
+     "height_from": "takeoff",
+     "heading": 270.6,
+     "heading_from": "drone",
+     "pitch": -8.2,
+     "sun": {
+      "azimuth": 246.3,
+      "elevation": 8.5,
+      "dir": [-0.9057, -0.3972, 0.1481],
+      "color": "#ffc481",
+      "strength": 0.71,
+      "phase": "golden",
+      "photo": "cr24-dji-fly-20241026-175112-0069-1729996260355-photo"
+     }
+    },
+    {
+     "id": "cr24-0076",
+     "album": "cr24",
+     "name": "Low sun over a forested point",
+     "photos": [
+      "cr24-dji-fly-20241026-175744-0076-1729996237748-photo"
+     ],
+     "pin": "exact",
+     "lat": 38.1108739,
+     "lng": -83.526152,
+     "height_m": 85.4,
+     "height_from": "takeoff",
+     "heading": 204.3,
+     "heading_from": "drone",
+     "pitch": -11.6,
+     "sun": {
+      "azimuth": 247.4,
+      "elevation": 7.4,
+      "dir": [-0.9156, -0.3812, 0.1279],
+      "color": "#ffbd78",
+      "strength": 0.68,
+      "phase": "golden",
+      "photo": "cr24-dji-fly-20241026-175744-0076-1729996237748-photo"
+     }
+    },
+    {
+     "id": "cr24-0077",
+     "album": "cr24",
+     "name": "Dam and intake tower from above",
+     "photos": [
+      "cr24-dji-fly-20241026-175814-0077-1729996231920-photo"
+     ],
+     "pin": "exact",
+     "lat": 38.1119681,
+     "lng": -83.5285329,
+     "height_m": 118.3,
+     "height_from": "takeoff",
+     "heading": 296.7,
+     "heading_from": "drone",
+     "pitch": -11.3,
+     "sun": {
+      "azimuth": 247.5,
+      "elevation": 7.3,
+      "dir": [-0.9163, -0.3799, 0.1264],
+      "color": "#ffbd77",
+      "strength": 0.68,
+      "phase": "golden",
+      "photo": "cr24-dji-fly-20241026-175814-0077-1729996231920-photo"
+     }
+    },
+    {
+     "id": "cr24-0081",
+     "album": "cr24",
+     "name": "Blue water beside the dam face",
+     "photos": [
+      "cr24-dji-fly-20241026-180324-0081-1729996210224-photo"
+     ],
+     "pin": "exact",
+     "lat": 38.1187073,
+     "lng": -83.5315368,
+     "height_m": 79.7,
+     "height_from": "takeoff",
+     "heading": 160.2,
+     "heading_from": "drone",
+     "pitch": -5.6,
+     "sun": {
+      "azimuth": 248.3,
+      "elevation": 6.3,
+      "dir": [-0.9236, -0.3672, 0.1103],
+      "color": "#ffb670",
+      "strength": 0.65,
+      "phase": "golden",
+      "photo": "cr24-dji-fly-20241026-180324-0081-1729996210224-photo"
+     }
+    },
+    {
+     "id": "caverun-canopy",
+     "album": "cr24",
+     "name": "Treetops in every shade of fall",
+     "photos": [
+      "caverun-canopy"
+     ],
+     "pin": "exact",
+     "lat": 38.1126926,
+     "lng": -83.5307325,
+     "height_m": 36.1,
+     "height_from": "takeoff",
+     "heading": 97.8,
+     "heading_from": "drone",
+     "pitch": -43.9,
+     "sun": {
+      "azimuth": 248.8,
+      "elevation": 5.8,
+      "dir": [-0.9277, -0.3594, 0.1006],
+      "color": "#ffb26c",
+      "strength": 0.63,
+      "phase": "golden",
+      "photo": "caverun-canopy"
+     }
+    },
+    {
+     "id": "cr24-0090",
+     "album": "cr24",
+     "name": "Peak autumn color over Cave Run Lake",
+     "photos": [
+      "cr24-dji-fly-20241026-180700-0090-1729996156127-photo-enhanced-nr-2"
+     ],
+     "pin": "exact",
+     "lat": 38.1114931,
+     "lng": -83.5305312,
+     "height_m": 54.7,
+     "height_from": "takeoff",
+     "heading": 155.4,
+     "heading_from": "drone",
+     "pitch": -8.1,
+     "sun": {
+      "azimuth": 248.9,
+      "elevation": 5.7,
+      "dir": [-0.9284, -0.3582, 0.0991],
+      "color": "#ffb16b",
+      "strength": 0.63,
+      "phase": "golden",
+      "photo": "cr24-dji-fly-20241026-180700-0090-1729996156127-photo-enhanced-nr-2"
+     }
+    },
+    {
+     "id": "caverun-shore",
+     "album": "cr24",
+     "name": "Orange hills above dark water",
+     "photos": [
+      "caverun-shore"
+     ],
+     "pin": "exact",
+     "lat": 38.1210342,
+     "lng": -83.5292786,
+     "height_m": 59.2,
+     "height_from": "takeoff",
+     "heading": 18.9,
+     "heading_from": "drone",
+     "pitch": -14.1,
+     "sun": {
+      "azimuth": 249.8,
+      "elevation": 4.7,
+      "dir": [-0.9355, -0.3439, 0.0812],
+      "color": "#ffa964",
+      "strength": 0.6,
+      "phase": "golden",
+      "photo": "caverun-shore"
+     }
+    },
+    {
+     "id": "cr24-0097",
+     "album": "cr24",
+     "name": "Lake winding between green ridges",
+     "photos": [
+      "cr24-dji-fly-20241026-181304-0097-1729996115892-photo-2"
+     ],
+     "pin": "exact",
+     "lat": 38.121298,
+     "lng": -83.5272281,
+     "height_m": 59.2,
+     "height_from": "takeoff",
+     "heading": 90.4,
+     "heading_from": "drone",
+     "pitch": -0.9,
+     "sun": {
+      "azimuth": 249.9,
+      "elevation": 4.6,
+      "dir": [-0.9359, -0.343, 0.08],
+      "color": "#ffa963",
+      "strength": 0.6,
+      "phase": "golden",
+      "photo": "cr24-dji-fly-20241026-181304-0097-1729996115892-photo-2"
+     }
+    },
+    {
+     "id": "cr24-0098",
+     "album": "cr24",
+     "name": "Golden ridge over a rocky shore",
+     "photos": [
+      "cr24-dji-fly-20241026-181334-0098-1729996111222-photo"
+     ],
+     "pin": "exact",
+     "lat": 38.121596,
+     "lng": -83.5256694,
+     "height_m": 56.3,
+     "height_from": "takeoff",
+     "heading": 49.8,
+     "heading_from": "drone",
+     "pitch": -8.7,
+     "sun": {
+      "azimuth": 250.0,
+      "elevation": 4.5,
+      "dir": [-0.9365, -0.3417, 0.0785],
+      "color": "#ffa862",
+      "strength": 0.6,
+      "phase": "golden",
+      "photo": "cr24-dji-fly-20241026-181334-0098-1729996111222-photo"
+     }
+    },
+    {
+     "id": "cr24-0099",
+     "album": "cr24",
+     "name": "Forest rolling to the horizon",
+     "photos": [
+      "cr24-dji-fly-20241026-181358-0099-1729996106562-photo"
+     ],
+     "pin": "exact",
+     "lat": 38.1225319,
+     "lng": -83.5255687,
+     "height_m": 92.6,
+     "height_from": "takeoff",
+     "heading": 319.6,
+     "heading_from": "drone",
+     "pitch": -3.4,
+     "sun": {
+      "azimuth": 250.0,
+      "elevation": 4.4,
+      "dir": [-0.937, -0.3407, 0.0772],
+      "color": "#ffa862",
+      "strength": 0.59,
+      "phase": "golden",
+      "photo": "cr24-dji-fly-20241026-181358-0099-1729996106562-photo"
+     }
+    },
+    {
+     "id": "cr24-0103",
+     "album": "cr24",
+     "name": "Golden bluff along the lake's curve",
+     "photos": [
+      "cr24-dji-fly-20241026-181432-0103-1729996089145-photo"
+     ],
+     "pin": "exact",
+     "lat": 38.1227237,
+     "lng": -83.5253338,
+     "height_m": 92.2,
+     "height_from": "takeoff",
+     "heading": 125.0,
+     "heading_from": "drone",
+     "pitch": -7.7,
+     "sun": {
+      "azimuth": 250.1,
+      "elevation": 4.3,
+      "dir": [-0.9377, -0.3393, 0.0754],
+      "color": "#ffa761",
+      "strength": 0.59,
+      "phase": "golden",
+      "photo": "cr24-dji-fly-20241026-181432-0103-1729996089145-photo"
+     }
+    },
+    {
+     "id": "cr24-0105",
+     "album": "cr24",
+     "name": "Dam wall across glassy water",
+     "photos": [
+      "cr24-dji-fly-20241026-181536-0105-1729996080266-photo"
+     ],
+     "pin": "exact",
+     "lat": 38.1170467,
+     "lng": -83.5228555,
+     "height_m": 84.7,
+     "height_from": "takeoff",
+     "heading": 310.8,
+     "heading_from": "drone",
+     "pitch": -4.7,
+     "sun": {
+      "azimuth": 250.3,
+      "elevation": 4.1,
+      "dir": [-0.9389, -0.3365, 0.0721],
+      "color": "#ffa560",
+      "strength": 0.58,
+      "phase": "golden",
+      "photo": "cr24-dji-fly-20241026-181536-0105-1729996080266-photo"
+     }
+    },
+    {
+     "id": "cr24-0106",
+     "album": "cr24",
+     "name": "Low sun on the far ridge",
+     "photos": [
+      "cr24-dji-fly-20241026-181600-0106-1729996074597-photo"
+     ],
+     "pin": "exact",
+     "lat": 38.115313,
+     "lng": -83.5212248,
+     "height_m": 75.2,
+     "height_from": "takeoff",
+     "heading": 124.9,
+     "heading_from": "drone",
+     "pitch": -6.9,
+     "sun": {
+      "azimuth": 250.3,
+      "elevation": 4.1,
+      "dir": [-0.9394, -0.3355, 0.0708],
+      "color": "#ffa55f",
+      "strength": 0.58,
+      "phase": "golden",
+      "photo": "cr24-dji-fly-20241026-181600-0106-1729996074597-photo"
+     }
+    },
+    {
+     "id": "cr24-0109",
+     "album": "cr24",
+     "name": "Fall color glowing over Stony Cove",
+     "photos": [
+      "cr24-dji-fly-20241026-181720-0109-1729996057193-photo"
+     ],
+     "pin": "exact",
+     "lat": 38.1139457,
+     "lng": -83.5309051,
+     "height_m": 32.3,
+     "height_from": "takeoff",
+     "heading": 144.2,
+     "heading_from": "drone",
+     "pitch": -14.1,
+     "sun": {
+      "azimuth": 250.6,
+      "elevation": 3.8,
+      "dir": [-0.9408, -0.3322, 0.0668],
+      "color": "#ffa35d",
+      "strength": 0.57,
+      "phase": "golden",
+      "photo": "cr24-dji-fly-20241026-181720-0109-1729996057193-photo"
+     }
+    },
+    {
+     "id": "caverun-dusk",
+     "album": "cr24",
+     "name": "Dusk over the lake",
+     "photos": [
+      "caverun-dusk"
+     ],
+     "pin": "exact",
+     "lat": 38.1121313,
+     "lng": -83.5322434,
+     "height_m": 114.9,
+     "height_from": "takeoff",
+     "heading": 178.9,
+     "heading_from": "drone",
+     "pitch": -0.7,
+     "sun": {
+      "azimuth": 242.9,
+      "elevation": -3.2,
+      "dir": [-0.8888, -0.455, -0.0552],
+      "color": "#d3888e",
+      "strength": 0.22,
+      "phase": "dusk",
+      "photo": "caverun-dusk"
+     }
+    },
+    {
+     "id": "caverun-pink",
+     "album": "cr24",
+     "name": "Pink clouds mirrored in still water",
+     "photos": [
+      "caverun-pink"
+     ],
+     "pin": "exact",
+     "lat": 38.1137036,
+     "lng": -83.5306734,
+     "height_m": 40.9,
+     "height_from": "takeoff",
+     "heading": 65.3,
+     "heading_from": "drone",
+     "pitch": 4.2,
+     "sun": {
+      "azimuth": 243.0,
+      "elevation": -3.3,
+      "dir": [-0.8897, -0.4528, -0.058],
+      "color": "#d18891",
+      "strength": 0.21,
+      "phase": "dusk",
+      "photo": "caverun-pink"
+     }
+    },
+    {
+     "id": "cr25-dji-20251017183239-0197-d",
+     "album": "cr25",
+     "name": "Sunset breaking over the forest",
+     "photos": [
+      "cr25-dji-20251017183239-0197-d"
+     ],
+     "pin": "exact",
+     "lat": 38.1109619,
+     "lng": -83.5288315,
+     "height_m": 105.2,
+     "height_from": "takeoff",
+     "heading": 243.3,
+     "heading_from": "drone",
+     "pitch": -8.2,
+     "sun": {
+      "azimuth": 255.2,
+      "elevation": 3.3,
+      "dir": [-0.9654, -0.2543, 0.0577],
+      "color": "#ff9f59",
+      "strength": 0.56,
+      "phase": "golden",
+      "photo": "cr25-dji-20251017183239-0197-d"
+     }
+    },
+    {
+     "id": "cr25-dji-20251017183414-0200-d",
+     "album": "cr25",
+     "name": "Forested shore and winding road under a pastel sky",
+     "photos": [
+      "cr25-dji-20251017183414-0200-d"
+     ],
+     "pin": "exact",
+     "lat": 38.1085603,
+     "lng": -83.5279282,
+     "height_m": 119.4,
+     "height_from": "takeoff",
+     "heading": 227.0,
+     "heading_from": "drone",
+     "pitch": -7.6,
+     "sun": {
+      "azimuth": 255.5,
+      "elevation": 3.0,
+      "dir": [-0.9668, -0.2502, 0.0527],
+      "color": "#ff9d57",
+      "strength": 0.55,
+      "phase": "golden",
+      "photo": "cr25-dji-20251017183414-0200-d"
+     }
+    },
+    {
+     "id": "caverun-topdown",
+     "album": "cr25",
+     "name": "Treetops straight down",
+     "photos": [
+      "caverun-topdown"
+     ],
+     "pin": "exact",
+     "lat": 38.1083118,
+     "lng": -83.5280078,
+     "height_m": 101.1,
+     "height_from": "takeoff",
+     "heading": 289.8,
+     "heading_from": "drone",
+     "pitch": -90.0,
+     "sun": {
+      "azimuth": 255.6,
+      "elevation": 2.9,
+      "dir": [-0.9675, -0.2479, 0.05],
+      "color": "#ff9c56",
+      "strength": 0.54,
+      "phase": "golden",
+      "photo": "caverun-topdown"
+     }
+    },
+    {
+     "id": "cr25-dji-20251017183702-0204-d",
+     "album": "cr25",
+     "name": "Endless forest under streaked clouds",
+     "photos": [
+      "cr25-dji-20251017183702-0204-d"
+     ],
+     "pin": "exact",
+     "lat": 38.1068666,
+     "lng": -83.5329924,
+     "height_m": 107.6,
+     "height_from": "takeoff",
+     "heading": 263.8,
+     "heading_from": "drone",
+     "pitch": -10.9,
+     "sun": {
+      "azimuth": 255.9,
+      "elevation": 2.5,
+      "dir": [-0.969, -0.2429, 0.044],
+      "color": "#fe9855",
+      "strength": 0.52,
+      "phase": "golden",
+      "photo": "cr25-dji-20251017183702-0204-d"
+     }
+    },
+    {
+     "id": "caverun-road",
+     "album": "cr25",
+     "name": "Dirt road into the trees",
+     "photos": [
+      "caverun-road"
+     ],
+     "pin": "exact",
+     "lat": 38.1048041,
+     "lng": -83.5335229,
+     "height_m": 107.7,
+     "height_from": "takeoff",
+     "heading": 267.2,
+     "heading_from": "drone",
+     "pitch": -7.3,
+     "sun": {
+      "azimuth": 256.0,
+      "elevation": 2.4,
+      "dir": [-0.9696, -0.2412, 0.0419],
+      "color": "#fe9754",
+      "strength": 0.51,
+      "phase": "golden",
+      "photo": "caverun-road"
+     }
+    },
+    {
+     "id": "cr25-dji-20251017183801-0206-d",
+     "album": "cr25",
+     "name": "Silvery treetops in orange and red woods",
+     "photos": [
+      "cr25-dji-20251017183801-0206-d"
+     ],
+     "pin": "exact",
+     "lat": 38.104801,
+     "lng": -83.533522,
+     "height_m": 107.7,
+     "height_from": "takeoff",
+     "heading": 315.8,
+     "heading_from": "drone",
+     "pitch": -31.3,
+     "sun": {
+      "azimuth": 256.1,
+      "elevation": 2.3,
+      "dir": [-0.9698, -0.2404, 0.0409],
+      "color": "#fe9654",
+      "strength": 0.51,
+      "phase": "golden",
+      "photo": "cr25-dji-20251017183801-0206-d"
+     }
+    },
+    {
+     "id": "cr25-dji-20251017183840-0207-d",
+     "album": "cr25",
+     "name": "Lake edge under a glowing sky",
+     "photos": [
+      "cr25-dji-20251017183840-0207-d"
+     ],
+     "pin": "exact",
+     "lat": 38.1018783,
+     "lng": -83.5317478,
+     "height_m": 107.6,
+     "height_from": "takeoff",
+     "heading": 272.0,
+     "heading_from": "drone",
+     "pitch": -5.2,
+     "sun": {
+      "azimuth": 256.2,
+      "elevation": 2.2,
+      "dir": [-0.9703, -0.2386, 0.0389],
+      "color": "#fd9554",
+      "strength": 0.5,
+      "phase": "golden",
+      "photo": "cr25-dji-20251017183840-0207-d"
+     }
+    },
+    {
+     "id": "cr25-dji-20251017184724-0215-d",
+     "album": "cr25",
+     "name": "Sun sinking behind a distant knob",
+     "photos": [
+      "cr25-dji-20251017184724-0215-d"
+     ],
+     "pin": "exact",
+     "lat": 38.1116418,
+     "lng": -83.5338064,
+     "height_m": 116.8,
+     "height_from": "takeoff",
+     "heading": 270.2,
+     "heading_from": "drone",
+     "pitch": -1.4,
+     "sun": {
+      "azimuth": 257.5,
+      "elevation": 0.7,
+      "dir": [-0.9764, -0.2158, 0.0124],
+      "color": "#fa864d",
+      "strength": 0.4,
+      "phase": "golden",
+      "photo": "cr25-dji-20251017184724-0215-d"
+     }
+    }
+   ]
+  },
+  "chicago": {
+   "name": "Chicago lakefront, Illinois",
+   "lat": 41.91,
+   "lng": -87.62,
+   "center_from": "map",
+   "radius_m": 3000,
+   "timezone": "America/Chicago",
+   "area_only": false,
+   "ask_first": true,
+   "albums": {
+    "f22": {
+     "clock": {
+      "utc_offset": -4,
+      "why": "Dusk photos from May to October 2026 line up with Eastern daylight time"
+     },
+     "sun": {
+      "azimuth": 248.5,
+      "elevation": 41.1,
+      "dir": [-0.7013, -0.2757, 0.6574],
+      "color": "#fff5e8",
+      "strength": 0.99,
+      "phase": "day",
+      "photo": "f22-planform"
+     }
+    }
+   },
+   "spots": [
+    {
+     "id": "f22-lakefront",
+     "album": "f22",
+     "name": "The F-22 demo, from Castaways at North Avenue Beach",
+     "photos": "*",
+     "pin": "exact",
+     "lat": 41.9134965,
+     "lng": -87.6242231,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 90.0,
+     "heading_from": "nathan",
+     "sun": {
+      "azimuth": 248.5,
+      "elevation": 41.1,
+      "dir": [-0.7013, -0.2757, 0.6574],
+      "color": "#fff5e8",
+      "strength": 0.99,
+      "phase": "day",
+      "photo": "f22-planform"
+     }
+    }
+   ]
+  },
+  "washington": {
+   "name": "Washington, D.C.",
+   "lat": 38.88,
+   "lng": -77.036,
+   "center_from": "map",
+   "radius_m": 4000,
+   "timezone": "America/New_York",
+   "area_only": false,
+   "ask_first": true,
+   "albums": {
+    "dc": {
+     "clock": {
+      "utc_offset": -4,
+      "why": "Sunset and dusk photos line up with Eastern daylight time"
+     },
+     "sun": {
+      "azimuth": 301.9,
+      "elevation": -1.3,
+      "dir": [-0.8484, 0.5288, -0.0234],
+      "color": "#e98367",
+      "strength": 0.29,
+      "phase": "dusk",
+      "photo": "monument-dusk"
+     }
+    },
+    "america-250-washington-dc": {
+     "clock": {
+      "utc_offset": -4,
+      "why": "Dusk photos from May to October 2026 line up with Eastern daylight time"
+     },
+     "sun": {
+      "azimuth": 276.9,
+      "elevation": 29.3,
+      "dir": [-0.8661, 0.1041, 0.4889],
+      "color": "#fff0da",
+      "strength": 0.94,
+      "phase": "day",
+      "photo": "america-250-washington-dc-ad0a8435"
+     }
+    }
+   },
+   "spots": [
+    {
+     "id": "dc-trail-tower",
+     "album": "dc",
+     "name": "Airport tower from the Mount Vernon Trail, May 17",
+     "photos": [
+      "dc-ad0a2088"
+     ],
+     "pin": "estimate",
+     "lat": 38.8602,
+     "lng": -77.0454,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 167,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 296.7,
+      "elevation": -1.5,
+      "dir": [-0.893, 0.4494, -0.0254],
+      "color": "#e88369",
+      "strength": 0.29,
+      "phase": "dusk",
+      "photo": "dc-ad0a2088"
+     }
+    },
+    {
+     "id": "dc-trail-monument",
+     "album": "dc",
+     "name": "Monument from the Mount Vernon Trail, May 17",
+     "photos": [
+      "dc-ad0a2148"
+     ],
+     "pin": "estimate",
+     "lat": 38.8602,
+     "lng": -77.0454,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 15,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 297.9,
+      "elevation": -2.8,
+      "dir": [-0.8824, 0.468, -0.0484],
+      "color": "#d88786",
+      "strength": 0.23,
+      "phase": "dusk",
+      "photo": "dc-ad0a2148"
+     }
+    },
+    {
+     "id": "dc-trail-runway",
+     "album": "dc",
+     "name": "Runway from the Mount Vernon Trail, May 17",
+     "photos": [
+      "dc-ad0a2262",
+      "dc-ad0a2356"
+     ],
+     "pin": "estimate",
+     "lat": 38.8602,
+     "lng": -77.0454,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 67.5,
+     "heading_from": "nathan",
+     "sun": {
+      "azimuth": 298.9,
+      "elevation": -3.8,
+      "dir": [-0.8733, 0.4826, -0.0666],
+      "color": "#cb899c",
+      "strength": 0.19,
+      "phase": "dusk",
+      "photo": "dc-ad0a2356"
+     }
+    },
+    {
+     "id": "dc-airport-may-17",
+     "album": "dc",
+     "name": "Planes coming in over Gravelly Point, May 17",
+     "photos": [
+      "dc-ad0a2437",
+      "landing-lights"
+     ],
+     "pin": "exact",
+     "lat": 38.865234,
+     "lng": -77.037996,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 67.5,
+     "heading_from": "nathan",
+     "sun": {
+      "azimuth": 301.0,
+      "elevation": -5.9,
+      "dir": [-0.8524, 0.5125, -0.1035],
+      "color": "#9d85aa",
+      "strength": 0.14,
+      "phase": "dusk",
+      "photo": "landing-lights"
+     }
+    },
+    {
+     "id": "dc-monument-grounds",
+     "album": "dc",
+     "name": "Washington Monument grounds, May 29",
+     "photos": [
+      "dc-ad0a2822",
+      "dc-ad0a2828",
+      "dc-ad0a2891",
+      "dc-ad0a2907"
+     ],
+     "pin": "estimate",
+     "lat": 38.8895,
+     "lng": -77.0362,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 90,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 261.4,
+      "elevation": 46.0,
+      "dir": [-0.6873, -0.1043, 0.7189],
+      "color": "#fff7ec",
+      "strength": 1,
+      "phase": "day",
+      "photo": "dc-ad0a2891"
+     }
+    },
+    {
+     "id": "dc-reflecting-pool",
+     "album": "dc",
+     "name": "Reflecting Pool, May 29",
+     "photos": [
+      "dc-ad0a2920",
+      "dc-ad0a3024"
+     ],
+     "pin": "estimate",
+     "lat": 38.8893,
+     "lng": -77.0482,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 90,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 268.2,
+      "elevation": 38.3,
+      "dir": [-0.7846, -0.024, 0.6195],
+      "color": "#fff4e5",
+      "strength": 0.98,
+      "phase": "day",
+      "photo": "dc-ad0a3024"
+     }
+    },
+    {
+     "id": "dc-korean-memorial",
+     "album": "dc",
+     "name": "Korean War Veterans Memorial, May 29",
+     "photos": [
+      "dc-ad0a2965",
+      "dc-ad0a2997"
+     ],
+     "pin": "estimate",
+     "lat": 38.8879,
+     "lng": -77.0477,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 260,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 267.4,
+      "elevation": 39.3,
+      "dir": [-0.7733, -0.0349, 0.6331],
+      "color": "#fff5e6",
+      "strength": 0.98,
+      "phase": "day",
+      "photo": "dc-ad0a2997"
+     }
+    },
+    {
+     "id": "dc-lincoln",
+     "album": "dc",
+     "name": "Lincoln Memorial, May 29",
+     "photos": [
+      "dc-ad0a3002"
+     ],
+     "pin": "estimate",
+     "lat": 38.8885,
+     "lng": -77.0486,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 303,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 267.9,
+      "elevation": 38.8,
+      "dir": [-0.7793, -0.0292, 0.626],
+      "color": "#fff5e5",
+      "strength": 0.98,
+      "phase": "day",
+      "photo": "dc-ad0a3002"
+     }
+    },
+    {
+     "id": "dc-three-servicemen",
+     "album": "dc",
+     "name": "The Three Servicemen, May 29",
+     "photos": [
+      "dc-ad0a3065"
+     ],
+     "pin": "estimate",
+     "lat": 38.8906,
+     "lng": -77.0481,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 218,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 269.8,
+      "elevation": 36.3,
+      "dir": [-0.8055, -0.0022, 0.5926],
+      "color": "#fff4e3",
+      "strength": 0.97,
+      "phase": "day",
+      "photo": "dc-ad0a3065"
+     }
+    },
+    {
+     "id": "dc-vietnam-wall",
+     "album": "dc",
+     "name": "Vietnam Veterans Memorial, May 29",
+     "photos": [
+      "dc-ad0a3106"
+     ],
+     "pin": "estimate",
+     "lat": 38.8913,
+     "lng": -77.0477,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 101,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 271.1,
+      "elevation": 34.8,
+      "dir": [-0.821, 0.0154, 0.5708],
+      "color": "#fff3e1",
+      "strength": 0.97,
+      "phase": "day",
+      "photo": "dc-ad0a3106"
+     }
+    },
+    {
+     "id": "dc-gravelly-planes-may-29",
+     "album": "dc",
+     "name": "Planes landing past Gravelly Point, May 29",
+     "photos": [
+      "dca-final",
+      "dc-ad0a3388",
+      "dc-ad0a3405",
+      "dc-ad0a3418"
+     ],
+     "pin": "exact",
+     "lat": 38.865234,
+     "lng": -77.037996,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 184.0,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 296.9,
+      "elevation": 2.0,
+      "dir": [-0.8911, 0.4524, 0.0342],
+      "color": "#fd9352",
+      "strength": 0.48,
+      "phase": "golden",
+      "photo": "dc-ad0a3405"
+     }
+    },
+    {
+     "id": "dc-gravelly-capitol-may-29",
+     "album": "dc",
+     "name": "The golden Capitol from Gravelly Point, May 29",
+     "photos": [
+      "capitol-gold"
+     ],
+     "pin": "exact",
+     "lat": 38.865234,
+     "lng": -77.037996,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 42.5,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 295.6,
+      "elevation": 3.4,
+      "dir": [-0.9006, 0.4306, 0.0597],
+      "color": "#ffa05a",
+      "strength": 0.56,
+      "phase": "golden",
+      "photo": "capitol-gold"
+     }
+    },
+    {
+     "id": "dc-monument-june-24",
+     "album": "dc",
+     "name": "The Monument and the flyover, June 24",
+     "photos": [
+      "dc-ad0a7564",
+      "dc-ad0a7672",
+      "monument-dusk"
+     ],
+     "pin": "exact",
+     "lat": 38.869674,
+     "lng": -77.039584,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 11.0,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 301.9,
+      "elevation": -1.3,
+      "dir": [-0.8484, 0.5288, -0.0234],
+      "color": "#e98367",
+      "strength": 0.29,
+      "phase": "dusk",
+      "photo": "monument-dusk"
+     }
+    },
+    {
+     "id": "dc-flyover-june-24",
+     "album": "dc",
+     "name": "B-2 and F-35s overhead, June 24",
+     "photos": [
+      "b2",
+      "f35-four",
+      "dc-ad0a7796",
+      "dc-ad0a7808",
+      "f35-sunset",
+      "dc-ad0a7888"
+     ],
+     "pin": "exact",
+     "lat": 38.869674,
+     "lng": -77.039584,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 67.5,
+     "heading_from": "nathan",
+     "sun": {
+      "azimuth": 301.9,
+      "elevation": -1.3,
+      "dir": [-0.8492, 0.5276, -0.0219],
+      "color": "#ea8265",
+      "strength": 0.3,
+      "phase": "dusk",
+      "photo": "dc-ad0a7808"
+     }
+    },
+    {
+     "id": "america-250-flyovers",
+     "album": "america-250-washington-dc",
+     "name": "July 4 flyovers",
+     "photos": "*",
+     "pin": "exact",
+     "lat": 38.869674,
+     "lng": -77.039584,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 67.5,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 276.9,
+      "elevation": 29.3,
+      "dir": [-0.8661, 0.1042, 0.4889],
+      "color": "#fff0da",
+      "strength": 0.94,
+      "phase": "day",
+      "photo": "america-250-washington-dc-ad0a8435"
+     }
+    }
+   ]
+  },
+  "columbus": {
+   "name": "Rickenbacker Airport, Columbus, Ohio",
+   "lat": 39.8132,
+   "lng": -82.9342,
+   "center_from": "map",
+   "radius_m": 4000,
+   "timezone": "America/New_York",
+   "area_only": false,
+   "ask_first": false,
+   "albums": {
+    "columbus": {
+     "clock": {
+      "utc_offset": -5,
+      "why": "Clock stayed on winter time (UTC-5): other photos from summer and fall 2025 are an hour behind the light in them"
+     },
+     "sun": {
+      "azimuth": 233.6,
+      "elevation": 49.7,
+      "dir": [-0.5201, -0.3841, 0.7629],
+      "color": "#fff7ec",
+      "strength": 1,
+      "phase": "day",
+      "photo": "columbus-ad0a0827"
+     }
+    }
+   },
+   "spots": [
+    {
+     "id": "columbus-show",
+     "album": "columbus",
+     "name": "Where you watched the show",
+     "photos": "*",
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 233.6,
+      "elevation": 49.7,
+      "dir": [-0.5201, -0.3841, 0.7629],
+      "color": "#fff7ec",
+      "strength": 1,
+      "phase": "day",
+      "photo": "columbus-ad0a0827"
+     }
+    }
+   ]
+  },
+  "pax-river": {
+   "name": "NAS Patuxent River, Maryland",
+   "lat": 38.286,
+   "lng": -76.412,
+   "center_from": "map",
+   "radius_m": 5000,
+   "timezone": "America/New_York",
+   "area_only": false,
+   "ask_first": false,
+   "albums": {
+    "pax": {
+     "clock": {
+      "utc_offset": -4,
+      "why": "Dusk photos from May to October 2026 line up with Eastern daylight time"
+     },
+     "sun": {
+      "azimuth": 251.3,
+      "elevation": 58.6,
+      "dir": [-0.4933, -0.167, 0.8537],
+      "color": "#fff7ec",
+      "strength": 1,
+      "phase": "day",
+      "photo": "pax-ad0a7376"
+     }
+    }
+   },
+   "spots": [
+    {
+     "id": "pax-show",
+     "album": "pax",
+     "name": "Where you watched the show",
+     "photos": "*",
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 251.3,
+      "elevation": 58.6,
+      "dir": [-0.4933, -0.167, 0.8537],
+      "color": "#fff7ec",
+      "strength": 1,
+      "phase": "day",
+      "photo": "pax-ad0a7376"
+     }
+    }
+   ]
+  },
+  "seafair": {
+   "name": "Boeing Field and Lake Washington, Seattle",
+   "lat": 47.548,
+   "lng": -122.285,
+   "center_from": "map",
+   "radius_m": 6000,
+   "timezone": "America/Los_Angeles",
+   "area_only": false,
+   "ask_first": false,
+   "albums": {
+    "seafair": {
+     "clock": {
+      "utc_offset": "local",
+      "add_hours": 12,
+      "why": "Clock was 12 hours behind Seattle time: fireworks and blue hour are stamped in the morning"
+     },
+     "sun": {
+      "azimuth": 205.2,
+      "elevation": 57.6,
+      "dir": [-0.2282, -0.4848, 0.8443],
+      "color": "#fff7ec",
+      "strength": 1,
+      "phase": "day",
+      "photo": "seafair-img-1274-enhanced-nr"
+     }
+    }
+   },
+   "spots": [
+    {
+     "id": "seafair-boeing-field",
+     "album": "seafair",
+     "name": "Blue Angels on the ground, August 3",
+     "photos": [
+      "seafair-img-1178-enhanced-nr",
+      "seafair-img-1187-enhanced-nr",
+      "seafair-img-1203-enhanced-nr",
+      "seafair-img-1205-enhanced-nr",
+      "seafair-img-1206-enhanced-nr",
+      "seafair-img-1225-enhanced-nr",
+      "seafair-img-1227-enhanced-nr",
+      "seafair-img-1259-enhanced-nr",
+      "seafair-img-1260-enhanced-nr",
+      "seafair-img-1263-enhanced-nr",
+      "seafair-img-1269-enhanced-nr",
+      "seafair-img-1274-enhanced-nr",
+      "seafair-img-1277-enhanced-nr",
+      "seafair-img-1278-enhanced-nr",
+      "seafair-img-1303-enhanced-nr",
+      "seafair-img-1331-enhanced-nr",
+      "seafair-img-1334-enhanced-nr",
+      "seafair-img-1343-enhanced-nr",
+      "seafair-img-1345-enhanced-nr",
+      "seafair-img-1348-enhanced-nr",
+      "seafair-img-1351-enhanced-nr",
+      "seafair-img-1354-enhanced-nr",
+      "seafair-img-1365-enhanced-nr",
+      "seafair-img-1369-enhanced-nr",
+      "seafair-img-1375-enhanced-nr",
+      "seafair-img-1388-enhanced-nr",
+      "seafair-img-1394-enhanced-nr",
+      "seafair-img-1396-enhanced-nr",
+      "seafair-img-1398-enhanced-nr",
+      "seafair-img-1399-enhanced-nr",
+      "seafair-img-1419-enhanced-nr",
+      "seafair-img-1433-enhanced-nr",
+      "seafair-img-1434-enhanced-nr",
+      "seafair-img-1436-enhanced-nr",
+      "seafair-img-1437-enhanced-nr",
+      "seafair-img-1438-enhanced-nr",
+      "blues-smoke",
+      "seafair-img-1440-enhanced-nr",
+      "seafair-img-1441-enhanced-nr",
+      "seafair-img-1442-enhanced-nr",
+      "seafair-img-1446-enhanced-nr",
+      "seafair-img-1450-enhanced-nr",
+      "seafair-img-1463-enhanced-nr",
+      "seafair-img-1470-enhanced-nr",
+      "seafair-img-1473-enhanced-nr",
+      "seafair-img-1477-enhanced-nr",
+      "seafair-img-1498-enhanced-nr",
+      "seafair-img-1499-enhanced-nr",
+      "seafair-img-1504-enhanced-nr",
+      "seafair-img-1505-enhanced-nr",
+      "seafair-img-1513-enhanced-nr",
+      "seafair-img-1514-enhanced-nr",
+      "seafair-img-1517-enhanced-nr",
+      "seafair-img-1524-enhanced-nr",
+      "seafair-img-1527-enhanced-nr",
+      "seafair-img-1541",
+      "seafair-img-1544-enhanced-nr",
+      "seafair-img-1556-enhanced-nr",
+      "seafair-img-1562-enhanced-nr-2"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 205.2,
+      "elevation": 57.6,
+      "dir": [-0.2282, -0.4848, 0.8443],
+      "color": "#fff7ec",
+      "strength": 1,
+      "phase": "day",
+      "photo": "seafair-img-1274-enhanced-nr"
+     }
+    },
+    {
+     "id": "seafair-lake",
+     "album": "seafair",
+     "name": "Flying over the lake, August 4",
+     "photos": "*",
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 240.1,
+      "elevation": 45.6,
+      "dir": [-0.6068, -0.3494, 0.714],
+      "color": "#fff7ec",
+      "strength": 1,
+      "phase": "day",
+      "photo": "seafair-img-2456-enhanced-nr"
+     }
+    }
+   ]
+  },
+  "seattle": {
+   "name": "Seattle, Washington",
+   "lat": 47.628,
+   "lng": -122.34,
+   "center_from": "map",
+   "radius_m": 4000,
+   "timezone": "America/Los_Angeles",
+   "area_only": false,
+   "ask_first": false,
+   "albums": {
+    "seattle": {
+     "clock": {
+      "utc_offset": "local",
+      "add_hours": 12,
+      "why": "Clock was 12 hours behind Seattle time: fireworks and blue hour are stamped in the morning"
+     },
+     "sun": {
+      "azimuth": 72.3,
+      "elevation": 4.0,
+      "dir": [0.9501, 0.3039, 0.0698],
+      "color": "#ffa45f",
+      "strength": 0.58,
+      "phase": "golden",
+      "photo": "rainier"
+     }
+    },
+    "seattle-wa-summer-2025": {
+     "clock": {
+      "utc_offset": -5,
+      "why": "Clock stayed on winter time (UTC-5): the last light on Lake Union is stamped an hour early"
+     },
+     "sun": {
+      "azimuth": 292.2,
+      "elevation": 1.3,
+      "dir": [-0.9254, 0.3784, 0.0231],
+      "color": "#fc8c50",
+      "strength": 0.44,
+      "phase": "golden",
+      "photo": "seattle-wa-summer-2025-ad0a8841"
+     }
+    },
+    "july4": {
+     "clock": {
+      "utc_offset": "local",
+      "add_hours": 12,
+      "why": "Clock was 12 hours behind Seattle time: fireworks and blue hour are stamped in the morning"
+     },
+     "sun": {
+      "azimuth": 323.3,
+      "elevation": -11.2,
+      "dir": [-0.5867, 0.7862, -0.1941],
+      "color": "#4f6190",
+      "strength": 0.07,
+      "phase": "dusk",
+      "photo": "july4-img-0835-enhanced-nr"
+     }
+    },
+    "july-4th-2025-seattle-wa": {
+     "clock": {
+      "utc_offset": -5,
+      "why": "Clock stayed on winter time (UTC-5): the fireworks are stamped an hour early"
+     },
+     "sun": {
+      "azimuth": 324.4,
+      "elevation": -11.7,
+      "dir": [-0.5703, 0.796, -0.2026],
+      "color": "#4a5c8a",
+      "strength": 0.07,
+      "phase": "dusk",
+      "photo": "july-4th-2025-seattle-wa-ad0a8905"
+     }
+    }
+   },
+   "spots": [
+    {
+     "id": "seattle-space-needle",
+     "album": "seattle",
+     "name": "Looking up at the Space Needle",
+     "photos": [
+      "seattle-img-0181-enhanced-nr",
+      "seattle-img-0188-enhanced-nr"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 306.2,
+      "elevation": 0.5,
+      "dir": [-0.8072, 0.5902, 0.0084],
+      "color": "#fa844c",
+      "strength": 0.38,
+      "phase": "golden",
+      "photo": "seattle-img-0188-enhanced-nr"
+     }
+    },
+    {
+     "id": "seattle-lake-union-2024",
+     "album": "seattle",
+     "name": "Lake Union from above at blue hour",
+     "photos": [
+      "seattle-aerial"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 315.5,
+      "elevation": -6.2,
+      "dir": [-0.6965, 0.7092, -0.1086],
+      "color": "#9784ac",
+      "strength": 0.14,
+      "phase": "dusk",
+      "photo": "seattle-aerial"
+     }
+    },
+    {
+     "id": "seattle-ducks",
+     "album": "seattle",
+     "name": "Ducks on the water",
+     "photos": [
+      "seattle-img-0329-enhanced-nr",
+      "seattle-img-0513",
+      "seattle-img-0522-enhanced-nr",
+      "seattle-img-0524-enhanced-nr"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 269.5,
+      "elevation": 32.9,
+      "dir": [-0.8394, -0.0073, 0.5434],
+      "color": "#fff2df",
+      "strength": 0.96,
+      "phase": "day",
+      "photo": "seattle-img-0522-enhanced-nr"
+     }
+    },
+    {
+     "id": "seattle-downtown-night",
+     "album": "seattle",
+     "name": "Container port and downtown from above, at night",
+     "photos": [
+      "seattle-img-3011-enhanced-nr-2",
+      "seattle-night"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 304.1,
+      "elevation": -8.8,
+      "dir": [-0.8182, 0.5543, -0.1525],
+      "color": "#6778ac",
+      "strength": 0.09,
+      "phase": "dusk",
+      "photo": "seattle-night"
+     }
+    },
+    {
+     "id": "seattle-rainier",
+     "album": "seattle",
+     "name": "Mount Rainier, taken from an airplane",
+     "photos": [
+      "rainier"
+     ],
+     "pin": "none",
+     "lat": null,
+     "lng": null,
+     "height_m": null,
+     "height_from": null,
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 72.3,
+      "elevation": 4.0,
+      "dir": [0.9501, 0.3039, 0.0698],
+      "color": "#ffa45f",
+      "strength": 0.58,
+      "phase": "golden",
+      "photo": "rainier"
+     }
+    },
+    {
+     "id": "seattle-2025-avenue",
+     "album": "seattle-wa-summer-2025",
+     "name": "Avenue and streetcar tracks from above",
+     "photos": [
+      "seattle-wa-summer-2025-ad0a8485",
+      "seattle-wa-summer-2025-ad0a8561"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 159.0,
+      "elevation": 62.2,
+      "dir": [0.1674, -0.4353, 0.8846],
+      "color": "#fff7ec",
+      "strength": 1,
+      "phase": "day",
+      "photo": "seattle-wa-summer-2025-ad0a8561"
+     }
+    },
+    {
+     "id": "seattle-2025-streets",
+     "album": "seattle-wa-summer-2025",
+     "name": "Street level near the Spheres",
+     "photos": [
+      "seattle-wa-summer-2025-ad0a8639",
+      "seattle-wa-summer-2025-ad0a8640",
+      "seattle-wa-summer-2025-ad0a8644",
+      "seattle-wa-summer-2025-ad0a8653",
+      "seattle-wa-summer-2025-ad0a8660",
+      "seattle-wa-summer-2025-ad0a8664",
+      "seattle-wa-summer-2025-ad0a8685",
+      "seattle-wa-summer-2025-ad0a8697",
+      "seattle-wa-summer-2025-ad0a8700"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 270.1,
+      "elevation": 30.3,
+      "dir": [-0.8637, 0.002, 0.504],
+      "color": "#fff1dc",
+      "strength": 0.95,
+      "phase": "day",
+      "photo": "seattle-wa-summer-2025-ad0a8660"
+     }
+    },
+    {
+     "id": "seattle-2025-lake-union",
+     "album": "seattle-wa-summer-2025",
+     "name": "Lake Union in last light",
+     "photos": [
+      "seattle-wa-summer-2025-ad0a8841"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 292.2,
+      "elevation": 1.3,
+      "dir": [-0.9254, 0.3784, 0.0231],
+      "color": "#fc8c50",
+      "strength": 0.44,
+      "phase": "golden",
+      "photo": "seattle-wa-summer-2025-ad0a8841"
+     }
+    },
+    {
+     "id": "july4-2024",
+     "album": "july4",
+     "name": "Lake Union fireworks, 2024",
+     "photos": "*",
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 323.3,
+      "elevation": -11.2,
+      "dir": [-0.5867, 0.7862, -0.1941],
+      "color": "#4f6190",
+      "strength": 0.07,
+      "phase": "dusk",
+      "photo": "july4-img-0835-enhanced-nr"
+     }
+    },
+    {
+     "id": "july4-2025",
+     "album": "july-4th-2025-seattle-wa",
+     "name": "Lake Union fireworks, 2025",
+     "photos": "*",
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 324.4,
+      "elevation": -11.7,
+      "dir": [-0.5703, 0.796, -0.2026],
+      "color": "#4a5c8a",
+      "strength": 0.07,
+      "phase": "dusk",
+      "photo": "july-4th-2025-seattle-wa-ad0a8905"
+     }
+    }
+   ]
+  },
+  "space-coast": {
+   "name": "Cape Canaveral and Kennedy Space Center, Florida",
+   "lat": 28.56,
+   "lng": -80.63,
+   "center_from": "map",
+   "radius_m": 10000,
+   "timezone": "America/New_York",
+   "area_only": false,
+   "ask_first": false,
+   "albums": {
+    "cape": {
+     "clock": {
+      "utc_offset": -5,
+      "why": "Clock was still on winter time after March 8, 2026: the Falcon 9 that lifted off at 9:27 am Eastern daylight time is stamped 8:32"
+     },
+     "sun": {
+      "azimuth": 89.5,
+      "elevation": -4.4,
+      "dir": [0.9971, 0.009, -0.0762],
+      "color": "#c189a2",
+      "strength": 0.17,
+      "phase": "dusk",
+      "photo": "cape-ad0a6000"
+     }
+    }
+   },
+   "spots": [
+    {
+     "id": "cape-beach",
+     "album": "cape",
+     "name": "Dawn on the beach, moon and pelicans",
+     "photos": [
+      "cape-ad0a6000",
+      "cape-ad0a6027",
+      "cape-ad0a6142-2"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 89.5,
+      "elevation": -4.4,
+      "dir": [0.9971, 0.009, -0.0762],
+      "color": "#c189a2",
+      "strength": 0.17,
+      "phase": "dusk",
+      "photo": "cape-ad0a6000"
+     }
+    },
+    {
+     "id": "cape-launch",
+     "album": "cape",
+     "name": "Where you watched the Falcon 9 launch",
+     "photos": [
+      "cape-ad0a6342"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 106.8,
+      "elevation": 25.8,
+      "dir": [0.8614, -0.2608, 0.4359],
+      "color": "#ffedd1",
+      "strength": 0.92,
+      "phase": "day",
+      "photo": "cape-ad0a6342"
+     }
+    },
+    {
+     "id": "cape-vab",
+     "album": "cape",
+     "name": "Helicopter and AC-130 near the Vehicle Assembly Building",
+     "photos": [
+      "cape-ad0a6386",
+      "cape-ad0a6423",
+      "cape-ad0a6441"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 199.8,
+      "elevation": 58.8,
+      "dir": [-0.1756, -0.4877, 0.8552],
+      "color": "#fff7ec",
+      "strength": 1,
+      "phase": "day",
+      "photo": "cape-ad0a6423"
+     }
+    },
+    {
+     "id": "cape-pads",
+     "album": "cape",
+     "name": "Launch towers",
+     "photos": [
+      "launch-tower",
+      "cape-ad0a6733"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 206.2,
+      "elevation": 57.6,
+      "dir": [-0.2364, -0.4815, 0.844],
+      "color": "#fff7ec",
+      "strength": 1,
+      "phase": "day",
+      "photo": "cape-ad0a6733"
+     }
+    }
+   ]
+  },
+  "smokies": {
+   "name": "Great Smoky Mountains, Tennessee",
+   "lat": 35.65,
+   "lng": -83.5,
+   "center_from": "map",
+   "radius_m": 8000,
+   "timezone": "America/New_York",
+   "area_only": false,
+   "ask_first": false,
+   "albums": {
+    "smokies": {
+     "clock": {
+      "utc_offset": -5,
+      "why": "Clock stayed on winter time (UTC-5): photos from October 8 and 21, 2025 are an hour behind the light in them"
+     },
+     "sun": {
+      "azimuth": 225.3,
+      "elevation": 28.8,
+      "dir": [-0.6235, -0.6161, 0.4814],
+      "color": "#fff0d9",
+      "strength": 0.94,
+      "phase": "day",
+      "photo": "smokies-road"
+     }
+    }
+   },
+   "spots": [
+    {
+     "id": "smokies-golden-trees",
+     "album": "smokies",
+     "name": "Portrait in front of the golden trees",
+     "photos": [
+      "smokies-portrait"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 196.7,
+      "elevation": 40.1,
+      "dir": [-0.2198, -0.7325, 0.6443],
+      "color": "#fff5e7",
+      "strength": 0.98,
+      "phase": "day",
+      "photo": "smokies-portrait"
+     }
+    },
+    {
+     "id": "smokies-valley",
+     "album": "smokies",
+     "name": "Valley road far below",
+     "photos": [
+      "smokies-ad0a2581"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 204.6,
+      "elevation": 38.2,
+      "dir": [-0.3269, -0.7143, 0.6188],
+      "color": "#fff4e5",
+      "strength": 0.98,
+      "phase": "day",
+      "photo": "smokies-ad0a2581"
+     }
+    },
+    {
+     "id": "smokies-spruce",
+     "album": "smokies",
+     "name": "Spruce silhouettes over blue ridges",
+     "photos": [
+      "smokies-ad0a2677"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 218.7,
+      "elevation": 32.6,
+      "dir": [-0.5271, -0.6571, 0.5388],
+      "color": "#fff2df",
+      "strength": 0.96,
+      "phase": "day",
+      "photo": "smokies-ad0a2677"
+     }
+    },
+    {
+     "id": "smokies-road-spot",
+     "album": "smokies",
+     "name": "Road through the gold",
+     "photos": [
+      "smokies-ad0a2754",
+      "smokies-road"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 225.3,
+      "elevation": 28.8,
+      "dir": [-0.6235, -0.6161, 0.4814],
+      "color": "#fff0d9",
+      "strength": 0.94,
+      "phase": "day",
+      "photo": "smokies-road"
+     }
+    },
+    {
+     "id": "smokies-ridge-spot",
+     "album": "smokies",
+     "name": "Ridge under cloud",
+     "photos": [
+      "smokies-ridge"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 229.3,
+      "elevation": 26.1,
+      "dir": [-0.6806, -0.5861, 0.4396],
+      "color": "#ffedd2",
+      "strength": 0.92,
+      "phase": "day",
+      "photo": "smokies-ridge"
+     }
+    }
+   ]
+  },
+  "indianapolis": {
+   "name": "Downtown Indianapolis, Indiana",
+   "lat": 39.7685,
+   "lng": -86.158,
+   "center_from": "map",
+   "radius_m": 1500,
+   "timezone": "America/Indiana/Indianapolis",
+   "area_only": false,
+   "ask_first": false,
+   "albums": {
+    "indianapolis-christmas-2024": {
+     "clock": {
+      "utc_offset": -5,
+      "why": "Not certain to the hour, but every photo is well after dark either way"
+     },
+     "sun": {
+      "azimuth": 252.1,
+      "elevation": -15.2,
+      "dir": [-0.9183, -0.2965, -0.2625],
+      "color": "#33466f",
+      "strength": 0.05,
+      "phase": "night",
+      "photo": "indianapolis-christmas-2024-ad0a6871"
+     }
+    }
+   },
+   "spots": [
+    {
+     "id": "indy-circle",
+     "album": "indianapolis-christmas-2024",
+     "name": "Monument Circle",
+     "photos": [
+      "indianapolis-christmas-2024-ad0a6114",
+      "indianapolis-christmas-2024-ad0a6235",
+      "indianapolis-christmas-2024-ad0a6262-2"
+     ],
+     "pin": "estimate",
+     "lat": 39.7685,
+     "lng": -86.158,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 268.8,
+      "elevation": -37.0,
+      "dir": [-0.7986, -0.0166, -0.6016],
+      "color": "#33466f",
+      "strength": 0.05,
+      "phase": "night",
+      "photo": "indianapolis-christmas-2024-ad0a6235"
+     }
+    },
+    {
+     "id": "indy-streets",
+     "album": "indianapolis-christmas-2024",
+     "name": "Streets around the Circle",
+     "photos": [
+      "indianapolis-christmas-2024-ad0a6124-2",
+      "indianapolis-christmas-2024-ad0a6137-2",
+      "indianapolis-christmas-2024-ad0a6141",
+      "indianapolis-christmas-2024-ad0a6144",
+      "indianapolis-christmas-2024-ad0a6150"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 264.2,
+      "elevation": -31.2,
+      "dir": [-0.851, -0.0861, -0.5181],
+      "color": "#33466f",
+      "strength": 0.05,
+      "phase": "night",
+      "photo": "indianapolis-christmas-2024-ad0a6141"
+     }
+    },
+    {
+     "id": "indy-statehouse",
+     "album": "indianapolis-christmas-2024",
+     "name": "Statehouse down Market Street",
+     "photos": [
+      "indianapolis-christmas-2024-ad0a6180"
+     ],
+     "pin": "estimate",
+     "lat": 39.7685,
+     "lng": -86.1605,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": 270,
+     "heading_from": "estimate",
+     "sun": {
+      "azimuth": 265.2,
+      "elevation": -32.5,
+      "dir": [-0.8406, -0.0703, -0.5371],
+      "color": "#33466f",
+      "strength": 0.05,
+      "phase": "night",
+      "photo": "indianapolis-christmas-2024-ad0a6180"
+     }
+    },
+    {
+     "id": "indy-tree",
+     "album": "indianapolis-christmas-2024",
+     "name": "Tree wrapped in amber lights",
+     "photos": [
+      "indianapolis-christmas-2024-ad0a6871"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 252.1,
+      "elevation": -15.2,
+      "dir": [-0.9183, -0.2965, -0.2625],
+      "color": "#33466f",
+      "strength": 0.05,
+      "phase": "night",
+      "photo": "indianapolis-christmas-2024-ad0a6871"
+     }
+    }
+   ]
+  },
+  "lexington": {
+   "name": "Lexington, Kentucky",
+   "lat": 38.042,
+   "lng": -84.502,
+   "center_from": "map",
+   "radius_m": 2500,
+   "timezone": "America/New_York",
+   "area_only": false,
+   "ask_first": false,
+   "albums": {
+    "lex": {
+     "clock": {
+      "utc_offset": -4,
+      "why": "Clock was still on summer time after November 3, 2024: blue hour is stamped an hour late"
+     },
+     "sun": {
+      "azimuth": 257.2,
+      "elevation": -14.5,
+      "dir": [-0.9444, -0.2138, -0.2496],
+      "color": "#33466f",
+      "strength": 0.05,
+      "phase": "night",
+      "photo": "lex-ad0a3536"
+     }
+    },
+    "uk-engineering-takes-flight-2024": {
+     "clock": {
+      "utc_offset": -4,
+      "why": "Eastern daylight time, matching the camera's fall 2024 photos"
+     },
+     "sun": {
+      "azimuth": 221.9,
+      "elevation": 44.8,
+      "dir": [-0.474, -0.5278, 0.7048],
+      "color": "#fff7ec",
+      "strength": 1.0,
+      "phase": "day",
+      "photo": "uk-engineering-takes-flight-2024-ad0a0473"
+     }
+    },
+    "uk-engineering-takes-flight-2026": {
+     "clock": {
+      "utc_offset": -4,
+      "why": "Dusk photos from May to October 2026 line up with Eastern daylight time"
+     },
+     "sun": {
+      "azimuth": 193.5,
+      "elevation": 44.6,
+      "dir": [-0.1668, -0.6922, 0.7022],
+      "color": "#fff7ec",
+      "strength": 1.0,
+      "phase": "day",
+      "photo": "uk-engineering-takes-flight-2026-ad0a6884-duplicate"
+     }
+    }
+   },
+   "spots": [
+    {
+     "id": "lex-downtown",
+     "album": "lex",
+     "name": "Downtown at night",
+     "photos": [
+      "lex-ad0a3433-2",
+      "bourbon-rye",
+      "lex-ad0a3536"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 257.2,
+      "elevation": -14.5,
+      "dir": [-0.9444, -0.2138, -0.2496],
+      "color": "#33466f",
+      "strength": 0.05,
+      "phase": "night",
+      "photo": "lex-ad0a3536"
+     }
+    },
+    {
+     "id": "lex-railroad",
+     "album": "lex",
+     "name": "Railroad bridge and the empty avenue",
+     "photos": [
+      "lex-ad0a5045-2",
+      "lex-ad0a5047-enhanced-nr-4"
+     ],
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 249.1,
+      "elevation": -4.7,
+      "dir": [-0.9312, -0.3552, -0.0817],
+      "color": "#ba88a4",
+      "strength": 0.17,
+      "phase": "dusk",
+      "photo": "lex-ad0a5047-enhanced-nr-4"
+     }
+    },
+    {
+     "id": "lex-memorial-hall",
+     "album": "lex",
+     "name": "Memorial Hall",
+     "photos": [
+      "lex-tower"
+     ],
+     "pin": "estimate",
+     "lat": 38.0369,
+     "lng": -84.506,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 249.8,
+      "elevation": -5.5,
+      "dir": [-0.934, -0.3441, -0.0959],
+      "color": "#a786a8",
+      "strength": 0.15,
+      "phase": "dusk",
+      "photo": "lex-tower"
+     }
+    },
+    {
+     "id": "takes-flight-2024-field",
+     "album": "uk-engineering-takes-flight-2024",
+     "name": "The landing field",
+     "photos": "*",
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 221.9,
+      "elevation": 44.8,
+      "dir": [-0.474, -0.5278, 0.7048],
+      "color": "#fff7ec",
+      "strength": 1.0,
+      "phase": "day",
+      "photo": "uk-engineering-takes-flight-2024-ad0a0473"
+     }
+    },
+    {
+     "id": "takes-flight-2026-field",
+     "album": "uk-engineering-takes-flight-2026",
+     "name": "The landing field",
+     "photos": "*",
+     "pin": "needed",
+     "lat": null,
+     "lng": null,
+     "height_m": 1.7,
+     "height_from": "ground",
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 193.5,
+      "elevation": 44.6,
+      "dir": [-0.1668, -0.6922, 0.7022],
+      "color": "#fff7ec",
+      "strength": 1.0,
+      "phase": "day",
+      "photo": "uk-engineering-takes-flight-2026-ad0a6884-duplicate"
+     }
+    }
+   ]
+  },
+  "indiana-eagle": {
+   "name": "Indiana",
+   "lat": 39.8,
+   "lng": -86.2,
+   "center_from": "guess",
+   "radius_m": 20000,
+   "timezone": "America/Indiana/Indianapolis",
+   "area_only": true,
+   "ask_first": false,
+   "albums": {
+    "eagle": {
+     "clock": {
+      "utc_offset": -5,
+      "why": "A few days after the Space Coast photos, on the same clock"
+     },
+     "sun": {
+      "azimuth": 240.3,
+      "elevation": 30.9,
+      "dir": [-0.7452, -0.4251, 0.5137],
+      "color": "#fff1dd",
+      "strength": 0.95,
+      "phase": "day",
+      "photo": "eagle-ad0a7072"
+     }
+    }
+   },
+   "spots": [
+    {
+     "id": "eagle-area",
+     "album": "eagle",
+     "name": "Wide area, no exact spot",
+     "photos": "*",
+     "pin": "none",
+     "lat": null,
+     "lng": null,
+     "height_m": null,
+     "height_from": null,
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 240.3,
+      "elevation": 30.9,
+      "dir": [-0.7452, -0.4251, 0.5137],
+      "color": "#fff1dd",
+      "strength": 0.95,
+      "phase": "day",
+      "photo": "eagle-ad0a7072"
+     }
+    }
+   ]
+  },
+  "huntsville": {
+   "name": "Huntsville, Alabama",
+   "lat": 34.7,
+   "lng": -86.6,
+   "center_from": "map",
+   "radius_m": 8000,
+   "timezone": "America/Chicago",
+   "area_only": true,
+   "ask_first": false,
+   "albums": {
+    "huntsville-ducks-spring-2026": {
+     "clock": {
+      "utc_offset": -5,
+      "why": "Clock was still on winter time after March 8, 2026, which happens to equal Huntsville time"
+     },
+     "sun": {
+      "azimuth": 262.7,
+      "elevation": 6.1,
+      "dir": [-0.9862, -0.1272, 0.1057],
+      "color": "#ffb46e",
+      "strength": 0.64,
+      "phase": "golden",
+      "photo": "huntsville-ducks-spring-2026-ad0a5327"
+     }
+    }
+   },
+   "spots": [
+    {
+     "id": "huntsville-area",
+     "album": "huntsville-ducks-spring-2026",
+     "name": "Wide area, no exact spot",
+     "photos": "*",
+     "pin": "none",
+     "lat": null,
+     "lng": null,
+     "height_m": null,
+     "height_from": null,
+     "heading": null,
+     "heading_from": null,
+     "sun": {
+      "azimuth": 262.7,
+      "elevation": 6.1,
+      "dir": [-0.9862, -0.1272, 0.1057],
+      "color": "#ffb46e",
+      "strength": 0.64,
+      "phase": "golden",
+      "photo": "huntsville-ducks-spring-2026-ad0a5327"
+     }
+    }
+   ]
+  }
+ }
+}
