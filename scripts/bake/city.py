@@ -75,7 +75,7 @@ def guess_wall(p, h, r, near):
 
 def blocks(b):
     """b is the running bake. -> list of Block, the most visible first."""
-    A, half = b.a, b.half; frame = shapely.box(-half, -half, half, half); parts = {}
+    A, half = b.a, b.half; o = b.origin; frame = shapely.box(max(-half, o[0] - 8190), max(-half, o[1] - 8190), min(half, o[0] + 8190), min(half, o[1] + 8190)); parts = {}
     for r in b.ov["part"]: parts.setdefault(r["building_id"], []).append(r)
     stood = [shapely.Point(s["x"], s["y"]).buffer(4) for s in b.spots if s["_up"] < 5]
     marks = [(shapely.Point(*map(float, A.xy(m["lat"], m["lng"]))), m["clear_m"]) for m in b.models]        # these are drawn from their own files
@@ -139,6 +139,7 @@ def blocks(b):
             if len(c) > 256: p = p.simplify(2); c = np.array(p.exterior.coords)
             land = float(np.min(b.at(b.A, c[:, 0], c[:, 1]))); q = Block(p, land + under - (0 if under else 1.5), land + h, wall, roof, rise, ridge)
             q.plain = roof in (PYRAMID, DOME, CONE) and rise > .8 * (h - under) or 2 * p.area / p.length < 3 or r.get("class") in SHEDS or h < 2.6       # spires, walls, columns and sheds
+            q.lit = r.get("class") in ("government", "cathedral", "monument", "capitol") and h > 15
             if r["num_floors"] and not under: q.storey = float(np.clip((h - rise) / r["num_floors"], 2.5, 6))
             shades = PAINT[wall]; own = tint(r["facade_color"]); q.paint = tuple((shades[int(dice(p, 4) * len(shades))] if own is None else np.clip(own, 40, 225)) * np.array(.92 + .16 * dice(p, 5)) / 255); q.cover = tint(r["roof_color"]); res.append(q)
     img = b.photo(-b.half, b.half, b.size, 4096); n = len(img)
@@ -152,13 +153,13 @@ def blocks(b):
 def pack(blocks, b):
     colors = np.array([q.paint for q in blocks] + [q.cover for q in blocks]); k = min(200, len(colors)); centers, idx = kmeans2(colors, k, seed=3, minit="++"); out = bytearray(); N = len(blocks); short = lambda v, t: np.array([v], t).tobytes()
     for i, q in enumerate(blocks):
-        c = np.round(np.array(q.shape.exterior.coords)[:-1] * 4).astype("<i2")
+        c = np.round((np.array(q.shape.exterior.coords)[:-1] - b.origin) * 4).astype("<i2")
         if len(c) != 4 and q.roof in (GABLED, HIPPED): q.roof, q.rise = EDGED, 0
         if q.roof >= GABLED and q.rise < .1: q.roof, q.rise = FLAT, 0
         assert 3 <= len(c) <= 255
         out += bytes([len(c), int(idx[i]), int(idx[N + i]), q.wall, q.roof, round(q.ridge * 256 / 180) % 256 if q.roof in (GABLED, HIPPED) else 0, q.plain | q.lit << 1, round(q.storey * 10)])
         out += short(round((q.bottom - b.base) * 10), "<i2") + short(max(round((q.top - q.bottom) * 10), 1), "<u2") + short(round(q.rise * 10), "<u2") + bytes([255, 0]) + c.tobytes()
-    return bytes(out), dict(count=N, bytes=len(out), palette=[[round(float(v), 4) for v in np.clip(c, 0, 1) ** 2.2] for c in centers])
+    return bytes(out), dict(count=N, bytes=len(out), **(dict(origin=b.origin) if any(b.origin) else {}), palette=[[round(float(v), 4) for v in np.clip(c, 0, 1) ** 2.2] for c in centers])
 
 
 def surfaces(b):

@@ -123,7 +123,7 @@ Landmark materials: 0 white marble, 1 light stone, 2 concrete, 3 glass, 4 bright
 | `sky` | `day`, `golden`, `dusk`, `night` or `overcast` |
 | `season` | `spring`, `summer`, `fall` or `winter` |
 | `trees` | `{count, origin: [x, y], z0, palette}` or null, palette up to 8 linear colors |
-| `buildings` | `{count, bytes, palette}` or null, palette up to 255 linear colors |
+| `buildings` | `{count, bytes, palette}` or null, palette up to 255 linear colors. An optional `origin: [x, y]` in metres, default `[0, 0]`, is added to every corner, like `trees.origin`: corners reach 8.19 km from it |
 | `models` | list of `{file, x, y, z, yaw}`, may be empty; blocks they replace are left out of `buildings.bin` |
 | `trail` | `{kind: "smoke" or "exhaust", points: [[x, y, z], ...]}` or null |
 | `spots` | list, the cover's spot first |

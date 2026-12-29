@@ -194,6 +194,94 @@ def capitol():
     return m
 
 
+def tube(m, a, b, w0, w1, mat, side=None):
+    """Square beam from a to b, w0 thick at a and w1 at b."""
+    a, b = np.array(a, float), np.array(b, float); d = (b - a) / np.linalg.norm(b - a); u = np.cross(d, [0, 0, 1.] if abs(d[2]) < .95 else [1., 0, 0]) if side is None else np.array(side, float); u /= np.linalg.norm(u); v = np.cross(d, u)
+    p = [(a + (u * x + v * y) * w0 / 2, b + (u * x + v * y) * w1 / 2) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for k in range(4): j = (k + 1) % 4; m.face([p[k][0], p[j][0], p[j][1], p[k][1]], mat)
+
+
+def space_needle():
+    """Space Needle, Seattle: 184 m. Three pairs of curved legs pinched at 114 m, a deck 30 m up, the round top 42 m wide, a mast."""
+    m = Mesh(); R = [(0, 17.5), (15, 14.6), (30, 12), (50, 9.2), (75, 6.7), (100, 5.2), (114, 4.9), (128, 5.6), (140, 7.4), (150, 10.2)]
+    for k in range(3):
+        t = 2 * math.pi * k / 3 + math.pi / 2; c, s = math.cos(t), math.sin(t)
+        for (z0, r0), (z1, r1) in zip(R, R[1:]):
+            for u in (-1, 1): g = lambda r, z: 1.25 + 2.6 * max(0, 1 - z / 100) ** 1.3; q = lambda r, z: (r * c - u * g(r, z) * s, r * s + u * g(r, z) * c, z); tube(m, q(r0, z0), q(r1, z1 + .05), 1.75, 1.75, WHITE, (-s, c, 0))
+        for z in (12, 24, 44, 60, 78, 96): r = float(np.interp(z, *zip(*R))); g = 1.25 + 2.6 * max(0, 1 - z / 100) ** 1.3; tube(m, (r * c + g * s, r * s - g * c, z), (r * c - g * s, r * s + g * c, z), .9, .9, WHITE)
+    m.prism(circle(6, 2.9), 0, 150, CONCRETE); m.lathe([(16.5, 0), (16.5, 4.5), (0, 5.2)], 24, GLASS)       # core and entrance hall
+    m.prism(circle(24, 13.6), 27.6, 28.6, WHITE, bottom=True); m.lathe([(12.4, 28.6), (12.4, 32.2)], 24, GLASS); m.prism(circle(24, 13.8), 32.2, 33.4, WHITE, bottom=True)
+    m.lathe([(5.5, 146.5), (12, 149.6), (15.6, 151.2)], 48, WHITE); m.lathe([(15.6, 151.2), (16.4, 154.6)], 48, GLASS); m.lathe([(16.4, 154.6), (21.2, 155.2), (21.2, 156.1), (17.6, 156.5), (17.6, 158.4)], 48, WHITE)       # restaurant and halo
+    m.lathe([(17.6, 158.4), (18.6, 160.9)], 48, GLASS); m.lathe([(17.4, 158.4), (13.2, 158.5)], 48, CONCRETE); m.lathe([(13.2, 158.5), (13.2, 161.6)], 48, GLASS); m.lathe([(13.2, 161.6), (14.6, 161.8), (14.4, 162.5), (8, 165.2), (4.2, 167.4), (3.4, 170.5), (1.4, 171.2)], 48, WHITE)
+    for k in range(24):         # sunburst fins under the halo
+        t = 2 * math.pi * k / 24; c, s = math.cos(t), math.sin(t); tube(m, (13 * c, 13 * s, 149.4), (21 * c, 21 * s, 155.3), .32, .32, WHITE)
+    m.prism(circle(6, 1.3), 171, 177, WHITE, scale=.5); m.lathe([(.5, 177), (.12, 184)], 6, WHITE); m.lathe([(.4, 183.6), (.4, 184.2), (0, 184.4)], 6, LAMP)
+    return m
+
+
+def vab():
+    """Vehicle Assembly Building, Kennedy Space Center: 160.3 m high, 158 x 218 m, tall doors to the east and west, a lower wing to the south."""
+    m = Mesh(); H = 158.; a, b, c = 79., 66., 48.
+    m.box(-a, a, -b, b, 0, H, WHITE, CONCRETE); m.box(-22, 22, -b - 3, b + 3, 0, H - 1, CONCRETE); m.box(-a + 12, a - 12, -b + 14, b - 14, H, H + 2.3, WHITE, CONCRETE)
+    m.box(-62, 62, -b - 86, -b, 0, 64, WHITE, CONCRETE); m.box(-40, 40, -b - 86.5, -b - 80, 0, 52, CONCRETE)
+    for s in (-1, 1):
+        x = s * (a + .3); wall = lambda y0, y1, z0, z1, mat, o=0.: m.face([(x + s * o, y0, z0), (x + s * o, y1, z0), (x + s * o, y1, z1), (x + s * o, y0, z1)] if s > 0 else [(x + s * o, y1, z0), (x + s * o, y0, z0), (x + s * o, y0, z1), (x + s * o, y1, z1)], mat)
+        for y in (-33, 33):         # an upside-down T: wide at the ground, narrow above
+            wall(y - 23, y + 23, 0, 35, DARK_METAL); wall(y - 11, y + 11, 35, 139, DARK_METAL)
+            for k in range(1, 7): wall(y - 11, y + 11, 35 + k * 14.8, 35.8 + k * 14.8, CONCRETE, .2)
+        for y in (-62, -4, 4, 62): wall(y - 1.6, y + 1.6, 4, H - 6, GLASS)
+    for s in (-1, 1):
+        for x in (-66, -50, -34, 34, 50, 66):
+            y = s * (b + .3); q = [(x - 1.6, y), (x + 1.6, y)]; q = q if s < 0 else q[::-1]; m.face([(*q[0], 66 if s < 0 else 4), (*q[1], 66 if s < 0 else 4), (*q[1], H - 6), (*q[0], H - 6)], GLASS)
+    return m
+
+
+def lattice(m, x, y, w, z0, z1, step, beam, mat):
+    """Open steel tower with crossed braces on all four sides."""
+    c = [(x - w / 2, y - w / 2), (x + w / 2, y - w / 2), (x + w / 2, y + w / 2), (x - w / 2, y + w / 2)]; n = max(1, round((z1 - z0) / step)); Z = np.linspace(z0, z1, n + 1)
+    for p in c: tube(m, (*p, z0), (*p, z1), beam * 1.6, beam * 1.6, mat)
+    for k in range(4):
+        p, q = c[k], c[(k + 1) % 4]
+        for i in range(n): tube(m, (*p, Z[i + 1]), (*q, Z[i + 1]), beam, beam, mat); tube(m, (*(p if i % 2 else q), Z[i]), (*(q if i % 2 else p), Z[i + 1]), beam * .8, beam * .8, mat)
+
+
+def launch_tower():
+    """Launch Complex 39A: the dark service tower with its white lightning mast (about 106 m), the water tower and the mound it stands on."""
+    m = Mesh(); G = 12.
+    m.prism([(-95, -60), (75, -60), (75, 60), (-95, 60)], -1, G, CONCRETE, scale=.72); lattice(m, 0, 0, 12.5, G, G + 78, 6.6, .75, DARK_METAL)
+    for k in range(1, 12): m.box(-6.4, 6.4, -6.4, 6.4, G + 6.5 * k, G + 6.5 * k + .5, DARK_METAL, bottom=True)
+    m.box(-3, 3, -3, 3, G, G + 80, DARK); m.box(-7, 7, -7, 7, G + 78, G + 79.5, DARK_METAL, bottom=True); m.box(-26, -6, -2.1, 2.1, G + 62, G + 66, WHITE, bottom=True)       # crew arm
+    m.lathe([(1.7, G + 79), (1.7, G + 102), (.5, G + 104), (0, G + 106)], 12, WHITE)
+    x, y = 58., 52.                 # water tower
+    m.lathe([(4, 0), (2.6, 8), (2.6, 62), (9.5, 70), (9.5, 77), (6, 82), (0, 84)], 20, WHITE, x, y)
+    for px, py in circle(6, 9, x, y): tube(m, (px, py, 0), (x + (px - x) * .9, y + (py - y) * .9, 71), .9, .9, WHITE)
+    for px, py in ((-70, 45), (-62, 45), (-54, 45)): m.lathe([(4, 0), (4, 8), (0, 11)], 14, WHITE, px, py)
+    return m
+
+
+def soldiers_sailors():
+    """Soldiers' and Sailors' Monument, Indianapolis: 86.7 m with the statue on top, strung with its Christmas lights."""
+    m = Mesh(); sq = lambda w: [(-w / 2, -w / 2), (w / 2, -w / 2), (w / 2, w / 2), (-w / 2, w / 2)]
+    for r, z in ((33, .5), (31, 1), (29, 1.5)): m.prism(circle(48, r), 0, z, STONE)
+    for k in range(4): m.box(-13 + k, 13 - k, -13 + k, 13 - k, 1.5, 2.6 + k * 1.1, STONE)
+    for t in (0, 1):
+        for s in (-1, 1):
+            for j in range(9): e, z = 22 - j * 1.2, 1.5 + j * .5; x0, x1 = sorted((s * 9, s * e)); m.box(*((x0, x1, -7, 7) if t else (-7, 7, x0, x1)), 1.5, z + .5, STONE)
+            x0, x1 = sorted((s * 8.5, s * 13)); m.box(*((x0, x1, -5, -2.4) if t else (-5, -2.4, x0, x1)), 5, 11, DARK_METAL); m.box(*((x0, x1, 2.4, 5) if t else (2.4, 5, x0, x1)), 5, 11, DARK_METAL)       # bronze groups
+    m.prism(sq(17.5), 5.9, 8, STONE); m.prism(sq(15), 8, 14.5, STONE, scale=.92); m.prism(sq(14.6), 14.5, 15.6, STONE, bottom=True); m.prism(sq(11.4), 15.6, 24, STONE, scale=.93)
+    m.prism(sq(12.6), 24, 25.4, DARK_METAL, bottom=True); m.prism(sq(9.9), 25.4, 62, STONE, scale=.74); m.prism(sq(9.4), 40, 41.2, DARK_METAL, bottom=True)
+    m.prism(sq(8.4), 62, 63.6, DARK_METAL, bottom=True); m.prism(sq(9.6), 63.6, 65, STONE, bottom=True); m.prism(sq(7), 65, 69, STONE); m.windows((-3.5, -3.5), (3.5, -3.5), (66,), 1.2, 2, 2.1); m.windows((3.5, 3.5), (-3.5, 3.5), (66,), 1.2, 2, 2.1); m.windows((3.5, -3.5), (3.5, 3.5), (66,), 1.2, 2, 2.1); m.windows((-3.5, 3.5), (-3.5, -3.5), (66,), 1.2, 2, 2.1)
+    m.prism(sq(7.8), 69, 70, STONE, bottom=True); m.lathe([(3, 70), (2.6, 73.5), (2.9, 74), (1.6, 74.8)], 16, STONE)
+    m.lathe([(1.5, 74.6), (1.15, 77.5), (.75, 80), (.95, 81.8), (.45, 83)], 12, DARK_METAL); m.dome(.6, 82.9, 1.2, 10, DARK_METAL, rings=4); tube(m, (.6, 0, 81.6), (2.2, 0, 86.5), .45, .3, DARK_METAL); tube(m, (-.7, 0, 81.4), (-1.7, 0, 78), .4, .3, DARK_METAL)       # Victory with her torch
+    n = 52; k = 26                  # garlands of lights from the balcony to the edge of the circle
+    for i in range(n):
+        t = 2 * math.pi * i / n; c, s = math.cos(t), math.sin(t)
+        for j in range(k):
+            f = (j + .5 * (i % 2)) / k; r, z = 5 + 29 * f, 62 - 60 * f - 6 * f * (1 - f); p = np.array([r * c, r * s, z]); e = .2; q = [p + np.array(v) * e for v in ((1, 1, 1), (-1, -1, 1), (-1, 1, -1), (1, -1, -1))]
+            for a in ((0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)): m.face([q[v] for v in a], LAMP)
+    return m
+
+
 def write(name, front):
     """-> address of the file, written once under a folder named after its content."""
     raw = globals()[name]().pack(front); h = hashlib.sha256(raw).hexdigest()[:8]; d = os.path.join(OUT, h); os.makedirs(d, exist_ok=True)

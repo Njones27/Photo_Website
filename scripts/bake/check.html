@@ -46,7 +46,7 @@ try {
     const TINT = [[1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1]];
     while (a < raw.byteLength) {
       const n = D.getUint8(a), wall = m.buildings.palette[D.getUint8(a + 1)], cover = m.buildings.palette[D.getUint8(a + 2)], kind = D.getUint8(a + 3), roof = D.getUint8(a + 4), ridge = D.getUint8(a + 5) * 180 / 256, z0 = base + D.getInt16(a + 8, true) / 10, zt = z0 + D.getUint16(a + 10, true) / 10, rise = D.getUint16(a + 12, true) / 10, z1 = zt - rise, B = []; if (kind > 6 || roof > 6 || rise > zt - z0 + .11 || (roof < 2) !== (rise === 0) || D.getUint8(a + 15)) throw new Error(`bad building ${count}: kind ${kind}, roof ${roof}, rise ${rise}`);
-      a += 16; for (let i = 0; i < n; i++, a += 4) B.push([D.getInt16(a, true) / 4, D.getInt16(a + 2, true) / 4]);
+      a += 16; for (let i = 0; i < n; i++, a += 4) B.push([D.getInt16(a, true) / 4 + (m.buildings.origin || [0, 0])[0], D.getInt16(a + 2, true) / 4 + (m.buildings.origin || [0, 0])[1]]);
       if (n < 3 || !wall || !cover || (roof === 2 || roof === 3) && n !== 4) throw new Error('bad building ' + count); count++; let area = 0, cx = 0, cy = 0; B.forEach((e, i) => { const h = B[(i + 1) % n]; area += e[0] * h[1] - h[0] * e[1]; cx += e[0] / n; cy += e[1] / n; }); if (area <= 0) window.cw = (window.cw || 0) + 1;
       const put = (v, N, c) => v.forEach(e => { p.push(...e); nn.push(...N); cc.push(...c); }), tri = (A, E, C, c) => put([A, E, C], unit(cross(E.map((v, i) => v - A[i]), C.map((v, i) => v - A[i]))), c);
       B.forEach((e, i) => { const h = B[(i + 1) % n], L = Math.hypot(h[0] - e[0], h[1] - e[1]) || 1, N = [(h[1] - e[1]) / L, -(h[0] - e[0]) / L, 0]; put([[...e, z0], [...h, z0], [...h, z1], [...e, z0], [...h, z1], [...e, z1]], N, wall); });

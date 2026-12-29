@@ -47,13 +47,15 @@ class Area:
         def job(ij):
             i, j = ij; w, s, e, nn = (self.lng + (-size / 2 + i * part) / self.mx, self.lat + (-size / 2 + j * part) / self.my,
                                       self.lng + (-size / 2 + (i + 1) * part) / self.mx, self.lat + (-size / 2 + (j + 1) * part) / self.my)
-            f = self.path(f"dem_{size}_{step}_{i}{j}.tif"); bad = None
+            f = self.path(f"dem_{size}_{step}_{i}{j}.tif"); last = None
             for _ in range(5):
                 q = dict(bbox=f"{X(w)},{Y(s)},{X(e)},{Y(nn)}", bboxSR=3857, imageSR=3857, size=f"{m * over},{m * over}", format="tiff", pixelType="F32",
                          interpolation="RSP_BilinearInterpolation", adjustAspectRatio="false", f="image")
                 if curl(ELEVATION + "?" + urllib.parse.urlencode(q), f):
                     a = np.array(Image.open(f)).astype("f4"); bad = ~(np.isfinite(a) & (a > -100) & (a < 6000))
                     if bad.mean() < .001: a[bad] = np.median(a[~bad]); return i, j, a.reshape(m, over, m, over).mean((1, 3))
+                    if bad.mean() == last: a[bad] = 0; return i, j, a.reshape(m, over, m, over).mean((1, 3))       # the same gap twice is open sea, not a hiccup
+                    last = bad.mean()
                 if os.path.exists(f): os.remove(f)
             raise RuntimeError(f"no heights for piece {ij}")
         A = np.empty((n, n), "f4")
@@ -92,7 +94,7 @@ class Area:
         with ThreadPoolExecutor(4) as ex: got = list(ex.map(job, jobs))
         if any(g is None for g in got): print("  no NAIP pictures here, using the older imagery"); return None
         for (i, j), im in got: M.paste(im, (i * m, j * m))
-        if np.asarray(M.resize((64, 64))).max(2).min() < 3: print("  NAIP has a hole here, using the older imagery"); return None
+        if (np.asarray(M.resize((64, 64))).max(2) < 4).mean() > .7: print("  NAIP has a hole here, using the older imagery"); return None
         M.save(out); [os.remove(self.path(f"naip_{x0}_{y1}_{size}_{n}_{bands[0]}_{i}{j}.jpg")) for i, j in jobs]; return M
 
     def flown(self, size):
