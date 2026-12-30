@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: # side by side, because Direct3D without a graphics card is slow
-        places: ['show-golden,city-day', 'show-night,city-golden', 'show-wide', 'dc', 'indianapolis-christmas-2024', 'rcshs-homecoming-2024'] # the last three are real places of the richer look: by day, with street light at night, and with a forest
+        places: ['show-golden,city-day', 'show-night,city-golden', 'show-wide', 'dc', 'indianapolis-christmas-2024', 'rcshs-homecoming-2024', 'lex'] # the last four are real places of the richer look: by day, with street light at night, with a forest, and with wet streets
     defaults:
       run:
         working-directory: site/shared/scene/dev
