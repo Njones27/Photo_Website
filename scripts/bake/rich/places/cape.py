@@ -4,9 +4,7 @@ from kit import *
 from places.airshow import *
 from places.spacecoast import *
 from places.spacecoast import PAINTS      # the longer list
-import hercules
 from data import S as S_
-from blackhawk import blackhawk, MAST
 
 r = random.Random(11); I = load("infrastructure"); B = load("building"); SEG = [a for a in load("segment") if a["subtype"] == "road"]; PH = {s["id"]: s["photos"] for s in P["spots"]}; base = P["base_m"]
 def head(a, b): return math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])) % 360
@@ -143,9 +141,4 @@ if __name__ == "__main__":
           dict(id="cape-vab", photos=PH["cape-vab"], x=E[0], y=E[1], z=H + 1.75, yaw=head(E, (-2500, 8600)), pitch=1.9, hfov=14, minLens=14, estimated=est, mood=day, early=.34, via=[[-3300, 6900, 150, 24, -3, 60], [-1900, 8280, 120, 330, -2, 60], [-1150, 9260, 90, 40, -8, 60], [300, 9560, 42, 48, -3, 56]]),
           dict(id="cape-pads", photos=PH["cape-pads"], x=E[0], y=E[1], z=H + 1.75, yaw=45.4, pitch=1.4, hfov=12.5, minLens=12.5, estimated=est, mood=noon)]
     FALCON = dict(file=finish(falcon9(), "falcon9", n=20, reach=8), lite=finish(falcon9(False), "falcon9-lite", n=16, reach=8), slow=9, trails=dict(pipes=[0], engine=-35.5, soot=0, fire=1, flame=[120, 2.6, 3.4, 15], glow=26, vapor=0, show=[0, -110, 0, 26]), path=[[l, eye2[0] + 880 * math.sin(math.radians(67)) + d, eye2[1] + 880 * math.cos(math.radians(67)) + d * .2, h, 0, 1] for l, d, h in ((.46, 0, -50), (.60, 1, 40), (.72, 4, 150), (.86, 12, 285), (1.0, 26, 425), (1.24, 70, 820))])
-    GRAY = {50: VG, 51: INK, 52: GLASS, 53: BLACK, 54: INK, 55: INK, 56: PALE, 57: WHITE, 58: VG}
-    def hawk(f): m = blackhawk(f, flying=True, open_=False); m.v = [(*v[:6], GRAY.get(v[6], v[6])) for v in m.v]; return m      # in the gray of the rescue squadron
-    def track(L, bank): t = math.radians(head(E, (-2500, 8600))); return [[l, E[0] + a * math.sin(t) + b * math.cos(t), E[1] + a * math.cos(t) - b * math.sin(t), H + 1.75 + u, bank, 1] for l, a, b, u in L]
-    HAWK = dict(file=finish(hawk(True), "hawk", longest=1.5, reach=4, n=20), lite=finish(hawk(False), "hawk-lite", reach=4, n=14), slow=3, rotor=[0, 0, 3.95, 8.4, 27], path=track([(1.54, 330, -170, 34), (1.68, 290, -26, 13), (1.82, 285, 6, 12), (1.98, 380, 190, 30)], 3))
-    HERC = craft("hercules", *hercules.NAMES["hercules"], dict(gloss=.22, props=[[x, 8.3, 2.0, 2.1, 6] for x in (-10.15, -4.95, 4.95, 10.15)], trails=dict(pipes=[-10.15, -4.95, 4.95, 10.15], engine=.3, low=1.7, fire=0, soot=.12)), 2) | dict(slow=5, path=track([(1.80, 900, 480, 90), (1.93, 640, 130, 40), (2.00, 590, 42, 34), (2.12, 600, -100, 38), (2.36, 1000, -800, 90)], -30))
-    done(flights=[FALCON, HAWK, HERC], spots=SP, files=skins(), plants=dict(rich=dict(paints=PAINTS), grove=grove, clear=[[list(q) for q in box_(hw + 6, hd + 7)], [[c[0], c[1]] for c in shapely.LineString([eye2, st]).buffer(9).exterior.coords[:-1]]]))
+    done(flights=[FALCON], spots=SP, files=skins(), plants=dict(rich=dict(paints=PAINTS), grove=grove, clear=[[list(q) for q in box_(hw + 6, hd + 7)], [[c[0], c[1]] for c in shapely.LineString([eye2, st]).buffer(9).exterior.coords[:-1]]]))

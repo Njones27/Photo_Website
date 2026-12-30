@@ -142,16 +142,12 @@ T = next(a for a in load("building") if name(a) == "875 N Michigan")["g"]; q = n
 
 street_life(330, off=sand)
 
-# ---- where he stands: on the sand beside the ship, and on its deck. The jet passes between the photos
-J = f22(); hi = round(DECK + 1.65, 2); g_ = lambda x, y, h=1.7: round(z(x, y) + h, 2); D = STAND_AT
+# ---- where he stands: on the sand beside the ship, and on its deck
+hi = round(DECK + 1.65, 2); g_ = lambda x, y, h=1.7: round(z(x, y) + h, 2); D = STAND_AT
 ids = S["photos"]; spot = lambda id_, photos, x, y, z_, yaw, pitch, hfov, **k: dict(id=id_, photos=photos, x=round(float(x), 2), y=round(float(y), 2), z=z_, yaw=yaw, pitch=pitch, hfov=hfov, estimated=S["estimated"], **k)
 SP = [spot("f22-lakefront", ["f22-planform", "f22-ad0a0035"], X + 12, Y - 22, g_(X + 12, Y - 22, 2.3), 177, 10, 62),
       spot("f22-courts", ["f22-vertical", "f22-ad0a0209", "f22-ad0a0302", "f22-burner"], *A, g_(*A), 38, 9, 62, early=.3, via=[[X + 16, Y - 2, 2.2, 100, 9, 62]]),
       spot("f22-ship", ["f22-flares", "f22-ad0a9766"], *B2, g_(*B2), 236, 11, 64, early=.3, via=[[X + 30, Y + 22, 2.4, 330, 7, 62]]),
       spot("f22-deck", [i for i in ids if i in ("f22-belly", "f22-ad0a9896", "f22-ad0a9991")] + ids[11:], *D, hi, 172, 9, 64, sky=True,      # no mirror picture from here, where red umbrellas would shine in every tower
            early=.3, via=[[X + 17, Y + 12, 7.5, 215, 4, 62], [X + 11, Y - 14, 9.2, 200, 4, 62]])]
-vap = lambda s: dict(J["trails"], over=[0, 0, .5, 13, 1.8, 3.4, s])
-FL_ = [dict(J, path=[[.30, 420, -330, 120, 0], [.52, 150, -120, 52, -35], [.68, 72, 4, 27, -78], [.84, 170, 170, 70, -70], [1.02, 420, 420, 170, -40]], trails=vap(.8)),
-       dict(J, path=[[1.30, 520, 260, 60, 0], [1.52, 190, 90, 42, 20], [1.68, 82, -4, 38, 60], [1.84, 130, -110, 90, 75], [2.02, 330, -330, 260, 40]], trails=vap(.6), flares=dict(at=.42, n=8, gap=13)),
-       dict(J, path=[[2.30, 460, -420, 95, 0], [2.55, 210, -150, 60, -15], [2.70, 85, -6, 32, -62], [2.86, 190, 130, 95, -70], [3.03, 480, 330, 300, -30]], trails=vap(1.))]
-done(flights=FL_, files=["f22.webp"], spots=SP, plants=dict(rich=dict(paints=PAINTS)))
+done(spots=SP, plants=dict(rich=dict(paints=PAINTS)))      # no aircraft: only his photos show them

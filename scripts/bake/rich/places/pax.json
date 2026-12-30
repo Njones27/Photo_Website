@@ -4,6 +4,6 @@
  "phone": {"trees": 14000, "buildings": 3000},
  "mute": 0.1,
  "place": {"trail": null},
- "sky_from": ["kloofendal_48d_partly_cloudy_puresky", 251.3, 0, 1.25, 1.2, 20, 84, 1, 0.6],
+ "sky_from": ["table_mountain_1_puresky", 251.3, 0, 1.15, 1.2, 14, 82, 1, 0.4],
  "light": {"sun": [1.72, 1.7, 1.72], "sky": [0.27, 0.35, 0.48]}
 }
