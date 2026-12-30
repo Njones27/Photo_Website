@@ -469,16 +469,6 @@
   "bytes": 7014400,
   "sha256": "88e86482f1c7c554cc4fdb9636e63d536d3259b395915d647bddec026292a3e8"
  },
- "seafair-models/48f94b3f": {
-  "file": "seafair-models-48f94b3f.tar",
-  "bytes": 4372480,
-  "sha256": "1411f769e79d3cd474a46674ebd20f8bdc2880c8f00c88e7c6f1c95fb40f3551"
- },
- "seafair/63f111e9": {
-  "file": "seafair-63f111e9.tar",
-  "bytes": 7352320,
-  "sha256": "7ce793be0cfc9a8f936fe6b0ed9003af25a896200e6df43c75dc07a87ac22229"
- },
  "seafair/a2663215": {
   "file": "seafair-a2663215.tar",
   "bytes": 8752640,
