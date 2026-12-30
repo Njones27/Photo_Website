@@ -68,13 +68,13 @@ export function fireworks({ scene, shared, own, place, isPhone }) {
   let clock = f.start ?? 0, still = 0, last = '';
   /** Moves the show on by dt seconds. Returns whether it is running. key: what the page shows; the show rests once that has not changed for a while. */
   function play(key, dt, hold) {
-    still = key === last ? still + dt : 0; last = key; const running = still < REST && hold < .9; if (running) clock = (clock + Math.min(dt, .1)) % f.long; let n = 0; light.set(0, 0, 0);
+    still = key === last ? still + dt : 0; last = key; const running = still < REST && hold < .9; if (running) clock = (clock + Math.min(dt, .1)) % f.long; let n = 0; const glare = light.length(); light.set(0, 0, 0); // what the last frame gave off lights the smoke of this one
     const spot = (p, size, c, power, kind) => { puff.set([p.x, p.y, p.z, size], n * 4); tint.set([c.x * power, c.y * power, c.z * power, kind], n * 4); n++; };
     for (const s of shells) {
       let age = clock - s.when; if (age < -2) age += f.long; const on = age >= 0 && age < s.lasts; s.m.visible = on;
       if (on) { s.m.material.uniforms.uAge.value = age; const power = Math.exp(-age * 1.1) * Math.min(1, age * 12); spot(s.from, s.reach * 2.1, s.shade, power * .8, 2); light.addScaledVector(s.shade, power * s.reach / 90); }
       else if (age < 0 && age > -1.6 && s.k !== 3) { const t = 1 + age / 1.6, p = tmp.copy(s.rise).lerp(s.from, 1 - (1 - t) ** 1.8); spot(p, 3.5, ember, .9, 2); }          // on its way up
-      if (age >= .5 && age < 9) { const p = tmp.copy(s.from); p.y -= age * 1.5; p.x += age * 3.2; spot(p, s.reach * (.7 + age * .07), s.shade, .10 * Math.exp(-age * .30) * Math.min(1, (age - .5) * 1.4) + .012, .12 + .30 * (1 - age / 9) * Math.min(1, age - .5)); }
+      if (age >= .5 && age < 9) { const p = tmp.copy(s.from); p.y -= age * 1.5; p.x += age * 3.2; spot(p, s.reach * (.7 + age * .07), s.shade, .16 * Math.exp(-age * .30) * Math.min(1, (age - .5) * 1.4) + (.03 + .05 * Math.min(1, glare)) * (1 - age / 9), .12 + .30 * (1 - age / 9) * Math.min(1, age - .5)); }
     }
     quad.instanceCount = n; quad.attributes.aPuff.needsUpdate = quad.attributes.aTint.needsUpdate = true; air.visible = n > 0; const g = path.material.uniforms; g.uShine.value.copy(light).multiplyScalar(f.shine ?? .8); g.uBeat.value = clock; path.visible = light.lengthSq() > 1e-4; return running;
   }

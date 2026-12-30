@@ -149,7 +149,7 @@ def spheres(fine=True):
 
 
 # ---------- boats, bow to the north, waterline at 0 ----------
-def hull(m, L, B, high, mat, bow=1.6, full=.30, deep=.8, deck=WARM, n=14, round_=.55, stripe=None):
+def hull(m, L, B, high, mat, bow=1.6, full=.30, deep=.8, deck=WARM, n=14, round_=.55, stripe=None, planks=0):
     """A hull L long and B wide whose side stands `high` over the water amidships and `bow` more at the stem. Returns half the width and the height of the deck at y."""
     half = lambda t: B / 2 * (1 - max(0, (t - (1 - full * 1.5)) / (full * 1.5)) ** 1.9) * (round_ + (1 - round_) * min(1, t / .16) ** .6); top = lambda t: high + bow * max(0, t - .45) ** 2 / .30 + .25 * max(0, .2 - t) / .2
     T = [k / n for k in range(n + 1)]; Y = lambda t: -L / 2 + L * t; rake = lambda t: .045 * L * max(0, t - .8) / .2
@@ -158,12 +158,15 @@ def hull(m, L, B, high, mat, bow=1.6, full=.30, deep=.8, deck=WARM, n=14, round_
         for r, ((ka, za), (kb, zb)) in enumerate(zip(rows, rows[1:])):
             for a, b in zip(T, T[1:]):
                 p = lambda t, k, zf: (side * max(half(t) * k, .02), Y(t) + rake(t) * (zf(t) / max(top(t), .1)), zf(t)); f = [p(a, kb, zb), p(b, kb, zb), p(b, ka, za), p(a, ka, za)]; m.face(f if side > 0 else f[::-1], stripe if stripe is not None and r == 0 else mat)
+            for j in range(1, planks if r < 2 else 0):                             # the seam between two planks
+                w = j / planks; q = lambda t, dz: tuple(np.array(p(t, ka, za)) * (1 - w) + np.array(p(t, kb, zb)) * w + np.array([side * .014, 0, dz]))
+                for a, b in zip(T, T[1:]): f = [q(a, -.012), q(b, -.012), q(b, .012), q(a, .012)]; m.face(f if side > 0 else f[::-1], WEATHERED)
     e = lambda k, zf: (half(0) * k, -L / 2, zf(0)); m.face([(-half(0), -L / 2, top(0)), (-half(0) * .93, -L / 2, 0), (half(0) * .93, -L / 2, 0), (half(0), -L / 2, top(0))], mat)
     for a, b in zip(T, T[1:]): m.face([(-half(a), Y(a) + rake(a), top(a) - .35), (half(a), Y(a) + rake(a), top(a) - .35), (half(b), Y(b) + rake(b), top(b) - .35), (-half(b), Y(b) + rake(b), top(b) - .35)], deck); [m.face(f, mat) for f in ([(-half(a) * .97, Y(a) + rake(a), top(a) - .4), (-half(a) * .97, Y(a) + rake(a), top(a)), (-half(b) * .97, Y(b) + rake(b), top(b)), (-half(b) * .97, Y(b) + rake(b), top(b) - .4)][::-1], [(half(a) * .97, Y(a) + rake(a), top(a) - .4), (half(a) * .97, Y(a) + rake(a), top(a)), (half(b) * .97, Y(b) + rake(b), top(b)), (half(b) * .97, Y(b) + rake(b), top(b) - .4)])]
     return lambda y: half((y + L / 2) / L), lambda y: top((y + L / 2) / L) - .35
 
 
-def cabin(m, x, y0, y1, z0, z1, mat=WHITE, windows=True, pitch=1.5, roof=WHITE, eave=.25, lit=.45, seed=3, rounded=True):
+def cabin(m, x, y0, y1, z0, z1, mat=WHITE, windows=True, pitch=1.5, roof=WHITE, eave=.25, lit=.45, seed=3, rounded=True, frame=None):
     """A deckhouse 2x wide from y0 to y1, its windows in frames, some of them lit."""
     c = min(.8, x * .5) if rounded else 0; ringP = [(-x, y0), (x, y0), (x, y1 - c), (x - c, y1), (-x + c, y1), (-x, y1 - c)] if c else [(-x, y0), (x, y0), (x, y1), (-x, y1)]; m.prism(ringP, z0, z1, mat); cx, cy = 0, (y0 + y1) / 2
     k = lambda e: [(px + math.copysign(e, px), py + math.copysign(e, py - cy)) for px, py in ringP]; m.prism(k(eave), z1, z1 + .14, roof, bottom=True)
@@ -172,7 +175,10 @@ def cabin(m, x, y0, y1, z0, z1, mat=WHITE, windows=True, pitch=1.5, roof=WHITE, 
     for (ax, ay), (bx, by) in zip(ringP, ringP[1:] + ringP[:1]):
         l = math.dist((ax, ay), (bx, by)); n = int(l / pitch); d = ((bx - ax) / l, (by - ay) / l); o = (d[1], -d[0])
         for i in range(n):
-            s0, s1 = l * (i + .18) / n, l * (i + .82) / n; f = lambda s, z: (ax + d[0] * s + o[0] * .03, ay + d[1] * s + o[1] * .03, z); m.face([f(s0, w0), f(s1, w0), f(s1, w1), f(s0, w1)], LAMP if r.random() < lit else GLASS)
+            s0, s1 = l * (i + .18) / n, l * (i + .82) / n; f = lambda s, z: (ax + d[0] * s + o[0] * .03, ay + d[1] * s + o[1] * .03, z); m.face([f(s0, w0), f(s1, w0), f(s1, w1), f(s0, w1)], LAMPLIT if r.random() < lit * .35 else GLASS)
+            if frame is None: continue
+            g = lambda s, z, k=.055: (ax + d[0] * s + o[0] * k, ay + d[1] * s + o[1] * k, z); t = .07
+            for u0, u1, v0, v1 in ((s0 - t, s1 + t, w0 - t, w0), (s0 - t, s1 + t, w1, w1 + t), (s0 - t, s0, w0, w1), (s1, s1 + t, w0, w1), (s0, s1, w0 + (w1 - w0) * .62, w0 + (w1 - w0) * .62 + .04)): m.face([g(u0, v0), g(u1, v0), g(u1, v1), g(u0, v1)], frame)
 
 
 def rails(m, ringP, z, mat=WHITE, h=1., gap=1.6, wide=.05):
@@ -184,8 +190,8 @@ def rails(m, ringP, z, mat=WHITE, h=1., gap=1.6, wide=.05):
 
 def steamer(fine=True):
     """Virginia V, the wooden steamer of 1922: 38 m, white, two decks of windows, a wheelhouse on top and a black funnel."""
-    m = Mesh(); wide, deck = hull(m, 38, 7.4, 1.5, WHITE, 1.3, .34, stripe=None, n=18 if fine else 8); side = lambda e, y0, y1, n=9: [(wide(y) - e, y) for y in np.linspace(y0, y1, n)]
-    cabin(m, 3.0, -16.5, 11.0, 1.2, 3.7, pitch=1.25, eave=.65); cabin(m, 2.75, -14.5, 8.2, 3.85, 6.1, pitch=1.25, eave=.75, seed=5); cabin(m, 1.7, 3.2, 7.4, 6.25, 8.6, pitch=.95, lit=.2, eave=.3)
+    m = Mesh(); wide, deck = hull(m, 38, 7.4, 1.5, WHITE, 1.3, .34, stripe=None, n=18 if fine else 8, planks=5 if fine else 0); side = lambda e, y0, y1, n=9: [(wide(y) - e, y) for y in np.linspace(y0, y1, n)]
+    fr = WARM if fine else None; cabin(m, 3.0, -16.5, 11.0, 1.2, 3.7, pitch=1.25, eave=.65, frame=fr); cabin(m, 2.75, -14.5, 8.2, 3.85, 6.1, pitch=1.25, eave=.75, seed=5, frame=fr); cabin(m, 1.7, 3.2, 7.4, 6.25, 8.6, pitch=.95, lit=.2, eave=.3, frame=fr)
     m.lathe([(.62, 6.2), (.62, 11.2), (.70, 11.25), (.70, 11.8), (.5, 11.8), (.5, 11)], 16 if fine else 7, DARK, 0, -2.2); m.lathe([(.64, 9.7), (.64, 10.4)], 16 if fine else 7, RED, 0, -2.2)
     bar(m, (0, 7.8, 6), (0, 7.2, 15.5), .16, WARM, .07); bar(m, (0, -13, 6), (0, -13.4, 11.5), .13, WARM, .06); bar(m, (0, 18.6, 3), (0, 21.2, 4.6), .16, WARM, .08)
     if fine:
@@ -194,6 +200,19 @@ def steamer(fine=True):
             for y in np.arange(-15, 9, 2.6): bar(m, (s * 3.45, y, 1.2), (s * 3.45, y, 3.7), .09, WHITE); bar(m, (s * 3.35, y, 3.85), (s * 3.35, y, 6.1), .09, WHITE)
             for i in range(26):                                 # bunting along the upper rail, as on the Fourth of July
                 y = -14 + i * .88; f = [(s * 3.42, y, 4.75), (s * 3.42, y + .8, 4.75), (s * 3.42, y + .4, 4.15)]; both(m, f, (RED, WHITE, BLUE)[i % 3])
+        for s in (1, -1):
+            for y in np.arange(-13.5, 12, 2.1):                       # portholes with brass rims
+                x = wide(y) * .984 + .02; z = .52; n = 10; c = [(math.cos(TAU * i / n), math.sin(TAU * i / n)) for i in range(n)]
+                for r_, mat_, dx in ((.24, GOLD, .015), (.17, GLASS, .03)): f = [(s * (x + dx), y + r_ * p * s, z + r_ * q) for p, q in c]; m.face(f, mat_)
+            for y in (-12.8, -5.0, 2.9, 9.6):                          # life rings on the rail
+                n = 12
+                for i in range(n): a0, a1 = TAU * i / n, TAU * (i + 1) / n; bar(m, (s * 3.46, y + .33 * math.cos(a0), 2.0 + .33 * math.sin(a0)), (s * 3.46, y + .33 * math.cos(a1), 2.0 + .33 * math.sin(a1)), .13, RED if i % 3 == 0 else WHITE)
+            for y in (-14, -7, 0, 7): m.lathe([(0, .1), (.17, .2), (.17, .95), (0, 1.05)], 8, DARK, s * (wide(y) + .22), y); bar(m, (s * (wide(y) + .22), y, 1.0), (s * wide(y), y, 1.5), .04, WARM)   # fenders
+            for y in np.arange(-16, 10.6, .42): bar(m, (s * 3.02, y, 1.25), (s * 3.02, y, 2.12), .018, WEATHERED)     # the seams of its boards
+            m.box(s * 3.03 - .02, s * 3.03 + .04, 4.6, 5.5, 1.25, 3.2, WARM); flatbar(m, (s * (wide(-8) + .06), -17.6, 1.02), (s * (wide(8) + .06), 9, 1.12), .13, .10, WARM, (0, 0, 1))
+            for y in (-15.5, -11.5): bar(m, (s * 2.4, y, 6.25), (s * 2.4, y, 7.1), .05, WHITE)
+            m.lathe([(0, 6.9), (.34, 7.0), (.34, 7.25), (0, 7.35)], 8, WHITE, s * 2.3, -9.2)
+        for y0, y1 in ((-12.5, -6.7), (-5.6, -.4)): m.loft([[(e * .75 * w, y0 + (y1 - y0) * v, 6.95 - .45 * w * w + .2 * abs(v - .5)) for e in (-1, 1)] for v, w in ((0, .1), (.2, .9), (.5, 1), (.8, .9), (1, .1))], WHITE) if hasattr(m, "loft") else None
         for k in range(4): m.lathe([(0, 6.35), (.5, 6.5), (.45, 7.0), (0, 7.1)], 8, WHITE, (-1) ** k * 1.9, -5 - 2.4 * (k // 2))
         for a, b in (((0, 21.2, 4.6), (0, 7.2, 15.4)), ((0, 7.2, 15.4), (0, -13.4, 11.4)), ((0, -13.4, 11.4), (0, -18.7, 2.6))):       # lights strung from bow to stern
             n = 14
@@ -204,7 +223,7 @@ def steamer(fine=True):
 
 def lightship(fine=True):
     """Lightship 83 Swiftsure: 39 m of red steel with a white deckhouse, two masts and a black funnel."""
-    m = Mesh(); wide, deck = hull(m, 39, 8.7, 2.6, RED, 1.9, .30, n=16 if fine else 8); cabin(m, 2.6, -9, 5, 2.3, 4.7, pitch=2.1, lit=.25); cabin(m, 1.9, 1.5, 5.0, 4.8, 7.1, pitch=1.1, lit=.2)
+    m = Mesh(); wide, deck = hull(m, 39, 8.7, 2.6, RED, 1.9, .30, n=16 if fine else 8); cabin(m, 2.6, -9, 5, 2.3, 4.7, pitch=2.1, lit=.25, frame=WEATHERED if fine else None); cabin(m, 1.9, 1.5, 5.0, 4.8, 7.1, pitch=1.1, lit=.2, frame=WEATHERED if fine else None)
     m.lathe([(.75, 4.7), (.75, 9.4), (.6, 9.4), (.6, 8.8)], 14 if fine else 7, DARK, 0, -3.6)
     for y, h in ((8.6, 18.6), (-10.6, 15.5)): m.lathe([(.32, 2), (.24, h)], 8 if fine else 4, WARM, 0, y); m.lathe([(0, h - .1), (.75, h), (.75, h + .15)], 10, DARK_METAL, 0, y); m.lathe([(.5, h + .15), (.5, h + 1.3), (0, h + 1.9)], 10, GLASS, 0, y)
     if fine:
@@ -217,7 +236,7 @@ def lightship(fine=True):
 
 def tug(fine=True, colour=HEDGE):
     """Arthur Foss, the wooden tug of 1889: 34 m, a tall wheelhouse forward and a long low cabin."""
-    m = Mesh(); wide, deck = hull(m, 34, 7.4, 1.5, colour, 2.0, .34, stripe=WHITE, n=16 if fine else 8); cabin(m, 2.3, -8, 7.5, 1.2, 3.8, pitch=1.6, lit=.2); cabin(m, 1.9, 2.2, 7.2, 3.9, 6.5, pitch=1.0, lit=.25)
+    m = Mesh(); wide, deck = hull(m, 34, 7.4, 1.5, colour, 2.0, .34, stripe=WHITE, n=16 if fine else 8, planks=5 if fine else 0); cabin(m, 2.3, -8, 7.5, 1.2, 3.8, pitch=1.6, lit=.2, frame=WARM if fine else None); cabin(m, 1.9, 2.2, 7.2, 3.9, 6.5, pitch=1.0, lit=.25, frame=WARM if fine else None)
     m.lathe([(.85, 3.8), (.85, 8.4), (.7, 8.4), (.7, 7.8)], 14 if fine else 7, DARK, 0, -1.5); bar(m, (0, 1.2, 4), (0, .6, 14.5), .2, WARM, .08)
     for k in range(9 if fine else 0):
         for s in (1, -1): y = -15 + k * 3.4; m.lathe([(.18, .55), (.45, .55), (.45, .95), (.18, .95)], 8, DARK, s * (wide(y) + .12), y)
@@ -228,7 +247,7 @@ def tug(fine=True, colour=HEDGE):
 
 def fireboat(fine=True):
     """Duwamish, the fireboat of 1909: 37 m, low, with towers of water cannon."""
-    m = Mesh(); wide, deck = hull(m, 37, 8.6, 1.9, DARK, .8, .24, stripe=RED, n=14 if fine else 8); cabin(m, 2.8, -11, 8, 1.6, 4.3, pitch=2.0, lit=.2); cabin(m, 2.0, 5.2, 9.2, 4.4, 6.8, pitch=1.0, lit=.2); m.lathe([(.9, 4.3), (.9, 8.6), (.75, 8.6), (.75, 8)], 14 if fine else 7, DARK, 0, .4)
+    m = Mesh(); wide, deck = hull(m, 37, 8.6, 1.9, DARK, .8, .24, stripe=RED, n=14 if fine else 8); cabin(m, 2.8, -11, 8, 1.6, 4.3, pitch=2.0, lit=.2, frame=GOLD if fine else None); cabin(m, 2.0, 5.2, 9.2, 4.4, 6.8, pitch=1.0, lit=.2); m.lathe([(.9, 4.3), (.9, 8.6), (.75, 8.6), (.75, 8)], 14 if fine else 7, DARK, 0, .4)
     for y in (3.2, -6.5): m.prism([(-.6, y - .6), (.6, y - .6), (.6, y + .6), (-.6, y + .6)], 4.4, 8.6, RED, scale=.6); bar(m, (0, y, 8.7), (0, y + 1.5, 9.3), .3, GOLD)
     return m
 
@@ -274,6 +293,24 @@ def pontoon(fine=True):
         for y in (-4.5, -1.6, 1.3): bar(m, (s * 1.66, y, .98), (s * 1.66, y, 1.5), .06, DARK_METAL)
     m.box(-.7, .1, .9, 1.7, .62, 1.75, WEATHERED, DARK); m.box(-.45, .45, -L - .35, -L + .1, .3, 1.35, DARK)
     if fine: rails(m, [(-W, 1.9), (-W, L), (W, L), (W, 1.9)], .62, BRIGHT, h=.95, gap=1.1, wide=.045)
+    return m
+
+
+def gasworks(fine=True):
+    """The old gas plant in the park across the lake: six rusty generator towers with their pipes, 26 m high, lit from below."""
+    m = Mesh(); k = 14 if fine else 7
+    for i, (x, y, r, h) in enumerate(((-17, 3, 3.6, 25), (-8.5, 5, 3.6, 26), (0, 4, 3.9, 24), (9, 5, 3.4, 26), (-12, -8, 2.8, 17), (3, -9, 3.0, 19), (16, -4, 2.4, 14))):
+        m.lathe([(r, 0), (r, h * .72), (r * .78, h * .78), (r * .78, h * .93), (r * .3, h), (0, h)], k, BRONZE if i % 2 else DARK_BRICK, x, y)
+        for t in (.25, .5, .72): m.lathe([(r + .02, h * t), (r + .55, h * t), (r + .55, h * t + .25), (r + .02, h * t + .25)], k, DARK_METAL, x, y)
+        bar(m, (x, y, h * .9), (x + 7, y - 1, h * .74), 1.1, BRONZE); m.lathe([(0, .3), (.7, .6), (0, .9)], 5, LAMP, x + r + 1, y - r)
+    return m
+
+
+def lights(points):
+    """Lamps far away over a dark slope: [x, y, height, how wide]."""
+    m = Mesh()
+    for x, y, z, r in points:
+        for sx, sy in ((1, 1), (-1, -1)): m.face([(x - r * sx, y, z), (x, y, z - r), (x + r * sx, y, z), (x, y, z + r)], LAMP)
     return m
 
 
