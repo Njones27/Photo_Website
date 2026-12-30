@@ -254,6 +254,11 @@
   "bytes": 6389760,
   "sha256": "73175d9726a199afffd8dea36e87d57afe4009cecd77570461e07e735cf19da1"
  },
+ "lexington-models/5166f504": {
+  "file": "lexington-models-5166f504.tar",
+  "bytes": 8325120,
+  "sha256": "fdbeffc16121ac0a79385d78aebf63060b987e0907eccceb970f8c2c9be32a95"
+ },
  "lexington-models/c21305df": {
   "file": "lexington-models-c21305df.tar",
   "bytes": 8089600,
