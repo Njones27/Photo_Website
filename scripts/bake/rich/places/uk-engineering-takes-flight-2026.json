@@ -11,7 +11,7 @@
    0
   ]
  ],
- "models": "uk-landing-2026",
+ "models": "uk-field-2026",
  "spots": [
   {
    "id": "takes-flight-2026-field",
@@ -20,10 +20,10 @@
     "uk-engineering-takes-flight-2026-ad0a6918",
     "uk-engineering-takes-flight-2026-ad0a6884"
    ],
-   "x": 404.0,
-   "y": -1788.0,
+   "x": 404,
+   "y": -1788,
    "yaw": 140,
-   "pitch": 10,
+   "pitch": 16,
    "hfov": 56,
    "mood": {
     "dome": 1,
@@ -40,14 +40,14 @@
      ]
     }
    },
-   "z": 312.9,
    "estimated": [
     "hfov",
     "pitch",
     "x",
     "y",
     "yaw"
-   ]
+   ],
+   "z": 313.0
   },
   {
    "id": "takes-flight-2026-landed",
@@ -56,19 +56,19 @@
     "uk-engineering-takes-flight-2026-ad0a6987",
     "uk-engineering-takes-flight-2026-ad0a6992"
    ],
-   "x": 401.82,
-   "y": -1749.26,
-   "yaw": 96.8,
-   "pitch": 5,
+   "x": 396,
+   "y": -1762,
+   "yaw": 86,
+   "pitch": 7,
    "hfov": 50,
-   "z": 313.1,
    "estimated": [
     "hfov",
     "pitch",
     "x",
     "y",
     "yaw"
-   ]
+   ],
+   "z": 313.03
   },
   {
    "id": "takes-flight-2026-nose",
@@ -85,29 +85,19 @@
     "uk-engineering-takes-flight-2026-ad0a7075",
     "uk-engineering-takes-flight-2026-ad0a7096"
    ],
-   "x": 423.44,
-   "y": -1766.38,
-   "yaw": 39.7,
-   "pitch": 5,
+   "x": 412,
+   "y": -1786,
+   "yaw": 48,
+   "pitch": 6,
    "hfov": 52,
-   "via": [
-    [
-     407.99,
-     -1760.39,
-     2.0,
-     85,
-     2,
-     54
-    ]
-   ],
-   "z": 313.23,
    "estimated": [
     "hfov",
     "pitch",
     "x",
     "y",
     "yaw"
-   ]
+   ],
+   "z": 313.08
   },
   {
    "id": "takes-flight-2026-cabin",
@@ -123,29 +113,19 @@
     "uk-engineering-takes-flight-2026-ad0a7260",
     "uk-engineering-takes-flight-2026-ad0a7285"
    ],
-   "x": 424.76,
-   "y": -1754.17,
-   "yaw": 89.9,
-   "pitch": 5,
-   "hfov": 58,
-   "via": [
-    [
-     416.92,
-     -1761.91,
-     1.7,
-     60,
-     4,
-     54
-    ]
-   ],
-   "z": 313.33,
+   "x": 424,
+   "y": -1754,
+   "yaw": 100,
+   "pitch": 6,
+   "hfov": 54,
    "estimated": [
     "hfov",
     "pitch",
     "x",
     "y",
     "yaw"
-   ]
+   ],
+   "z": 313.43
   },
   {
    "id": "takes-flight-2026-tail",
@@ -155,48 +135,107 @@
     "uk-engineering-takes-flight-2026-ad0a7327",
     "uk-engineering-takes-flight-2026-ad0a7332"
    ],
-   "x": 425.12,
-   "y": -1738.78,
-   "yaw": 148.4,
-   "pitch": 6,
-   "hfov": 56,
-   "via": [
-    [
-     420.37,
-     -1746.26,
-     1.8,
-     90,
-     4,
-     56
-    ]
-   ],
-   "z": 313.46,
+   "x": 430,
+   "y": -1730,
+   "yaw": 128,
+   "pitch": 7,
+   "hfov": 54,
    "estimated": [
     "hfov",
     "pitch",
     "x",
     "y",
     "yaw"
-   ]
+   ],
+   "z": 313.75
   },
   {
    "id": "takes-flight-2026-leaving",
    "photos": [
     "uk-engineering-takes-flight-2026-ad0a7349"
    ],
-   "x": 409.0,
-   "y": -1772.0,
-   "yaw": 165,
-   "pitch": 11,
+   "x": 409,
+   "y": -1772,
+   "yaw": 152,
+   "pitch": 14,
    "hfov": 56,
-   "z": 313.07,
    "estimated": [
     "hfov",
     "pitch",
     "x",
     "y",
     "yaw"
+   ],
+   "z": 313.17
+  }
+ ],
+ "forest": {
+  "mix": {
+   "pine": 10,
+   "moss": 26,
+   "olive": 26,
+   "gold": 14,
+   "amber": 12,
+   "rust": 8,
+   "red": 3,
+   "brown": 2
+  },
+  "palette": {
+   "pine": [
+    0.045,
+    0.075,
+    0.018
+   ],
+   "moss": [
+    0.066,
+    0.074,
+    0.012
+   ],
+   "olive": [
+    0.112,
+    0.096,
+    0.008
+   ],
+   "gold": [
+    0.27,
+    0.158,
+    0.007
+   ],
+   "amber": [
+    0.24,
+    0.12,
+    0.008
+   ],
+   "rust": [
+    0.135,
+    0.066,
+    0.012
+   ],
+   "red": [
+    0.21,
+    0.04,
+    0.013
+   ],
+   "brown": [
+    0.15,
+    0.095,
+    0.045
+   ]
+  },
+  "bare": 0.02,
+  "thin": 0.06,
+  "pines": 0.25,
+  "apart": 0.42,
+  "crown": 1.0
+ },
+ "rich": {
+  "forest": {
+   "litter": 0,
+   "far": [
+    0.11,
+    0.095,
+    0.02
    ]
   }
- ]
+ }
 }

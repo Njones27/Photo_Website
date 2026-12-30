@@ -39,6 +39,28 @@ def ballpark(kit):
     return m
 
 
+def tree_wall(seed=6):
+    """The edge of the field as in the photos: shrubs in front, then oaks and maples in every color of October, and tall pines behind. (x, y, height, width, form, color, light) for woods.grow."""
+    r = random.Random(seed); out = []; edge = shapely.LineString([(398, -1676), (417, -1684), (459, -1698), (491, -1709), (489, -1770), (486, -1830), (482, -1900), (470, -1925), (430, -1932), (372, -1926)])
+    def row(off, gap, make):
+        s = r.uniform(0, gap)
+        while s < edge.length: p, q = (np.array(edge.interpolate(min(edge.length, s + e)).coords[0]) for e in (0, .5)); d = (q - p) / max(np.hypot(*(q - p)), 1e-6); o = np.array((-d[1], d[0])); p = p + o * (off + r.uniform(-1.6, 1.6)); out.append((float(p[0]), float(p[1]), *make())); s += gap * r.uniform(.7, 1.3)
+    def leaf(lo, hi): h = r.uniform(lo, hi); return h, h * r.uniform(.66, .92), 0 if r.random() < .7 else 1, r.choice(("gold", "amber", "rust", "olive", "moss", "moss", "olive", "red")), r.randrange(10, 26)
+    def pine(): h = r.uniform(15, 21); return h, h * r.uniform(.38, .5), r.choice((2, 3, 3)), "pine", r.randrange(6, 18)
+    row(1, 2.6, lambda: (r.uniform(1.6, 3.2), r.uniform(2.4, 3.8), 6, r.choice(("moss", "olive", "gold", "red", "moss")), r.randrange(10, 26))); row(5, 5.2, lambda: leaf(7, 11)); row(10, 5.0, lambda: leaf(10, 15)); row(15, 6.5, lambda: pine() if r.random() < .45 else leaf(13, 17)); row(21, 6.0, lambda: pine() if r.random() < .7 else leaf(14, 18)); row(28, 7, lambda: leaf(13, 18)); return out
+
+
+def field(kit):
+    """The place without the helicopter: the grass, the trees around it and the ballpark behind."""
+    import woods
+    K = kit; world, z = K["world"], K["z"]; world("ballpark", ballpark(K), n=10, reach=4); inner = [(388, -1722), (416, -1690), (459, -1703), (485, -1714), (482, -1829), (476, -1905), (430, -1922), (384, -1915)]
+    K["many"]("mast", [(x, y, w, 1.1, 0) for x, y, w in ((350, -1722, 250), (346, -1786, 290), (300, -1812, 340), (300, -1712, 200), (262, -1765, 60))], mast(True, False), mast(False, False), n=12, reach=2)
+    for a in K["load"]("building"):      # the houses stand behind the trees and never show
+        q = a["g"]
+        if q.geom_type == "Polygon" and q.centroid.x > 380 and q.area < 700 and math.hypot(q.centroid.x - LZ[0], q.centroid.y - LZ[1]) < 330: K["AREAS"].append([[round(p[0], 1), round(p[1], 1)] for p in q.exterior.coords])
+    woods.grow(clear=[inner], extra=tree_wall()); woods.save(); return dict(rich=dict(paints=LAND_PAINTS), clear=[[[float(x), float(y)] for x, y in inner]])
+
+
 def landing(kit, number):
     K = kit; world, many, z, load, name, one = (K[n] for n in ("world", "many", "z", "load", "name", "one")); r = random.Random(4); g = z(*LZ)
     one("blackhawk-" + number, *LZ, g + .02, NOSE, blackhawk(True, number), blackhawk(False, number), n=32, reach=5)
