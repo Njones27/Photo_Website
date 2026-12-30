@@ -4,8 +4,8 @@ from kit import *
 from aircraft import *      # noqa: the paints of an aircraft
 import raptor
 
-RED, BLUE, YELLOW, TEAL, CLOTH, ORANGE = (PAINT(k) for k in range(6))      # colors these places add: PAINTS goes to `rich.paints`
-PAINTS = [[.56, .04, .035, .35], [.02, .09, .30, .35], [.78, .47, .05, .2], [.02, .30, .34, .2], [.80, .79, .76, .1], [.80, .20, .03, .3]]
+RED, BLUE, YELLOW, TEAL, CLOTH, ORANGE, SHADE = (PAINT(k) for k in range(7))      # colors these places add: PAINTS goes to `rich.paints`
+PAINTS = [[.56, .04, .035, .35], [.02, .09, .30, .35], [.78, .47, .05, .2], [.02, .30, .34, .2], [.80, .79, .76, .1], [.80, .20, .03, .3], [.014, .015, .018, 0]]
 
 FONTS = "/tmp/fonts"
 
@@ -207,7 +207,7 @@ def parked(name, places, shade, **k):
     else: J["numbers"] = list(range(1, len(places) + 1))
     G_ = [[round(float((np.array(p[:2]) - o) @ r), 2), round(float((np.array(p[:2]) - o) @ f), 2), round(z(*p[:2]) - z0, 2)] for p in places]; m = make(False); V = np.array(m.v)[:, :3]; T_ = np.array(m.i).reshape(-1, 3); H = V[:, 2] + h; S_ = V[:, :1] * r + V[:, 1:2] * f - np.outer(H, SUN[:2]) / SUN[2]
     tri = [shapely.Polygon(S_[q]) for q in T_]; shape = shapely.union_all([q.buffer(.02) for q in tri if q.area > 1e-4]).simplify(.06).buffer(0)
-    for p in places: drape(shade, shapely.affinity.translate(shape, *p[:2]), .06, ASPHALT)
+    for p in places: drape(shade, shapely.affinity.translate(shape, *p[:2]), .06, SHADE)
     at = lambda d: [*(round(float(v), 2) for v in o + f * d), round(z0 + h, 2), 0, 1]; return dict(J, parked=True, nose=nose, group=G_, path=[[-1, *at(0)], [99, *at(12)]]) | k
 
 
