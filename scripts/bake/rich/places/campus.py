@@ -6,7 +6,7 @@ from places.city import soften, limb
 
 # paints of this place, in the numbers the engineering corner does not use
 PLAZA, SANDSTONE, LIME_A, LIME_B, LIME_C, SHINGLE, SLAT_ = range(50, 57); DARK_BRONZE = 59
-CAMPUS_PAINTS = {PLAZA: [.44, .33, .27, .15, 22], SANDSTONE: [.45, .355, .235, .08, 3], LIME_A: [.60, .555, .47, .04], LIME_B: [.62, .58, .50, .10], LIME_C: [.52, .475, .395, .04], SHINGLE: [.17, .125, .095, .05], SLAT_: [.62, .54, .42, .2], DARK_BRONZE: [.105, .072, .054, .5]}
+CAMPUS_PAINTS = {PLAZA: [.44, .33, .27, .15, 22], SANDSTONE: [.45, .355, .235, .08, 3], LIME_A: [.60, .555, .47, .04], LIME_B: [.62, .58, .50, .10], LIME_C: [.52, .475, .395, .04], SHINGLE: [.17, .125, .095, .05], SLAT_: [.62, .54, .42, .2], DARK_BRONZE: [.074, .054, .046, .82]}
 
 
 # --- drawing tools -------------------------------------------------------------------------------------------------------------------------------------------------
@@ -309,6 +309,12 @@ def egg(X, c, r, axes=None):
     q = X - np.array(c, "f4"); q = q if axes is None else q @ np.array(axes, "f4").T; r = np.array(r, "f4"); k = np.linalg.norm(q / r, axis=-1); return (k - 1) * k / np.maximum(np.linalg.norm(q / r ** 2, axis=-1), 1e-6) * 1.
 
 
+def locks(q, seed, long=7., wide=26.):
+    """Fur as a sculptor cuts it: short locks that lie over each other like shingles, each ending in a small step, with fine strands along them. q runs along the hair."""
+    row = noise3(q * np.array([1.3, wide * .5, wide * .5], "f4"), seed); t = q[..., 0] * long + row * 1.7 + noise3(q * np.array([3, wide, wide], "f4"), seed + 1) * .8; saw = t - np.floor(t)
+    return (saw ** 1.6 - .4) * .0175 * (.55 + .45 * noise3(q * 4, seed + 2)) + noise3(q * np.array([12, 74, 74], "f4"), seed + 3) * .0062
+
+
 def wildcat(fine=True):
     """The cat strides up a fallen trunk and looks out to the side. x runs toward its head, the visitor stands at -y."""
     f = np.array([.30, -.95, -.05]); f /= np.linalg.norm(f); s = np.cross((0, 0, 1.), f); s /= np.linalg.norm(s); u = np.cross(f, s); H = np.array([1.16, -.10, 2.30]); at = lambda a, b, c: H + f * a + s * b + u * c
@@ -322,7 +328,7 @@ def wildcat(fine=True):
             for (x0, z0, r0), (x1, z1, r1) in zip(P, P[1:]): d = K(bone(X, (x0, y, z0), (x1, y, z1), r0, r1), .05)
         for x, y, z_ in ((.98, -.19, .85), (1.20, .18, 1.0), (-.64, -.17, .07), (-.02, .17, .65)):                                                                     # toes
             for t in (-.066, -.022, .022, .066): d = K(egg(X, (x + .02 - abs(t) * .25, y + t, z_), (.062, .027, .050)), .012)
-        q = X @ np.array([[1, 0, .35], [0, 1, 0], [-.35, 0, 1]], "f4"); return d + noise3(q * np.array([8, 30, 30], "f4"), 1) * .012 + noise3(q * np.array([18, 64, 64], "f4"), 2) * .006 + noise3(X * 5, 3) * .006
+        q = X @ np.array([[1, 0, .35], [0, 1, 0], [-.35, 0, 1]], "f4"); return d + locks(q, 1) * np.clip((X[..., 2] - .10) / .5, .25, 1) + noise3(X * 5, 3) * .006
     A = [f, s, u]
     def head(X):
         e = lambda a, b, c, r: egg(X, at(a, b, c), r, A); line = lambda p, q, r0, r1: bone(X, at(*p), at(*q), r0, r1); d = e(0, 0, .04, (.19, .222, .182)); K = lambda b, k: smin(d, b, k); L = (X - at(0, 0, 0)) @ np.array(A, "f4").T; b_ = np.abs(L[..., 1])
@@ -330,16 +336,17 @@ def wildcat(fine=True):
         for g in (-1, 1):
             d = K(e(.165, g * .052, -.060, (.072, .068, .050)), .025); d = K(e(.03, g * .155, -.055, (.115, .095, .140)), .07)
             for (b0, c0), (b1, c1), w in (((.19, -.06), (.265, -.200), .065), ((.20, .02), (.272, -.09), .055), ((.16, -.14), (.225, -.300), .070), ((.11, -.17), (.150, -.310), .065)): d = K(line((-.01, g * b0, c0), (-.005, g * b1, c1), w, .014), .05)   # the ruff that hangs from the cheeks
-            d = K(e(.120, g * .085, .100, (.075, .075, .040)), .05); hole = e(.205, g * .098, .046, (.055, .052, .034)); d = -smin(-d, hole, .015); d = K(np.linalg.norm(X - at(.158, g * .098, .046), axis=-1) - .038, .003)
-            d = K(line((.194, g * .052, .040), (.186, g * .098, .076), .009, .011), .012); d = K(line((.186, g * .098, .076), (.140, g * .142, .066), .011, .008), .012)
+            d = K(e(.120, g * .085, .100, (.075, .075, .040)), .05); hole = e(.215, g * .094, .046, (.055, .047, .031)); d = -smin(-d, hole, .010); d = K(np.linalg.norm(X - at(.165, g * .090, .046), axis=-1) - .0400, .001)
+            rim = [(math.cos(TAU * k / 12), math.sin(TAU * k / 12)) for k in range(13)]
+            for (c0, s0), (c1, s1) in zip(rim, rim[1:]): lid_ = lambda c_, s_: (.196 - .034 * max(-c_, 0) ** 2 - .006 * abs(s_), g * (.090 - .046 * c_), .046 + (.034 if s_ > 0 else .027) * s_ - .006 * c_); d = K(line(lid_(c0, s0), lid_(c1, s1), .0062, .0062), .004)      # the rim of the eye, an almond that rises to the outside
             ear = np.maximum(line((-.03, g * .135, .130), (-.055, g * .200, .305), .110, .018), -line((.046, g * .142, .165), (-.010, g * .196, .280), .070, .010)); d = K(ear, .025); d = K(line((-.055, g * .200, .29), (-.064, g * .214, .375), .018, .007), .012)
         d = K(e(.236, 0, -.012, (.024, .038, .022)), .008); dent = lambda q, w: np.exp(-(q / w) ** 2); front = np.clip((L[..., 0] - .10) / .04, 0, 1)
         d = d + front * (.009 * dent(L[..., 2] + .088 + .42 * b_, .0085) * (b_ < .095) + .010 * dent(b_, .006) * (L[..., 2] < -.030) * (L[..., 2] > -.092) + .012 * dent(np.hypot(b_ - .020, L[..., 2] + .018), .008) + .0028 * np.sin(L[..., 2] * 330 + b_ * 60) * dent(b_ - .070, .030) * dent(L[..., 2] + .060, .028))
-        calm = np.clip((L[..., 0] - .04) / .10, 0, 1); q = np.stack([L[..., 0] * 22, L[..., 1] * 60, L[..., 2] * 16], -1); return d + (noise3(q, 6) * .012 + noise3(q * 2.1, 7) * .005) * (1 - .86 * calm)
+        calm = np.clip((L[..., 0] - .09) / .06, 0, 1) * np.clip((.170 - b_) / .05, 0, 1); d = d + front * .012 * dent(np.hypot(b_ - .086, L[..., 2] - .046), .011); q = np.stack([L[..., 0] * 22, L[..., 1] * 60, L[..., 2] * 16], -1); back = np.stack([-L[..., 2] * .8 - L[..., 0] * .6, L[..., 1], L[..., 0]], -1); return d + locks(back, 6, 10., 30.) * .62 * (1 - .95 * calm) + noise3(q * 2.6, 7) * .0016
     def trunk(X):
         d = bone(X, (-1.10, -.12, .17), (.45, .0, .60), .235, .185); d = smin(d, bone(X, (.45, 0, .60), (1.62, .10, .98), .185, .125), .06); d = smin(d, bone(X, (.36, -.04, .52), (.92, -.42, .02), .150, .125), .08); d = smin(d, bone(X, (-.35, 0, .36), (-.55, .55, .02), .13, .10), .08); d = np.maximum(d, -(X[..., 0] + 1.14 + .18 * X[..., 2])); d = np.maximum(d, X[..., 0] - 1.60 + .3 * (X[..., 2] - .98))
         q = X @ np.array([[.95, 0, -.29], [0, 1, 0], [.29, 0, .95]], "f4"); return d + np.abs(noise3(q * np.array([5, 21, 21], "f4"), 4)) * .036 + noise3(q * np.array([14, 44, 44], "f4"), 5) * .010 - .012
-    m = Mesh(); lo, hi = (-1.7, -.62, -.02), (1.75, .72, 2.85); carve(cat, lo, hi, .0165 if fine else .04, 20000 if fine else 2600, DARK_BRONZE, m, 1.2); carve(head, (.70, -.46, 1.80), (1.56, .40, 2.78), .0085 if fine else .025, 15000 if fine else 1800, DARK_BRONZE, m, 1.0); carve(trunk, lo, (1.75, .72, 1.3), .02 if fine else .05, 9000 if fine else 1200, DARK_BRONZE, m, .9); return m
+    m = Mesh(); lo, hi = (-1.7, -.62, -.02), (1.75, .72, 2.85); carve(cat, lo, hi, .0125 if fine else .032, 33000 if fine else 3600, DARK_BRONZE, m, 1.2); carve(head, (.70, -.46, 1.80), (1.56, .40, 2.78), .0085 if fine else .025, 17000 if fine else 2300, DARK_BRONZE, m, 1.0); carve(trunk, lo, (1.75, .72, 1.3), .02 if fine else .05, 7500 if fine else 1200, DARK_BRONZE, m, .9); return m
 
 
 def boulder(seed, size, mat, tris=900):
