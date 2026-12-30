@@ -1,7 +1,7 @@
 // Light after dark, for places whose rich part names lamps, floodlights, strings of bulbs or brick streets. Runs in the worker; scene.js and shaders.js do the rest.
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** Colors of bulbs by letter: violet, amber, white, red, green, blue, magenta, orange, and the warm white of a filament. */
-const BULBS = { v: [.52, .16, 1], a: [1, .56, .14], w: [.86, .92, 1], r: [1, .07, .05], g: [.10, 1, .28], b: [.10, .26, 1], m: [1, .12, .72], o: [1, .24, .05], y: [1, .80, .50] };
+const BULBS = { v: [.52, .16, 1], a: [1, .44, .085], w: [.86, .92, 1], r: [1, .07, .05], g: [.10, 1, .28], b: [.10, .26, 1], m: [1, .12, .72], o: [1, .24, .05], y: [1, .78, .46] };
 /** How bright the light picture can get. The same number is in shaders.js. */
 const FULL = 12;
 
