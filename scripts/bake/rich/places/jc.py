@@ -168,7 +168,7 @@ if __name__ == "__main__":
         if c not in seen_ and -1.5 < wet(*p)[0] < 4: seen_.add(c); S.append((45 + q, (float(p[0]), float(p[1]), float(r.uniform(0, 360)), r.uniform(1., 1.6), 0.)))
     for i in range(130): p = on(r.uniform(-4, 66), r.uniform(-1.2, 1.6)); S.append((60 + i * .1, (float(p[0]), float(p[1]), float(r.uniform(0, 360)), r.uniform(1.3, 2.2), 0.)))
     S = [p for _, p in sorted(S, key=lambda t: t[0])]; print("patches of stones", len(S))
-    for k in range(4): laid(f"pebbles-{k}", S[:240][k::4], pebbles(k), pebbles(k, fine=False), n=10, reach=.5); laid(f"gravel-{k}", S[240:][k::4], pebbles(k + 4, 38), pebbles(k + 4, 38, fine=False), n=8, reach=.5)
+    for k in range(4): laid(f"pebbles-{k}", S[:440][k::4], pebbles(k), pebbles(k, fine=False), n=10, reach=.5); laid(f"gravel-{k}", S[440:][k::4], pebbles(k + 4, 38), pebbles(k + 4, 38, fine=False), n=8, reach=.5)
     # single worn stones right at his feet, where every one of them is seen from close by
     kinds = [((1., .72, .34), BLUEGRAY), ((.9, .8, .26), SAND), ((1., .6, .42), RUST), ((1., .85, .22), BLUEGRAY), ((.8, .7, .45), DARKROCK), ((1., .66, .3), PALEROCK), ((.95, .75, .3), EARTH), ((1., .5, .3), BLUEGRAY)]; C_ = [[] for _ in kinds]; put_ = []
     for i in range(24000):

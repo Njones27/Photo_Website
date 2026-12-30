@@ -4,6 +4,8 @@ from places.city import *
 
 C = np.array((852.1, 58.0)); G = 217.7; V_, A_, W_, R_, GR, NBLUE, MAG, ORG, FIL, SIGN = range(40, 50)      # the glowing materials
 OLD = PAINT(13)      # bronze that has turned green
+PANE, CHARCOAL, WINE, SILVER_ = (PAINT(k) for k in (14, 15, 16, 17))      # a dark window that shines, and three car paints
+DIM[:] = [PANE, PANE, PANE, GLASS]
 polar = lambda r, t, c=C: (c[0] + r * math.sin(t), c[1] + r * math.cos(t))                                   # t: heading, 0 is north
 square = lambda w, c=(0, 0), d=None: [(c[0] - w / 2, c[1] - (d or w) / 2), (c[0] + w / 2, c[1] - (d or w) / 2), (c[0] + w / 2, c[1] + (d or w) / 2), (c[0] - w / 2, c[1] + (d or w) / 2)]
 STRINGS, LAMPS = [], []
@@ -326,7 +328,7 @@ def salesforce(g0, fine=True):
             p, q = np.array(R[k]), np.array(R[(k + 1) % len(R)])
             if np.hypot(*(q - p)) < .05: continue
             m.face([(*p, a), (*q, a), (*q, a + F * .44), (*p, a + F * .44)], PINK)
-            run = r.randint(2, 7) if run <= 0 and r.random() < (.26 if i > 40 else .035) else run - 1; m.face([(*p, a + F * .44), (*q, a + F * .44), (*q, b), (*p, b)], (AM := (A_ if i > 40 else r.choice((FIL, SIGN)))) if run > 0 else GLASS)
+            run = r.randint(2, 7) if run <= 0 and r.random() < (.24 if i > 40 else .012) else run - 1; m.face([(*p, a + F * .44), (*q, a + F * .44), (*q, b), (*p, b)], (AM := (A_ if i > 40 else r.choice((FIL, SIGN)))) if run > 0 else r.choice(DIM))
         if i in (33, 39, 44, 47) : lid(m, [*R, R[0]], b, PINK)
     R = plan(0); [m.face([(*p, g0 - 2), (*q, g0 - 2), (*q, g0 + 8), (*p, g0 + 8)], PINK) for p, q in zip(R, R[1:] + R[:1])]; t = g0 + 8 + floors * F
     for k in range(4): e = 17 - k * 3.6; m.box(cx - e, cx + e, cy - 9 + k * 1.5, cy + 9 - k * 1.5, t + k * 2.2, t + (k + 1) * 2.2, PINK)
@@ -373,9 +375,9 @@ def sign(text, tall, at, turn, face_=W_, board=BLACK, upright=False, pad=.35, bo
 
 # ---------------------------------------------------------------- everything downtown, for both stories
 MARKET = lambda x: 61.5 - (x - 700) * .018          # the middle of Market Street
-KNOWN = {"Circle Tower": dict(look="pale", h=48, belts=(1, 2), lit=.10), "IPL": dict(look="pale", h=36, belts=(1, 2, -1), lit=.08), "Columbia Club": dict(look="stone", h=43, belts=(1, 3)), "Chase": dict(look="glass", h=52, lit=.10), "Guaranty": dict(look="stone", h=39, belts=(1, 2)),
-    "Emmis": dict(look="modern", h=30), "Lacy": dict(look="stone", h=37), "Monument Circle": dict(look="modern", h=21, lit=.25), "Sheraton": dict(look="modern", h=78, lit=.2), "Market Tower": dict(look="glass", h=128, lit=.12), "Hilton Garden": dict(look="brick", h=52),
-    "Illinois Building": dict(look="stone", h=42, belts=(1, 2), lit=.06), "Block Building": dict(look="pale", h=36, belts=(1, 2), lit=.10), "Harrison": dict(look="dark", h=33, lit=.06), "125 West": dict(look="brick", h=16), "ISTA": dict(look="modern", h=34), "Hilton Ind": dict(look="modern", h=70), "Wasson": dict(look="stone", h=34), "Conrad": dict(look="modern", h=96)}
+KNOWN = {"Circle Tower": dict(look="pale", h=48, belts=(1, 2), lit=.03), "IPL": dict(look="pale", h=36, belts=(1, 2, -1), lit=.03), "Columbia Club": dict(look="stone", h=43, belts=(1, 3)), "Chase": dict(look="glass", h=52, lit=.03), "Guaranty": dict(look="stone", h=39, belts=(1, 2)),
+    "Emmis": dict(look="modern", h=30), "Lacy": dict(look="stone", h=37), "Monument Circle": dict(look="modern", h=21, lit=.08), "Sheraton": dict(look="modern", h=78, lit=.05), "Market Tower": dict(look="glass", h=128, lit=.04), "Hilton Garden": dict(look="brick", h=52),
+    "Illinois Building": dict(look="stone", h=42, belts=(1, 2), lit=.02), "Block Building": dict(look="pale", h=36, belts=(1, 2), lit=.03), "Harrison": dict(look="dark", h=33, lit=.02), "125 West": dict(look="brick", h=16), "ISTA": dict(look="modern", h=34), "Hilton Ind": dict(look="modern", h=70), "Wasson": dict(look="stone", h=34), "Conrad": dict(look="modern", h=96)}
 OWN = ("Soldiers", "Circle Theat", "Salesforce Tower", "Christ Church", "Indiana State Capitol", (852, 58), (930, -20), (933, 178), (460, 69), (890, 148))
 
 
@@ -395,23 +397,25 @@ def downtown(tree_bulbs="y"):
     many("twin-lamp", L, twin_lamp(), twin_lamp(False)); [warm(x, y, 4.1, 1.25, 25) for x, y, *_ in L]
     print("lamps", len(L)); g = z(907, 0) - .05; k = dict(longest=0, n=20, reach=6); big = theatre(g); n = len(STRINGS), len(LAMPS); place_block("circle-theatre", big, theatre(g, False), **k); del STRINGS[n[0]:], LAMPS[n[1]:]; print("strings", len(STRINGS))
     g = 216.3; place_block("statehouse", statehouse(g), statehouse(g, False), longest=9, n=20, reach=9); place_block("salesforce-tower", salesforce(z(933, 160)), salesforce(z(933, 160), False), n=8); g = z(880, 140); place_block("cathedral", cathedral(g), cathedral(g, False), longest=6, n=20, reach=7)
-    fronts(150, KNOWN, OWN, spots=[(806.9, 3.1), (880, -5.5), (641.7, 55.5), (760, 61)], far=330, lit=.14)
+    fronts(150, KNOWN, OWN, spots=[(806.9, 3.1), (880, -5.5), (641.7, 55.5), (760, 61)], far=330, lit=.035)
     dark_sky(); paved()
     # signs
     S = [("rocket", sign("ROCKET FIZZ", .5, (921.0, 21.0, g + .0), 300, R_)), ("realtor", sign("REALTOR", 1.25, (577.6, 53.6, 216.6 + 16.6), 90, W_, PAINT(7), upright=True)), ("intercon", sign("INTERCONTINENTAL", .95, (683.8, 50.4, 217 + 32), 90, W_, upright=True, gap=1.2)), ("regions", sign("REGIONS", 1.9, (938, 85.0, 217 + 48), 225, GR, both=False)), ("columbia", sign("COLUMBIA CLUB", .7, (901.5, 118, 218 + 5.4), 215, FIL, both=False))]
     for n, m in S: world("sign-" + n, m, n=6, reach=2)
     # cars at the curb of Market Street, tail lights burning on two that wait at the light
     def red(m): m.v = [(*p[:6], R_) if p[6] == RED and p[1] < -2. else p for p in m.v]; return m
-    r = random.Random(9); K = {c: [] for c in (WHITE, DARK, BRIGHT, RED)}
+    r = random.Random(9); K = {c: [] for c in (WHITE, CHARCOAL, SILVER_, WINE, DARK)}; tail = [[], []]
     for s in (-1, 1):
         for x in np.arange(522., 779, 6.6):
             if 684 < x < 716 or 535 < x < 550 or r.random() < .12: continue
-            K[r.choice((WHITE, DARK, DARK, BRIGHT, WHITE, RED))].append((x + r.uniform(-.4, .4), MARKET(x) + s * 6.4, 90 if s < 0 else 270, r.uniform(1., 1.06), .06))
+            at = (x + r.uniform(-.4, .4), MARKET(x) + s * 6.4, 90 if s < 0 else 270, r.uniform(1., 1.06), .06); (tail[r.randrange(2)] if s > 0 and r.random() < .3 else K[r.choice((WHITE, CHARCOAL, CHARCOAL, CHARCOAL, DARK, DARK, SILVER_, WINE))]).append(at)
     for t in np.arange(.15, TAU, .125):                                                                      # and around the Circle
         if min(abs((t - q + math.pi) % TAU - math.pi) for q in (0, math.pi / 2, math.pi, 3 * math.pi / 2)) < .3 or r.random() < .35: continue
-        x, y = polar(62.4, t); K[r.choice((WHITE, DARK, DARK, BRIGHT))].append((x, y, math.degrees(t) - 90, 1.02, .06))
+        x, y = polar(62.4, t)
+        if min(math.hypot(x - 879.6, y + 6.2), math.hypot(x - 806.9, y - 3.1)) < 15: continue                      # never right before the lens
+        K[r.choice((CHARCOAL, CHARCOAL, DARK, DARK, SILVER_, WINE))].append((x, y, math.degrees(t) - 90, 1.02, .06))
     for i, (c, at) in enumerate(K.items()): many(f"parked-{i}", at, car(c), car(c, False))
-    many("waiting", [(560, MARKET(560) + 2.0, 270, 1, .06), (613, MARKET(613) + 2.1, 270, 1.03, .06), (706, MARKET(706) + 2.0, 270, 1, .06)], red(car(DARK, lit=True)), red(car(DARK, False, lit=True)))
+    many("tail-0", tail[0], red(car(CHARCOAL, lit=True)), red(car(CHARCOAL, False, lit=True))); many("tail-1", tail[1], red(car(WINE, lit=True)), red(car(WINE, False, lit=True))); many("waiting", [(560, MARKET(560) + 2.0, 270, 1, .06), (613, MARKET(613) + 2.1, 270, 1.03, .06), (706, MARKET(706) + 2.0, 270, 1, .06)], red(car(DARK, lit=True)), red(car(DARK, False, lit=True)))
     # street trees without leaves, wound with small white lights
     T = [(polar(67.5, t), 5.6) for t in np.arange(.38, TAU, .1963) if min(abs((t - q + math.pi) % TAU - math.pi) for q in (0, math.pi / 2, math.pi, 3 * math.pi / 2)) > .28] + [((x, MARKET(x) + s * 9.6), 6.) for s in (-1, 1) for x in np.arange(533., 780, 27) if not 688 < x < 712 and not 536 < x < 548]
     T = [q for q in T if all(math.dist(q[0], p) > 5 for p in [(880, -5.5), (806.9, 3.1), (641.7, 55.5)]) and all(math.dist(q[0], l[:2]) > 2 for l in L)]; m = Mesh()
@@ -447,7 +451,7 @@ def paved():
 def night(more=(), floods=(), foot=(1.5, .34, 2.7)):
     """The part of place.json for the light after dark."""
     ring = [[round(v, 1) for v in polar(r, TAU * k / 48)] for r, K in ((80, range(49)), (47, range(48, -1, -1))) for k in K]; street = [[505, round(MARKET(505) - 13.5, 1)], [1040, round(MARKET(1040) - 13.5, 1)], [1040, round(MARKET(1040) + 13.5, 1)], [505, round(MARKET(505) + 13.5, 1)]]
-    F = [[C[0], C[1], 78, 19, *foot, 1.25, 1.15, 1.5], [885, 146, 44, 34, .55, .28, 1.3, .30, .25, .75], [462, 72, 78, 88, 1.05, .92, .70, .75, .72, .66], [933, 178, 190, 48, .16, .06, .24, .06, .04, .045], *floods]
+    F = [[C[0], C[1], 78, 19, *foot, 1.25, 1.15, 1.5], [885, 146, 44, 34, .55, .28, 1.3, .30, .25, .75], [462, 72, 78, 88, 1.05, .92, .70, .75, .72, .66], [933, 178, 190, 48, .16, .06, .24, .06, .04, .045], [908, 4, 24, 26, .95, .66, .40, 1.15, .84, .56], *floods]
     plain = lambda v: [plain(q) for q in v] if isinstance(v, list) else v if isinstance(v, str) else round(float(v), 2)
     return dict(lamps=plain(LAMPS), strings=plain(STRINGS), brick=[ring, street, *more], floods=F)
 

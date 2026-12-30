@@ -6,6 +6,8 @@ LOOKS = {      # wall, trim, metres between windows, share of a bay that is glas
     "stone": (STONE, WARM, 3.3, .46, .56, 3.9, .34, 1.1), "pale": (WARM, MARBLE, 3.4, .48, .56, 3.9, .34, 1.2), "brick": (BRICK, WARM, 3.1, .42, .55, 3.8, .30, .9), "dark": (DARK_BRICK, WARM, 3.2, .44, .55, 3.8, .30, .9),
     "modern": (PALE, PALE, 4.2, .80, .48, 3.9, .20, .25), "glass": (DARK_METAL, BRIGHT, 3.0, .92, .80, 3.9, .08, .15), "garage": (PALE, PALE, 6.5, .90, .46, 3.2, .9, .2)}
 LIT = [49]
+DIM = []      # what windows without a lamp are made of, when it is not plain glass, of which the page lights a share by itself
+pane_ = lambda r, lit: r.choice(LIT) if r.random() < lit else r.choice(DIM) if DIM else GLASS
 
 
 def soften(m, mats, turn=40):
@@ -57,7 +59,7 @@ def block(m, ring, z0, h, look="stone", fine=True, seen=lambda a, b, n: True, sh
         for i in range(k):                                                                                               # the ground floor
             s0, s1 = i * w + w * .10, (i + 1) * w - w * .10
             if shops and fine:
-                on = r.random() < .55; opening(m, q, s0, s1, z0 + .5, z0 + first - 1.3, .45, trim, 49 if on else GLASS, None, 2)
+                on = r.random() < (.30 if DIM else .55); opening(m, q, s0, s1, z0 + .5, z0 + first - 1.3, .45, trim, 49 if on else r.choice(DIM) if DIM else GLASS, None, 2)
             else: m.face(q(s0, s1, z0 + .5, z0 + first - 1.3, .02), GLASS)
         if shops and fine:
             for i in range(k + 1): s = i * w; m.face(q(max(0, s - w * .10), min(L, s + w * .10), z0 + .5, z0 + first - 1.3), trim)
@@ -67,11 +69,11 @@ def block(m, ring, z0, h, look="stone", fine=True, seen=lambda a, b, n: True, sh
             y0, y1 = z0 + first + g * fh, z0 + first + (g + 1) * fh; g0 = y0 + fh * (1 - tall) * .5; g1 = g0 + fh * tall
             if not fine: 
                 m.face(q(0, L, y0, y1), wall)
-                for i in range(k): m.face(q((i + .5 - wide / 2) * w, (i + .5 + wide / 2) * w, g0, g1, .03), r.choice(LIT) if r.random() < lit else GLASS)
+                for i in range(k): m.face(q((i + .5 - wide / 2) * w, (i + .5 + wide / 2) * w, g0, g1, .03), pane_(r, lit))
                 continue
             m.face(q(0, L, y0, g0), wall); m.face(q(0, L, g1, y1), wall)
             for i in range(k + 1): m.face(q(max(0, (i - .5 + wide / 2) * w), min(L, (i + .5 - wide / 2) * w), g0, g1), wall)
-            for i in range(k): opening(m, q, (i + .5 - wide / 2) * w, (i + .5 + wide / 2) * w, g0, g1, deep, wall, r.choice(LIT) if r.random() < lit else GLASS, trim if deep > .25 and deep < .6 else None, 1 if deep < .6 else 0)
+            for i in range(k): opening(m, q, (i + .5 - wide / 2) * w, (i + .5 + wide / 2) * w, g0, g1, deep, wall, pane_(r, lit), trim if deep > .25 and deep < .6 else None, 1 if deep < .6 else 0)
         for g in belts:                                                                                                  # a belt of stone over the first floors, then the cornice
             y = z0 + first + (g - 1) * fh if g > 0 else z0 + h - top + g * fh; strip(m, a, b, n, y - .18, y + .22, .22, trim, 0)
         y = z0 + h - top; m.face(q(0, L, y, z0 + h), wall)
