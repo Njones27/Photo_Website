@@ -91,6 +91,7 @@ for m in ALL:
 new = json.loads(json.dumps(old)); new["files"] = f
 for s in new["spots"]: s.update(EXTRA["stand"].get(s["id"], {}))
 unknown = set(EXTRA["stand"]) - {s["id"] for s in new["spots"]}; new["spots"] = CFG.get("spots") or EXTRA.get("spots") or new["spots"]; assert not unknown, f"no such spots: {unknown}"
+for s in new["spots"]: s.update(CFG.get("approach", {}).get(s["id"], {}))      # `approach`: {spot id: {steep, beside}}, where the way down would cross a building or a model behind the photographer
 mute = lambda c: [round(sum(c) / 3 + (v - sum(c) / 3) * min(1, .16 / (max(c) - min(c) + 1e-6)), 3) if max(c) - min(c) > .16 and not c[0] > c[1] > c[2] * .9 else v for v in c] if "mute" not in CFG else [round(sum(c) / 3 + (v - sum(c) / 3) * min(1, CFG["mute"] * (2.2 if c[0] > c[1] > c[2] * .9 else 1) / (max(c) - min(c) + 1e-6)), 3) for v in c]      # `mute` in the settings: the most color a wall may have. Otherwise only paint that no real roof has, such as the pink one on the Mall
 if recs: new["buildings"] = {**old["buildings"], "palette": [mute(c) for c in old["buildings"]["palette"]], "count": len(recs), "bytes": len(out["buildings.bin"])}
 if recs and CFG.get("lightness"): new["buildings"]["palette"] = [[round(v * CFG["lightness"], 4) for v in c] for c in new["buildings"]["palette"]]      # how light walls and roofs are, 1 as measured

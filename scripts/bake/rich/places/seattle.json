@@ -1,4 +1,5 @@
 {
+ "approach": {"seattle-downtown-night": {"steep": 72, "beside": 75}},
  "models": "seattle-city",
  "sky_from": [
   "qwantani_late_afternoon_puresky",

@@ -150,7 +150,7 @@ cd scripts/bake/rich
 PLACE=<album id> python3 where.py <lat> <lng>               # only when the middle of the place is not in stories.json: any point within 4 km of it
 python3 make.py <album id>                                  # everything, one to four minutes. A second word starts later: paths, sky, models or pack
 node look.mjs /tmp/look <album id> cover,low,spot1 1200 750 # what it looks like. For a phone: 390 844 phone
-node posters.mjs <album id>                                 # new stand-in pictures
+node posters.mjs <album id>                                 # new stand-in pictures. Again after every change to the look from above, because the page shows them until the 3D is there
 python3 release.py <folder> <album id>                      # the .tar files, and their entries in content/places.json
 ```
 

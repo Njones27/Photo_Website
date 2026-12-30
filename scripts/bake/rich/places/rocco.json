@@ -1,4 +1,5 @@
 {
+ "approach": {"rocco-wildcat": {"steep": 60}, "rocco-engineering": {"steep": 68}},
  "models": "rocco",
  "rich": {
   "paints": [

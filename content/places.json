@@ -479,20 +479,20 @@
   "bytes": 8752640,
   "sha256": "aea09a0b1366712090bf294f6be61189528ce32eeb1cf95038267b39a880b74e"
  },
- "seattle-city-models/d534e7ff": {
-  "file": "seattle-city-models-d534e7ff.tar",
-  "bytes": 4392960,
-  "sha256": "8d8d61f6e8528e0af0f7ade97666f40e03c85439770afcc1a2e6fcd9e7696518"
+ "seattle-city-models/508c2b17": {
+  "file": "seattle-city-models-508c2b17.tar",
+  "bytes": 4403200,
+  "sha256": "ce77a7017c107437c6411a12c15a0b584ad94a9abe2246244a6c75c82ebfbd9c"
  },
- "seattle-lake-models/a94e4c92": {
-  "file": "seattle-lake-models-a94e4c92.tar",
-  "bytes": 2867200,
-  "sha256": "a65e0a01bb543a3b39c9626c93bda1d9b5e87f0cf0ca2daad4ba0dcf4238999d"
+ "seattle-lake-models/33ffadf6": {
+  "file": "seattle-lake-models-33ffadf6.tar",
+  "bytes": 2877440,
+  "sha256": "997849a4a17f22466c995d5cff95a13e62c8363f62c9501d6b8bc3bef8fd346c"
  },
- "seattle-summer-models/2b9fe934": {
-  "file": "seattle-summer-models-2b9fe934.tar",
-  "bytes": 3450880,
-  "sha256": "eb2bcca54c7122a503eba87cfde36c94b9d3af4a3184441a968428f90fb66cf5"
+ "seattle-summer-models/62f6e941": {
+  "file": "seattle-summer-models-62f6e941.tar",
+  "bytes": 3461120,
+  "sha256": "95ed370cc0c130703a231d137790fe3b31df98f64e3cf6c09d2c5bf34622164e"
  },
  "seattle-wa-summer-2025/222c6ebc": {
   "file": "seattle-wa-summer-2025-222c6ebc.tar",
