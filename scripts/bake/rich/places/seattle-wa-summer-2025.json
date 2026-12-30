@@ -1,9 +1,11 @@
 {
  "models": "seattle-summer",
  "sky_from": [
-  "qwantani_late_afternoon_puresky",
-  285,
-  0.8
+  "photo:seattle-2025-lake-union",
+  0,
+  0,
+  1.05,
+  1.35
  ],
  "skies": [
   [
@@ -12,30 +14,30 @@
   ]
  ],
  "sky": {
-  "hazeKm": 19
+  "hazeKm": 26
  },
  "light": {
+  "dir": [
+   -0.963,
+   0.262,
+   0.045
+  ],
   "sun": [
-   3.4,
-   2.35,
-   1.45
+   3.3,
+   1.35,
+   0.32
   ],
   "sky": [
-   0.42,
-   0.44,
-   0.62
-  ],
-  "dir": [
-   -0.8815,
-   0.2362,
-   0.4067
+   0.115,
+   0.175,
+   0.33
   ]
  },
  "place": {
   "sun": [
-   -0.8815,
-   0.2362,
-   0.4067
+   -0.963,
+   0.262,
+   0.045
   ]
  },
  "grade": [
@@ -54,5 +56,10 @@
  ],
  "quality": {
   "ground.webp": 58
- }
+ },
+ "sky_dark": 0.2,
+ "sky_clear": 0.22,
+ "sky_smooth": 25,
+ "mute": 0.05,
+ "lightness": 0.5
 }

@@ -53,11 +53,11 @@ def wharf(h):
     if m.v: world("shore", m, reach=3, n=16)
 
 
-def cascades(at=(-535, 854)):
+def cascades(at=(-535, 854), mat=SLATE, folds=.10):
     """The Cascade Range on the eastern and northern horizon, as from the Needle."""
     r = random.Random(8); w = [(r.uniform(.05, .11), r.uniform(0, 6)) for _ in range(3)] + [(r.uniform(.4, .8), r.uniform(0, 6)) for _ in range(3)] + [(r.uniform(1.6, 3.2), r.uniform(0, 6)) for _ in range(3)]
     f = lambda a: 330 + sum(k * math.sin(a * q + p) for k, (q, p) in zip((60, 45, 30, 34, 26, 20, 16, 12, 9), w)) + 210 * math.exp(-((a - 19) / 2.6) ** 2)      # Mount Baker or Glacier Peak stands out
-    m = S.ridge(at, -14, 100, 14200, f); OUT.append(dict(file=finish(m, "cascades", reach=.1, n=2), x=0, y=0, z=0, yaw=0))
+    m = S.ridge(at, -14, 100, 14200, f, mat=mat, folds=folds); OUT.append(dict(file=finish(m, "cascades", reach=.1, n=2), x=0, y=0, z=0, yaw=0))
 
 
 def far_shore():

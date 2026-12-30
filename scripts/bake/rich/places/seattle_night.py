@@ -15,7 +15,7 @@ def land(x, y):
 
 
 lamp = lambda x, y, up, c, reach: LAMPS.append([round(float(x)), round(float(y)), up, *c, reach])
-SODIUM, WHITE_ = (5.2, 2.7, .75), (3.6, 3.7, 3.9)
+SODIUM, WHITE_, HOT = (2.7, 1.15, .22), (1.7, 1.7, 1.7), (8.0, 2.9, .30)
 QUAY, EAST = -302, -75                                                        # the two sides of the East Waterway
 
 
@@ -31,7 +31,7 @@ def streets(cx, cy, reach, least=None):
         g = a["g"]; hot = a["class"] in ("motorway", "trunk", "primary")
         for s in np.arange(r.uniform(4, 30), g.length, 48 if big else 75):
             p, q = g.interpolate(s), g.interpolate(min(s + 1, g.length)); w = math.atan2(q.x - p.x, q.y - p.y); e = r.choice((-7, 7)); x, y = p.x + e * math.cos(w), p.y - e * math.sin(w); h = 10 if big else 7
-            lamp(x, y, h, SODIUM if hot or r.random() < .7 else WHITE_, 46 if big else 30); bulb(x, y, z(x, y) + h, "a" if hot or r.random() < .6 else "y", 2.2)
+            lamp(x, y, h, HOT if hot else SODIUM if r.random() < .75 else WHITE_, 36 if big else 24); bulb(x, y, z(x, y) + h, "a" if hot or r.random() < .6 else "y", 2.2)
         if big and d < reach * .8:
             for s in np.arange(r.uniform(0, 9), g.length, 13 if hot else 19):
                 p, q = g.interpolate(s), g.interpolate(min(s + 1, g.length)); w = math.atan2(q.x - p.x, q.y - p.y); e = r.choice((-3, 3)); x, y = p.x + e * math.cos(w), p.y - e * math.sin(w); bulb(x, y, z(x, y) + 1, "r" if e > 0 and r.random() < .7 else "y", 1.3)
@@ -51,8 +51,8 @@ def port():
     for x, y in poles: lamp(x, y, 24, (6.5, 5.2, 3.2), 110); bulb(x, y, g + 32, "w", 7)
     for ys, x, s in ((T18, QUAY, -1), (T30, EAST, 1)):
         for y, _ in ys:
-            for e in (6, 22, 42): lamp(x + s * e, y, 24, (14, 6.0, .9), 100)
-            for e in (-46, -30, -14, 2, 18, 34): bulb(x - s * e * -1, y, g + 41, "a", 6)
+            for e in (6, 22, 42): lamp(x + s * e, y, 24, (8.0, 4.1, 1.1), 100)
+            for e in (-46, -30, -14, 2, 18, 34): bulb(x - s * e * -1, y, g + 41, "a", 9)
     for _ in range(70): bulb(r.choice((-385, -470, -345)) + r.uniform(-9, 9), r.uniform(-3600, -2530), g + 2, "y", 4)                                       # trucks and tractors
 
 
@@ -67,6 +67,12 @@ def horizon():
     for _ in range(900):                                                      # north and east, seen past Lake Union
         a, d = math.radians(r.uniform(0, 75)), 1500 + 5600 * r.random() ** .8; x, y = -535 + d * math.sin(a), 854 + d * math.cos(a)
         if not wet_at(x, y) and land(x, y) > 5.4: bulb(x, y, land(x, y) + r.uniform(5, 10), r.choice("yyyaaw"), 3 + d / 1100)
+
+
+def porches(most=3800):
+    """A small warm light at the houses around Lake Union, as they show between the trees at dusk."""
+    r = random.Random(17); B_ = [shapely.Polygon(p) for _, p in blocks() if len(p) > 2]; C_ = [(g.centroid.x, g.centroid.y, math.sqrt(g.area)) for g in B_]; C_ = [(x, y, a) for x, y, a in C_ if y > 950 and -25 < math.degrees(math.atan2(x + 535, y - 854)) < 85 and 180 < math.hypot(x + 535, y - 854) < 4300]; r.shuffle(C_)
+    for x, y, a in C_[:most]: w = r.uniform(0, 6.28); X, Y = x + a * .7 * math.cos(w), y + a * .7 * math.sin(w); bulb(X, Y, z(X, Y) + r.uniform(3, 6), r.choice("yyyaaw"), 1.7 + math.hypot(x + 535, y - 854) / 1500)
 
 
 def light(): return dict(lamps=[[round(v, 2) for v in q] for q in LAMPS], strings=STRINGS)
