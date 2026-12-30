@@ -22,10 +22,13 @@ def graded(im):
 out = {n: get(src + n) for n in os.listdir(src)}; photo = lambda n, size=None: (lambda im: im.resize((size, size), Image.LANCZOS) if size else im)(graded(Image.open(src + n).convert("RGB")))
 out["paths.webp"], out["paths-hd.webp"], out["kind.png"] = get(W + "/paths-phone.webp"), get(W + "/paths-hd.webp"), get(W + "/kind.png"); dome = have("sky.webp")
 if dome: out["sky.webp"], out["sky-hd.webp"] = get(W + "/sky.webp"), get(W + "/sky-hd.webp")      # from site/shared/scene/dev/skies.py
+DOMES = 1 + len(CFG.get("skies", [])) if dome else 0
+for k in range(2, DOMES + 1): out[f"sky{k}.webp"], out[f"sky{k}-hd.webp"] = get(f"{W}/sky{k}/sky.webp"), get(f"{W}/sky{k}/sky-hd.webp")
 if Q["ground.webp"]: out["ground.webp"] = webp(photo("ground-hd.webp", 2048), Q["ground.webp"])
 out["ground-hd.webp"] = webp(photo("ground-hd.webp"), Q["ground-hd.webp"])
 if "far.webp" in out: out["far.webp"] = webp(photo("far.webp"), Q["far.webp"])                    # ten kilometres off, in the haze
-for n, size in (("near-hd.webp", CFG.get("near_px", [2048, 1024])[0]), ("near.webp", CFG.get("near_px", [2048, 1024])[1])): out[n] = webp(photo("near-hd.webp", size), Q[n])      # under clean lawns and streets it only gives the color
+PX = {"near-hd.webp": 2048, "near.webp": 1024, **CFG.get("pixels", {})}
+for n, size in PX.items(): out[n] = webp(photo("near-hd.webp", size), Q[n])      # under clean lawns and streets it only gives the color
 
 # trees planted by hand come first, so that a phone has them too
 tn = old["trees"]["count"]; b = heights(); b += out["place.bin"][len(b):]; body = len(b) - tn * 10; ox, oy = old["trees"]["origin"]; GROVE = PLANTS.get("grove", []); GARDEN = shapely.union_all([shapely.Polygon(q) for q in PLANTS.get("clear", [])])
@@ -37,6 +40,10 @@ def clear(r): x, y = np.frombuffer(r[:4], "<i2") / 4 + [ox, oy]; return not GARD
 T = [struct.pack("<hhHBBBB", round((x - ox) * 4), round((y - oy) * 4), round((z - old["trees"]["z0"]) * 32), round(h * 4), round(w * 8), (k * 7) & 31, (2 if k % 3 else 4) << 5 | 24) for k, (x, y, h, w, z) in enumerate(GROVE)] + [r for r in (b[body + k * 10:body + k * 10 + 10] for k in range(tn)) if clear(r)]
 if have("trees.bin"): t_ = get(W + "/trees.bin"); T = [t_[k:k + 10] for k in range(0, len(t_), 10)]; tn = len(T); old["trees"]["palette"] = saved("palette.json", old["trees"]["palette"])      # a forest from woods.py
 T = T[:tn]; T += T[len(T) - tn:] if len(T) < tn else []                         # the count stays as it was: where more were cleared than planted, the last few are listed twice
+if CFG.get("crowns"):      # [width, height] of the trees in a wood and [width, height] of the others, against what the survey says: scanned trees are thinner than drawn ones, and from high above the ground shows between them
+    A = np.frombuffer(b"".join(T), np.dtype([("x", "<i2"), ("y", "<i2"), ("z", "<u2"), ("h", "u1"), ("w", "u1"), ("k", "u1", 2)])).copy(); K = np.asarray(Image.open(io.BytesIO(out["kind.png"]))); e = old["near"]; i, j = ((A["x"] / 4 + ox - e["x"]) / e["size_m"] * len(K)).astype(int), ((e["y"] - A["y"] / 4 - oy) / e["size_m"] * len(K)).astype(int); inside = (i >= 0) & (j >= 0) & (i < len(K)) & (j < len(K)); wood = ~inside; wood[inside] = K[j[inside], i[inside]] == 2
+    for k, m in (("w", 0), ("h", 1)): A[k] = np.clip(A[k] * np.where(wood, *(c[m] for c in CFG["crowns"])), 8, 255)
+    T = [A.tobytes()]
 out["place.bin"] = b[:body] + b"".join(T); lite["trees"] = min(lite["trees"], tn); out["place-lite.bin"] = out["place.bin"][:body + lite["trees"] * 10]
 
 
@@ -80,13 +87,14 @@ unknown = set(EXTRA["stand"]) - {s["id"] for s in new["spots"]}; new["spots"] = 
 mute = lambda c: [round(sum(c) / 3 + (v - sum(c) / 3) * min(1, .16 / (max(c) - min(c) + 1e-6)), 3) if max(c) - min(c) > .16 and not c[0] > c[1] > c[2] * .9 else v for v in c]      # paint that no real roof has, such as the pink one on the Mall
 if recs: new["buildings"] = {**old["buildings"], "palette": [mute(c) for c in old["buildings"]["palette"]], "count": len(recs), "bytes": len(out["buildings.bin"])}
 new["models"] = MODELS; new["credit"] = old["credit"] + CFG.get("credit", []); new["trees"]["count"] = tn
+if CFG.get("leaves"): s_, g_ = CFG["leaves"]; new["trees"]["palette"] = [[round(max(.004, (m_ + (v - m_) * s_) * g_), 4) for v in c] for c in old["trees"]["palette"] for m_ in [c[0] * .3 + c[1] * .6 + c[2] * .1]]      # [how vivid, how light]: a camera's curve pales strong colors
 if PLANTS.get("pools"): new["pools"] = (old.get("pools") or []) + PLANTS["pools"]
-sharp = saved("sharp.json", None); rich = {"lite": lite, "mural": PLANTS.get("mural"), "sky": CFG.get("sky"), "beds": PLANTS.get("beds"), "dome": dome, "flights": FLIGHTS, "sharp": sharp, **{k: CFG.get(k) for k in ("ways", "runways", "airfield")}, **CFG.get("rich", {}), **PLANTS.get("rich", {})}      # `rich` in the settings, or in what a script passes as plants: anything else the scene knows
+sharp = saved("sharp.json", None); rich = {"lite": lite, "mural": PLANTS.get("mural"), "sky": CFG.get("sky"), "beds": PLANTS.get("beds"), "dome": dome, "domes": DOMES if DOMES > 1 else None, "flights": FLIGHTS, "sharp": sharp, **{k: CFG.get(k) for k in ("ways", "runways", "airfield", "wild")}, **CFG.get("rich", {}), **PLANTS.get("rich", {})}      # `rich` in the settings, or in what a script passes as plants: anything else the scene knows
 new["rich"] = {k: v for k, v in rich.items() if v not in (None, [], {}, False)}; new["light"] = {**old["light"], **CFG.get("light", {})}; new.update(CFG.get("place", {}))
 json.dump(new, open(f"{R}/loc/{PLACE}/place.json", "w"), separators=(",", ":"))
 
 # what is downloaded, with the scene's own pictures of trees and stone
 TEX = R + "/shared/scene/tex/"; gz = lambda p: len(gzip.compress(get(p), 9)) if p.endswith(".bin") else os.path.getsize(p); files = lambda *n: sum(gz(R + f + x) for x in n if x in out); extra = sum(gz(R + box + n) for n in EXTRA["files"])
-hd = files("place.bin", "buildings.bin", "ground-hd.webp", "near-hd.webp", "kind.png", "far.webp", "water.png", "paths-hd.webp", "sky-hd.webp") + sum(gz(R + x) for x in {m["file"] for m in ALL}) + extra + sum(gz(TEX + n) for n in ("scans.webp", "trees-real-hd.webp", "tree.bin"))
-ph = files("place-lite.bin", "buildings-lite.bin", "ground.webp", "near.webp", "kind.png", "far.webp", "water.png", "paths.webp", "sky.webp") + sum(gz(R + x) for x in {m.get("lite") or m["file"] for m in ALL if not m.get("hd")}) + extra + sum(gz(TEX + n) for n in ("scans.webp", "trees-real.webp"))
+hd = files("place.bin", "buildings.bin", "ground-hd.webp", "near-hd.webp", "kind.png", "far.webp", "water.png", "paths-hd.webp", *(f"sky{k or ''}-hd.webp" for k in (0, 2, 3, 4))) + sum(gz(R + x) for x in {m["file"] for m in ALL}) + extra + sum(gz(TEX + n) for n in ("scans.webp", "trees-real-hd.webp", "tree.bin"))
+ph = files("place-lite.bin", "buildings-lite.bin", "ground.webp", "near.webp", "kind.png", "far.webp", "water.png", "paths.webp", *(f"sky{k or ''}.webp" for k in (0, 2, 3, 4))) + sum(gz(R + x) for x in {m.get("lite") or m["file"] for m in ALL if not m.get("hd")}) + extra + sum(gz(TEX + n) for n in ("scans.webp", "trees-real.webp"))
 print(f"{PLACE}: phone {ph / 1e6:.2f} MB of 3.5, computer {hd / 1e6:.2f} MB of 8", f, box if fresh else "", {n: gz(R + f + n) // 1000 for n in sorted(out)}); assert ph < 3.5e6 and hd < 8e6, "too heavy: see `quality` and `phone` in the README"

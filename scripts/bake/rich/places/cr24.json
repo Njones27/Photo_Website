@@ -8,7 +8,7 @@
  "sharp": [[-1640, 2160, 380, 330], [-1300, 3240, 520, 330]],
  "grade": [0.3, 0.62, 0.60, 0.56],
  "quality": {"ground.webp": 34, "ground-hd.webp": 30, "near-hd.webp": 44, "near.webp": 50, "far.webp": 60},
- "near_px": [3072, 1280],
+ "pixels": {"near-hd.webp": 3072, "near.webp": 1280},
  "forest": {
   "mix": {"pine": 6, "moss": 16, "olive": 28, "gold": 20, "amber": 13, "rust": 9, "red": 3, "brown": 5},
   "palette": {"pine": [0.045, 0.075, 0.018], "moss": [0.085, 0.105, 0.014], "olive": [0.17, 0.135, 0.012], "gold": [0.42, 0.205, 0.010], "amber": [0.45, 0.125, 0.006], "rust": [0.25, 0.065, 0.008], "red": [0.33, 0.022, 0.014], "brown": [0.17, 0.085, 0.035]},

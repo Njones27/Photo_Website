@@ -170,9 +170,14 @@ Each place has up to three files, and `make.py` works without them:
 | `ground` | `[x0, y0, x1, y1, "at", "min" or "max", height]`, corrections where the survey is wrong |
 | `walls` | `[x0, y0, x1, y1, kind]`, another kind of wall for the plain blocks there |
 | `models` | a name for the folder of models. Places that use the same models give the same name and draw the same set, so that they are downloaded and kept once |
-| `sky_from` | `[a pure sky on polyhaven.com, heading of the sun, how much evening color from 0 to 1]`. When left out one that fits the hour. `false`: the drawn sky |
+| `sky_from` | `[a pure sky on polyhaven.com, heading of the sun, how much evening color from 0 to 1, gain, vividness, degrees above the horizon where the source is clean]`, the last four optional. When left out one that fits the hour. `false`: the drawn sky |
+| `skies` | more photographed skies, for `spots[].mood` |
 | `sky`, `light` | values that replace those of the named sky, and the strength of `sun` and `sky` |
 | `phone` | how many `trees` and `buildings` a phone gets |
+| `pixels` | sizes of `near-hd.webp` and `near.webp`, 2048 and 1024 when left out |
+| `crowns` | `[[width, height] in a wood, [width, height] elsewhere]`, how much larger trees are than the survey says. Places seen from high above need about 1.4 wide in a wood |
+| `leaves` | `[how vivid, how light]`, a change to the colors of the trees |
+| `wild` | 0 to 1: how much woods and fields keep the aerial photo instead of drawn ground. For places seen from high above |
 | `quality` | WebP quality of the pictures from the air, by file name. This is where most of the weight is |
 | `airfield`, `runways`, `rich`, `spots`, `place`, `credit` | see the table below. `rich` adds anything to the rich part, `spots` replaces the list of spots, `place` replaces other values of `place.json` |
 
@@ -213,6 +218,10 @@ What `rich` adds to format 2:
 | `rich.flights[].path` | points, each `[leg, ahead, right, up, bank]` in metres from where the camera is at that leg, or `[leg, x, y, height above sea level, bank, 1]` on the map. Leg 13.8 is most of the way from spot 13 to spot 14 |
 | `rich.mural` | `[x, y, height of the top there, how much the top rises per metre east]`, the east end of the wall with etched faces |
 | `rich.beds` | outlines of beds with low bushes, each a list of `[x, y]` |
+| `rich.paints` | up to 14 colors of the place's own, `[red, green, blue, gloss]` in linear light, 0 to 1. A fifth number, when given, is the surface it takes instead: 1 brick, 3 concrete, 11 cut stone, 22 a walk of blocks. Models use them as materials 50 to 63, `PAINT(k)` in `meshes.py`. `ASTRO` (39) is artificial turf |
+| `rich.domes` | how many photographed skies the place has: `sky.webp`, `sky2.webp` and so on. Made from `sky_from` and the list `skies` in the settings, which has the same form |
+| `spots[].mood` | another hour at this spot: `{sky, light, dome}`, values that replace those of the place, and which photographed sky (0 is the first). The camera blends from one to the next on its way |
+| `rich.sky.air`, `rich.sky.photo` | `[red, green, blue]`, by which the photographed sky and the pictures from the air are multiplied, also inside a `mood`. A photographed sky always arrives as bright as day, so a night needs both: about `air [.05, .06, .10]`, `photo [.10, .11, .18]`, `windows .6`, `land [.10, .11, .16]`, `leaf [.5, .55, .7]`, `light.sun [.02, .02, .03]`, `light.sky [.05, .06, .10]`. Blue hour: `air [.8, .75, .8]`, `photo [.45, .42, .5]`, `windows .38`, `light.sky [.20, .22, .34]` |
 | `light.sun`, `light.sky` | how strong the light of the sun and of the sky is, red, green and blue |
 | `spots[].expose` | how much brighter the picture gets while the page stands at that spot, for places under trees |
 | `models[].lite` | the file a phone loads instead of `file` |
