@@ -58,7 +58,7 @@ def wires():
     world("wires", m, reach=2, n=10)
 
 
-tower_and_spheres(); lake_union(); street_life(reach=330, benches=False); paving(); wires()
+tower_and_spheres(); lake_union(); cascades(); street_life(reach=330, benches=False); paving(); wires()
 line = max(tram, key=lambda g: -min(g.distance(shapely.Point(320, 235)), 99) * 1e3 + g.length); cars = []
 for P_ in ((322, 214), (300, 350)):
     s = line.project(shapely.Point(P_)); x, y, w = way(line, s); cars.append((x, y, math.degrees(w), 1, .06))
@@ -76,6 +76,7 @@ for g in westlake:
         for e in (-11, 11):
             x, y, _ = way(g, s, e)
             if 262 < y < 640: GROVE.append((x, y, R.uniform(8.5, 12.5), R.uniform(6.5, 8.5)))
-for x, y, h, w in ((236, 343, 9, 6), (229.5, 333, 7, 6), (243, 337, 6, 5), (252.5, 334, 8, 6.5), (257, 341.5, 10, 7), (246, 326, 5, 4.5), (233, 350, 8, 6)): GROVE.append((x, y, h, w))
+for x, y, h, w in ((233, 340, 8, 5), (229.5, 333, 7, 6), (243, 337, 6, 5), (252.5, 334, 8, 6.5), (257, 341.5, 10, 7), (233, 350, 8, 6)): GROVE.append((x, y, h, w))
 many("red-chair", [(244.6, 341.2, 205, 1, 0), (246.3, 340.0, 235, 1, 0), (241.0, 344.6, 190, 1, 0)], S.red_chair(), n=24, reach=1)
-done(stand={"seattle-2025-lake-union": dict(hfov=44), "seattle-2025-avenue": dict(x=341, y=48, z=round(z(341, 48) + 62, 1), yaw=351.5, pitch=-13, hfov=46)}, plants={"grove": [[round(x, 1), round(y, 1), round(h, 1), round(w, 1), round(z(x, y), 2)] for x, y, h, w in GROVE], "rich": {"paints": [[.50, .022, .022, .6], [.22, .50, .62, .6]]}})
+DAY = dict(dome=1, sky=dict(air=[1, 1.02, 1.05], hazeKm=30, windows=.02), light=dict(sun=[3.6, 3.2, 2.7], sky=[.62, .74, .98]))
+done(stand={"seattle-2025-streets": dict(mood=DAY, pitch=11), "seattle-2025-lake-union": dict(hfov=44), "seattle-2025-avenue": dict(x=341, y=48, z=round(z(341, 48) + 62, 1), yaw=351.5, pitch=-10, hfov=46, mood=DAY)}, plants={"grove": [[round(x, 1), round(y, 1), round(h, 1), round(w, 1), round(z(x, y), 2)] for x, y, h, w in GROVE], "rich": {"paints": [[.50, .022, .022, .6], [.22, .50, .62, .6]]}})

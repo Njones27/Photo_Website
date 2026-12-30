@@ -1,1 +1,41 @@
-{"models":"seattle-summer","sky_from":["qwantani_late_afternoon_puresky",293,0.35],"sky":{"hazeKm":26}}
+{
+ "models": "seattle-summer",
+ "sky_from": [
+  "qwantani_late_afternoon_puresky",
+  285,
+  0.8
+ ],
+ "skies": [
+  [
+   "kloofendal_48d_partly_cloudy_puresky",
+   285
+  ]
+ ],
+ "sky": {
+  "hazeKm": 19
+ },
+ "light": {
+  "sun": [
+   3.4,
+   2.35,
+   1.45
+  ],
+  "sky": [
+   0.42,
+   0.44,
+   0.62
+  ],
+  "dir": [
+   -0.8815,
+   0.2362,
+   0.4067
+  ]
+ },
+ "place": {
+  "sun": [
+   -0.8815,
+   0.2362,
+   0.4067
+  ]
+ }
+}

@@ -426,6 +426,20 @@ def red_chair(fine=True):
     return m
 
 
+def ridge(at, a0, a1, far, tops, base=-60, step=.2, seed=1, mat=SLATE, folds=.10):
+    """Mountains on the horizon, drawn nearer and smaller than they are: seen from `at` they fill the headings a0 to a1 at a distance of `far`, two ranges behind each other. tops(heading) is how high the crest stands in metres. Rounded shading, so that only the outline and the folds of the slopes show through the haze."""
+    r = random.Random(seed); m = Mesh(); A = np.arange(a0, a1 + step / 2, step); w = [(r.uniform(1.2, 9), r.uniform(0, 6)) for _ in range(9)]; fold = lambda a, t: sum(math.sin(a * q + p + t * 2.1) / (1 + i * .5) for i, (q, p) in enumerate(w)) * .3
+    for back, low in ((0, 1.), (-1700, .56)):
+        rows = [[(at[0] + d * math.sin(math.radians(a)), at[1] + d * math.cos(math.radians(a)), base + (tops(a * (1 if low == 1 else 1.31) + (0 if low == 1 else 7)) * low + 22 * fold(a * 1.7, 3) - base) * h) for a in A] for d, h in ((far + back - 1500, 0), (far + back - 800, .45), (far + back - 300, .80), (far + back, 1.))]
+        P, N, F = [], [], []; n = len(A)
+        for j, row in enumerate(rows):
+            for i, p in enumerate(row): q = math.radians(A[i]) + folds * 6 * fold(A[i], j * .8); N.append(tuple(np.array([-math.sin(q), -math.cos(q), .75]) / 1.25)); P.append(p)
+        for j in range(3):
+            for i in range(n - 1): u = j * n + i; F += [(u + 1, u, u + n), (u + 1, u + n, u + n + 1)]
+        m.add(P, N, F, mat)
+    return m
+
+
 def armory(fine=True):
     """The Museum of History & Industry, once the Naval Reserve Armory: a white streamlined hall between two wings, tall window bays, front to the south. 47 m wide, 63 m deep."""
     m = Mesh(); W, D = 23.5, 31.5; wing = 8.6; H = 13.2
