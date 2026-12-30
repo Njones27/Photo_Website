@@ -162,17 +162,34 @@ def along(L, gap, off, reach_):
 def face_path(foot, x, y): p = shapely.Point(x, y); g = min(foot, key=lambda a: a["g"].distance(p))["g"]; q = g.interpolate(g.project(p)); return math.degrees(math.atan2(q.x - x, q.y - y))
 
 
-def street_life(reach=420, lamps=True, benches=True, traffic=True, off=None):
-    """Lamps and benches along the paths, lamps and cars along the streets, near where he stood and never in front of his pictures. off: a shape to keep clear."""
+def curbs(reach=110, high=.13, wide=.28, mat=PALE, off=None):
+    """Real curbs along the streets around every spot, where the drawn ones would be seen up close."""
+    from paths import make
+    road = shapely.union_all([g for g in make()[0] if near(g.centroid.x, g.centroid.y) < reach + 400]).buffer(.6).buffer(-.6); land = shapely.union_all([shapely.Point(p).buffer(reach) for p, s in zip(SPOTS, P["spots"]) if not s.get("sky") and s["z"] - z(*p) < 30]); land = land.difference(off) if off is not None else land
+    if road.is_empty or land.is_empty: return
+    m = Mesh(); g = shapely.line_merge(road.boundary.simplify(.04).intersection(land))
+    for line in getattr(g, "geoms", [g]):
+        if line.length < 3: continue
+        n = max(1, round(line.length / 2.6)); at = sorted({0., line.length, *(line.length * k / n for k in range(n + 1)), *(line.project(shapely.Point(c)) for c in line.coords)}); q = np.array([line.interpolate(s).coords[0] for s in at]); q = q[np.r_[True, np.hypot(*np.diff(q, axis=0).T) > .05]]
+        if len(q) < 2: continue
+        d = np.gradient(q, axis=0); d /= np.hypot(*d.T)[:, None] + 1e-9; o = np.column_stack([-d[:, 1], d[:, 0]]); mid = len(q) // 2; o = o if not road.contains(shapely.Point(q[mid] + o[mid] * .3)) else -o; flip = np.cross(np.append(d[mid], 0), np.append(o[mid], 0))[2] < 0
+        rows = [[(*(p + e * a), z(*p) + h) for a, h in ((-.02, -.25), (.0, high - .025), (.03, high), (wide - .03, high), (wide, high - .02), (wide, -.25))] for p, e in zip(q, o)]; loft(m, rows, mat, flip=flip)
+        if len(m.v) > 42000: break
+    if m.v: world("curbs", m, longest=0, n=12, reach=1.2)
+
+
+def street_life(reach=420, lamps=True, benches=True, traffic=True, off=None, curb=True):
+    """Curbs, lamps and benches along the paths, lamps and cars along the streets, near where he stood and never in front of his pictures. off: a shape to keep clear."""
     I = load("infrastructure"); W = [a for a in load("segment") if a["subtype"] == "road" and a["g"].geom_type == "LineString"]; foot = [a for a in W if a["class"] in ("footway", "path", "cycleway", "pedestrian")]; road = [a for a in W if a["class"] in ("primary", "secondary", "tertiary", "residential", "unclassified", "trunk", "motorway")]
     wet = [Polygon(w["ring"]).buffer(1) for w in P.get("pools") or [] if len(w["ring"]) > 3 and Polygon(w["ring"]).is_valid]; solid = [shapely.Polygon(p) for _, p in blocks() if len(p) > 2 and near(*p.mean(0)) < reach * 1.6]; shut = shapely.union_all(wet + [g.buffer(.4) for g in solid if g.is_valid] + ([off] if off is not None else [])); shapely.prepare(shut); free = lambda p: not shut.contains(shapely.Point(p[:2])) and near(*p[:2]) > 3.5
+    if curb: curbs(off=off)
     if lamps:
         L = [(*pt(a), 0.) for a in I if a["class"] == "street_lamp" and near(*pt(a)) < reach * 2]; many("globe-lamp", [(x, y, w, 1, 0) for x, y, w in spread([p for p in L + list(along(foot, 34, 2.6, reach)) if free(p) and open_view(*p[:2])], 24, reach)], globe_lamp(False), few=110)
         many("road-lamp", [(x, y, w - 90, 1, 0) for x, y, w in spread([p for p in along(road, 46, 6.5, reach * 1.6) if free(p) and open_view(*p[:2])], 34, 160)], road_lamp(False), few=50)
     if benches and foot: many("bench", [(x, y, face_path(foot, x, y), 1, 0) for x, y, _ in spread([(*pt(a), 0.) for a in I if a["class"] == "bench" and near(*pt(a)) < reach], 3, 240)], bench(), few=60)
     if traffic:
         S = [(x, y, w, .06) for x, y, w in spread([p for p in along([a for a in road if a["class"] != "residential"], 13, 1.9, reach * 3) if rnd.random() < .45 and free(p) and near(*p[:2]) > 8], 9, 420)]; rnd.shuffle(S); rnd.shuffle(cars); i = j = 0; r1 = lambda v: [round(q, 2) for q in v]
-        for n, (c, share) in enumerate(((WHITE, .3), (DARK, .3), (SILVER, .25), (RED, .15))):
+        for n, (c, share) in enumerate(((WHITE, .3), (DARK, .3), (BRIGHT, .25), (RED, .15))):
             n1, n2 = int(len(S) * share), int(len(cars) * share); at = sorted(S[i:i + n1], key=lambda p: near(*p[:2])); up = cars[j:j + n2]; i += n1; j += n2; few = len(at) // 4
             if not at and not up: continue
             plain, best = finish(car(c, False), f"car-{n}", ground=0), finish(car(c), f"car-{n}-near", ground=0); put = lambda L: [r1((x, y, w % 360, 1, h)) for x, y, w, h in L]

@@ -47,11 +47,11 @@ export function createStage(canvas, box) {
   const target = (w, h, type, samples = 0) => new T.WebGLRenderTarget(w, h, { type, samples, depthBuffer: samples > 0, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, colorSpace: T.NoColorSpace }), hdr = bright ? T.HalfFloatType : T.UnsignedByteType;
   const cloudMap = target(quality.clouds, Math.round(quality.clouds / 3), T.UnsignedByteType), envMap = target(256, 128, T.UnsignedByteType); cloudMap.texture.wrapS = envMap.texture.wrapS = T.RepeatWrapping;
   const shadeMap = () => { const d = new T.DepthTexture(quality.shadow, quality.shadow, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; return new T.WebGLRenderTarget(quality.shadow, quality.shadow, { depthTexture: d }); }, shadeNear = shadeMap(), shadeAll = shadeMap(), sunCam = new T.OrthographicCamera();
-  const shared = { uSun: vec(), uLight: vec(), uSky: num(), uEx: num(1), uNoise: val(blank), uLow: vec(), uMid: vec(), uHigh: vec(), uGlow: vec(), uGlowAmount: num(), uTint: vec(), uHazeM: num(1), uSunC: vec(), uAmbC: vec(), uSize: num(1), uStars: num(), uCam: num(), uCloudLit: vec(), uCloudDark: vec(),
+  const shared = { uSun: vec(), uLight: vec(), uSky: num(), uEx: num(1), uNoise: val(blank), uLow: vec(), uMid: vec(), uHigh: vec(), uGlow: vec(), uGlowAmount: num(), uTint: vec(), uHazeM: num(1), uSunC: vec(), uAmbC: vec(), uSize: num(1), uStars: num(), uCam: num(), uCloudLit: vec(), uCloudDark: vec(), uAir: val(new T.Vector3(1, 1, 1)), uCloudMap2: val(blank), uDomes: num(),
     uCloudMap: val(cloudMap.texture), uEnv: val(envMap.texture), uShadeNear: val(shadeNear.depthTexture), uShadeAll: val(shadeAll.depthTexture), uToNear: val(new T.Matrix4()), uToAll: val(new T.Matrix4()), uShadeOn: val(new T.Vector2(0, 0)) };
   const mirror = target(4, 4, hdr); mirror.depthBuffer = true;
   const own = {
-    uGrow: num(), uOpen: num(), uLow01: num(), uCrown: num(), uEdge: num(), uBox: vec(), uNear: val(blank), uKind: val(blank), uPaths: val(blank), uWays: val(new T.Vector4()), uSharp: val([0, 1, 2, 3].map(() => new T.Vector4())), uSharpAt: val([0, 1, 2, 3].map(() => new T.Vector2())), uSheet: val(new T.Vector2()), uMural: val(new T.Vector4()), uField: val(new T.Vector4()), uRun: val([0, 1, 2].map(() => new T.Vector4())), uRich: num(), uWild: num(), uShore: num(), uDetail: val(flatStack), uScan: val(flatStack), uHero: val(new T.Vector4()), uHeroWay: val(new T.Vector2()), uTrees: val(blank), uReach: val(new T.Vector2(...LOOK.detail)), uFine: num(1), uGrade: vec(), uScale: num(1), uFarSize: num(1), uLeaf: vec(), uWindows: num(), uWall: val(new T.Vector4()),
+    uGrow: num(), uOpen: num(), uLow01: num(), uCrown: num(), uEdge: num(), uBox: vec(), uNear: val(blank), uKind: val(blank), uPaths: val(blank), uWays: val(new T.Vector4()), uSharp: val([0, 1, 2, 3].map(() => new T.Vector4())), uSharpAt: val([0, 1, 2, 3].map(() => new T.Vector2())), uSheet: val(new T.Vector2()), uMural: val(new T.Vector4()), uField: val(new T.Vector4()), uRun: val([0, 1, 2].map(() => new T.Vector4())), uRich: num(), uWild: num(), uShore: num(), uDetail: val(flatStack), uScan: val(flatStack), uHero: val(new T.Vector4()), uHeroWay: val(new T.Vector2()), uTrees: val(blank), uReach: val(new T.Vector2(...LOOK.detail)), uFine: num(1), uGrade: vec(), uPhoto: vec(), uScale: num(1), uFarSize: num(1), uLeaf: vec(), uWindows: num(), uWall: val(new T.Vector4()),
     uMask: val(blank), uDeep: vec(), uDeep2: vec(), uBank: vec(), uShallow: vec(), uGlint: vec(), uA: num(1), uPx: num(1), uMirror: val(mirror.texture), uMirrorOn: val(new T.Vector2()), uRes: val(new T.Vector2()), uZoom: val(new T.Vector2()), uTrailA: num(), uJet: num(),
   };
   const groundMap = val(blank), farMap = val(blank), scene = new T.Scene(), meshes = {}, empty = new T.BufferGeometry();
@@ -125,6 +125,13 @@ export function createStage(canvas, box) {
     } catch (e) { free(); throw e; }
   }
 
+  /** The light and the colors of an hour, as plain numbers, so that two of them can be blended. */
+  const PAINTS = { low: shared.uLow, mid: shared.uMid, high: shared.uHigh, glow: shared.uGlow, tint: shared.uTint, sun: shared.uSunC, ambient: shared.uAmbC, leaf: own.uLeaf, land: own.uGrade, photo: own.uPhoto, air: shared.uAir, deep: own.uDeep, deep2: own.uDeep2, bank: own.uBank, shallow: own.uShallow, glint: own.uGlint }, SHARES = { hazeM: shared.uHazeM, glowAmount: shared.uGlowAmount, stars: shared.uStars, windows: own.uWindows };
+  const moodOf = (sky, l, dome) => ({ photo: [1, 1, 1], air: [1, 1, 1], ...sky, land: sky.land ?? [1, 1, 1], sun: l?.sun ? l.sun.map((c, i) => c * LOOK.warmSun[i]) : sky.sun, ambient: l?.sky ? l.sky.map((c, i) => c * LOOK.warmShade[i]) : sky.ambient, hazeM: sky.hazeKm * 1000, dome });
+  function wear(a, b = a, f = 0) { for (const k in PAINTS) PAINTS[k].value.fromArray(a[k].map((v, i) => mix(v, b[k][i], f))); for (const k in SHARES) SHARES[k].value = mix(a[k], b[k], f); }
+  /** One photographed sky, or two on the way between hours. */
+  function underSky(p, a, b, f) { shared.uCloudMap.value = p.domes[a] ?? p.domes[0]; shared.uCloudMap2.value = p.domes[b] ?? p.domes[0]; shared.uDomes.value = a === b ? 0 : f; }
+
   async function show(p, signal) {
     const old = now, { meta, tex } = p, sky = { ...SKIES[meta.sky], ...meta.rich?.sky }, set = (u, a) => u.value.fromArray(a); now = null; old?.free();
     try {
@@ -140,20 +147,18 @@ export function createStage(canvas, box) {
       own.uTrees.value = meta.rich ? grove : drawnTrees;
       if (p.kind) { const { data, w, h } = p.kind, t = tex.kind = new T.DataTexture(data, w, h, T.RedFormat); t.unpackAlignment = 1; t.needsUpdate = true; renderer.initTexture(t); await pause(signal); } // read exactly, never blended
       if (p.paths) { const { data, w, h } = p.paths, t = tex.paths = new T.DataTexture(null, w, h, 1030 /* RGFormat, which the trimmed three.js does not name */); t.magFilter = t.minFilter = T.LinearFilter; t.unpackAlignment = 1; await putNumbers(t, data, signal, 2); p.paths = null; }
-      for (const k in p.pictures) { tex[k] = picture(p.pictures[k]); if (k === 'dome') tex[k].wrapS = T.RepeatWrapping; await putTiles(tex[k], p.pictures[k], signal); }
+      for (const k in p.pictures) { tex[k] = picture(p.pictures[k]); if (k.startsWith('dome')) tex[k].wrapS = T.RepeatWrapping; await putTiles(tex[k], p.pictures[k], signal); }
       await built; check(signal);
 
-      shared.uSun.value.set(meta.sun[0], meta.sun[2], -meta.sun[1]); shared.uSize.value = meta.size_m; shared.uHazeM.value = sky.hazeKm * 1000; shared.uGlowAmount.value = sky.glowAmount;
-      set(shared.uLow, sky.low); set(shared.uMid, sky.mid); set(shared.uHigh, sky.high); set(shared.uGlow, sky.glow); set(shared.uTint, sky.tint); 
+      shared.uSun.value.set(meta.sun[0], meta.sun[2], -meta.sun[1]); shared.uSize.value = meta.size_m;
       // trees and buildings take the light that was baked into the ground, warmed as in the pilot; older places fall back to the sky's own
       const l = meta.light, dir = l?.dir ?? meta.sun; shared.uLight.value.set(dir[0], dir[2], -dir[1]);
-      set(shared.uSunC, l ? l.sun.map((c, i) => c * LOOK.warmSun[i]) : sky.sun); set(shared.uAmbC, l ? l.sky.map((c, i) => c * LOOK.warmShade[i]) : sky.ambient);
-      set(shared.uCloudLit, sky.cloudLit); set(shared.uCloudDark, sky.cloudDark); shared.uStars.value = sky.stars; own.uWindows.value = sky.windows; set(own.uLeaf, sky.leaf); set(own.uGrade, sky.land ?? [1, 1, 1]);
-      set(own.uDeep, sky.deep); set(own.uDeep2, sky.deep2); set(own.uBank, sky.bank); set(own.uShallow, sky.shallow); set(own.uGlint, sky.glint);
+      set(shared.uCloudLit, sky.cloudLit); set(shared.uCloudDark, sky.cloudDark);
+      p.moods = meta.spots.some(s => s.mood) ? meta.spots.map(s => moodOf({ ...sky, ...s.mood?.sky }, { ...l, ...s.mood?.light }, s.mood?.dome ?? 0)) : null; p.mood = p.moods?.[0] ?? moodOf(sky, l, 0); wear(p.mood);
       own.uOpen.value = p.openWater ? 1 : 0; own.uCrown.value = p.trees && !p.city ? 1 : 0; own.uEdge.value = meta.far ? 0 : 1; own.uScale.value = p.path.scale; own.uFarSize.value = meta.far?.size_m ?? 1;
       own.uBox.value.set(meta.near?.x ?? 0, meta.near?.y ?? 0, meta.near?.size_m ?? 0); own.uWays.value.set(...meta.rich?.ways ?? [meta.near?.x ?? 0, meta.near?.y ?? 0, meta.near?.size_m ?? 1, meta.near?.size_m ?? 1]); { const q = meta.rich?.sharp; own.uSheet.value.set(q?.total ?? own.uWays.value.w, q?.zoom ?? 0); for (let i = 0; i < 4; i++) { const a = q?.at[i] ?? [0, 0, 0, 0, 0, 0]; own.uSharp.value[i].set(a[0], a[1], a[2], a[3]); own.uSharpAt.value[i].set(a[4], a[5]); } } own.uField.value.set(...meta.rich?.airfield ?? [0, 0, 0, 0]); { const [x, y, top, slope] = meta.rich?.mural ?? [0, 0, 0, 0]; own.uMural.value.set(x, y, top - meta.base_m, slope); } own.uRun.value.forEach((v, i) => v.set(...meta.rich?.runways?.[i] ?? [0, 0, 0, 0])); own.uJet.value = meta.trail?.kind === 'exhaust' ? 1 : 0;
       groundMap.value = p.tex.ground; farMap.value = p.tex.far ?? blank; own.uNear.value = p.tex.near ?? blank; own.uMask.value = p.tex.water ?? blank; own.uKind.value = p.tex.kind ?? blank; own.uPaths.value = p.tex.paths ?? blank; own.uRich.value = meta.rich ? 1 : 0; own.uShore.value = meta.rich && meta.water ? 1 : 0; own.uWild.value = meta.rich?.wild ?? 0;
-      for (const [k, m] of Object.entries(meshes)) m.geometry = k === 'sky' ? skyBall : p.geo[k] ?? empty; postU.uFilm.value = shared.uCam.value = p.tex.dome ? 1 : 0; overU.value = p.tex.dome ? 1.3 : bright ? 1 : .93; shared.uCloudMap.value = p.tex.dome ?? cloudMap.texture;
+      for (const [k, m] of Object.entries(meshes)) m.geometry = k === 'sky' ? skyBall : p.geo[k] ?? empty; postU.uFilm.value = shared.uCam.value = p.tex.dome ? 1 : 0; overU.value = p.tex.dome ? 1.3 : bright ? 1 : .93; shared.uCloudMap.value = p.tex.dome ?? cloudMap.texture; p.domes = [p.tex.dome, p.tex.dome2, p.tex.dome3, p.tex.dome4]; if (p.tex.dome) underSky(p, p.mood.dome, p.mood.dome, 0);
       for (const [k, m] of Object.entries(casting)) { m.geometry = p.geo[k] ?? empty; m.visible = !!p.geo[k]; }
       now = p; await paintSky(sky, signal);
       shared.uEnv.value = envMap.texture; const names = Object.keys(casting).filter(k => casting[k].visible); shadedFor = -1; renderer.initRenderTarget(shadeNear); renderer.initRenderTarget(shadeAll);
@@ -207,6 +212,7 @@ export function createStage(canvas, box) {
     const { geo, tex, path } = now, spot = path.spots[i], to = target(256, 128, T.UnsignedByteType), on = shared.uShadeOn.value; to.texture.wrapS = T.RepeatWrapping;
     for (let k = 0; k < 4; k++) {
       if (!await calm()) { to.dispose(); return false; } const close = on.x; on.x = 0; // the shadows close by belong to the spot in view
+      if (now.moods) { const m = now.moods[i]; wear(m); underSky(now, m.dome, m.dome, 0); }
       shared.uSky.value = shared.uEx.value = own.uGrow.value = 1; own.uLow01.value = 1; own.uHero.value.w = own.uMirrorOn.value.x = own.uWall.value.w = 0; own.uReach.value.set(0, .001); shared.uEnv.value = envMap.texture;
       low.position.set(Math.sin(spot.yaw / 180 * Math.PI) * 3, .2, -Math.cos(spot.yaw / 180 * Math.PI) * 3).add(spot.pos).multiplyScalar(U); low.rotation.set(0, -k * Math.PI / 2, 0); low.updateMatrixWorld(); low.projectionMatrix.makePerspective(-.01, .01, .01, -.01, .01, 700, low.coordinateSystem); low.projectionMatrixInverse.copy(low.projectionMatrix).invert();
       for (const name in meshes) meshes[name].visible = ['sky', 'ground', 'far', 'solid', 'trees', 'water', 'pools'].includes(name) && meshes[name].geometry !== empty; if (geo.trees) geo.trees.instanceCount = now.trees.near; if (geo.solid) geo.solid.setDrawRange(0, Infinity);
@@ -251,6 +257,7 @@ export function createStage(canvas, box) {
     tmp.copy(pose.pos).sub(lastPos); if (!fresh && tmp.lengthSq() > 1e-10) { tmp.normalize().multiplyScalar(50).add(pose.pos).project(cam); if (Math.abs(tmp.z) < 1) postU.uC.value.set(clamp(tmp.x * .5 + .5, -.2, 1.2), clamp(tmp.y * .5 + .5, -.2, 1.2)); else postU.uC.value.set(.5, .5); }
     lastPos.copy(pose.pos); lastQ.copy(pose.quat); fresh = false; spotNow = pose.spot ?? 0; if (!spins && moved) movedAt = performance.now();
 
+    if (now.moods) { const last = now.moods.length - 1, [from, to, t] = s.hop ?? [Math.min(Math.floor(s.leg), last), Math.min(Math.floor(s.leg) + 1, last), s.leg % 1], a = now.moods[from], b = now.moods[to] ?? a, f = smooth(.2, .85, t); wear(a, b, f); if (now.tex.dome) underSky(now, a.dome, b.dome, f); }
     shared.uSky.value = pose.sky; shared.uEx.value = pose.ex; own.uGrow.value = pose.trees; own.uLow01.value = clamp((25 - above) / 15); // near the ground, below any drone
     own.uA.value = pose.mark; own.uPx.value = dpr * (vw < 700 ? .6 : 1); own.uTrailA.value = pose.trail ?? 0; own.uZoom.value.set(cam.projectionMatrix.elements[0], cam.projectionMatrix.elements[5]);
     const spot = path.spots[pose.spot ?? 0]; if (shadedFor !== spot && pose.sky > .3) shadeSpot(spot);

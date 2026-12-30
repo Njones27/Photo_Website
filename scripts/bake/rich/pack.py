@@ -13,17 +13,11 @@ Q = {"ground-hd.webp": 23, "ground.webp": 0, "far.webp": 50, "near-hd.webp": 44,
 def webp(im, q): b = io.BytesIO(); im.save(b, "webp", quality=q, method=6); return b.getvalue()
 
 
-
-
-def graded(im, n):      # `grade` in the settings: [red, green, blue, how vivid, contrast], the same of `far.webp` in `grade_far`
-    g = CFG.get("grade_far" if n == "far.webp" else "grade") or CFG.get("grade")
-    if not g: return im
-    c = np.asarray(im).astype("f4") / 255; l = (c @ np.array([.3, .6, .1], "f4"))[..., None]; c = (l + (c - l) * g[3]) * np.array(g[:3], "f4"); m = c.mean(); c = m + (c - m) * g[4]; return Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype("u1"))
-
-
-out = {n: get(src + n) for n in os.listdir(src)}; photo = lambda n, size=None: (lambda im: im.resize((size, size), Image.LANCZOS) if size else im)(graded(Image.open(src + n).convert("RGB"), n))
+out = {n: get(src + n) for n in os.listdir(src)}; photo = lambda n, size=None: (lambda im: im.resize((size, size), Image.LANCZOS) if size else im)(Image.open(src + n).convert("RGB"))
 out["paths.webp"], out["paths-hd.webp"], out["kind.png"] = get(W + "/paths-phone.webp"), get(W + "/paths-hd.webp"), get(W + "/kind.png"); dome = have("sky.webp")
 if dome: out["sky.webp"], out["sky-hd.webp"] = get(W + "/sky.webp"), get(W + "/sky-hd.webp")      # from site/shared/scene/dev/skies.py
+DOMES = 1 + len(CFG.get("skies", [])) if dome else 0
+for k in range(2, DOMES + 1): out[f"sky{k}.webp"], out[f"sky{k}-hd.webp"] = get(f"{W}/sky{k}/sky.webp"), get(f"{W}/sky{k}/sky-hd.webp")
 if Q["ground.webp"]: out["ground.webp"] = webp(photo("ground-hd.webp", 2048), Q["ground.webp"])
 out["ground-hd.webp"] = webp(photo("ground-hd.webp"), Q["ground-hd.webp"])
 if "far.webp" in out: out["far.webp"] = webp(photo("far.webp"), Q["far.webp"])                    # ten kilometres off, in the haze
@@ -88,12 +82,12 @@ if recs: new["buildings"] = {**old["buildings"], "palette": [mute(c) for c in ol
 new["models"] = MODELS; new["credit"] = old["credit"] + CFG.get("credit", []); new["trees"]["count"] = tn
 if CFG.get("leaves"): s_, g_ = CFG["leaves"]; new["trees"]["palette"] = [[round(max(.004, (m_ + (v - m_) * s_) * g_), 4) for v in c] for c in old["trees"]["palette"] for m_ in [c[0] * .3 + c[1] * .6 + c[2] * .1]]      # [how vivid, how light]: a camera's curve pales strong colors
 if PLANTS.get("pools"): new["pools"] = (old.get("pools") or []) + PLANTS["pools"]
-sharp = saved("sharp.json", None); rich = {"lite": lite, "mural": PLANTS.get("mural"), "sky": CFG.get("sky"), "beds": PLANTS.get("beds"), "dome": dome, "flights": FLIGHTS, "sharp": sharp, **{k: CFG.get(k) for k in ("ways", "runways", "airfield", "wild")}, **CFG.get("rich", {}), **PLANTS.get("rich", {})}      # `rich` in the settings, or in what a script passes as plants: anything else the scene knows
+sharp = saved("sharp.json", None); rich = {"lite": lite, "mural": PLANTS.get("mural"), "sky": CFG.get("sky"), "beds": PLANTS.get("beds"), "dome": dome, "domes": DOMES if DOMES > 1 else None, "flights": FLIGHTS, "sharp": sharp, **{k: CFG.get(k) for k in ("ways", "runways", "airfield", "wild")}, **CFG.get("rich", {}), **PLANTS.get("rich", {})}      # `rich` in the settings, or in what a script passes as plants: anything else the scene knows
 new["rich"] = {k: v for k, v in rich.items() if v not in (None, [], {}, False)}; new["light"] = {**old["light"], **CFG.get("light", {})}; new.update(CFG.get("place", {}))
 json.dump(new, open(f"{R}/loc/{PLACE}/place.json", "w"), separators=(",", ":"))
 
 # what is downloaded, with the scene's own pictures of trees and stone
 TEX = R + "/shared/scene/tex/"; gz = lambda p: len(gzip.compress(get(p), 9)) if p.endswith(".bin") else os.path.getsize(p); files = lambda *n: sum(gz(R + f + x) for x in n if x in out); extra = sum(gz(R + box + n) for n in EXTRA["files"])
-hd = files("place.bin", "buildings.bin", "ground-hd.webp", "near-hd.webp", "kind.png", "far.webp", "water.png", "paths-hd.webp", "sky-hd.webp") + sum(gz(R + x) for x in {m["file"] for m in ALL}) + extra + sum(gz(TEX + n) for n in ("scans.webp", "trees-real-hd.webp", "tree.bin"))
-ph = files("place-lite.bin", "buildings-lite.bin", "ground.webp", "near.webp", "kind.png", "far.webp", "water.png", "paths.webp", "sky.webp") + sum(gz(R + x) for x in {m.get("lite") or m["file"] for m in ALL if not m.get("hd")}) + extra + sum(gz(TEX + n) for n in ("scans.webp", "trees-real.webp"))
+hd = files("place.bin", "buildings.bin", "ground-hd.webp", "near-hd.webp", "kind.png", "far.webp", "water.png", "paths-hd.webp", *(f"sky{k or ''}-hd.webp" for k in (0, 2, 3, 4))) + sum(gz(R + x) for x in {m["file"] for m in ALL}) + extra + sum(gz(TEX + n) for n in ("scans.webp", "trees-real-hd.webp", "tree.bin"))
+ph = files("place-lite.bin", "buildings-lite.bin", "ground.webp", "near.webp", "kind.png", "far.webp", "water.png", "paths.webp", *(f"sky{k or ''}.webp" for k in (0, 2, 3, 4))) + sum(gz(R + x) for x in {m.get("lite") or m["file"] for m in ALL if not m.get("hd")}) + extra + sum(gz(TEX + n) for n in ("scans.webp", "trees-real.webp"))
 print(f"{PLACE}: phone {ph / 1e6:.2f} MB of 3.5, computer {hd / 1e6:.2f} MB of 8", f, box if fresh else "", {n: gz(R + f + n) // 1000 for n in sorted(out)}); assert ph < 3.5e6 and hd < 8e6, "too heavy: see `quality` and `phone` in the README"
