@@ -56,6 +56,7 @@ def high(cars_=3000, few=900, dark=False, glow=None):
     """few: how many cars a phone draws. dark: head lights and street lamps. glow: [red, green, blue] of the light that each lamp throws on the street and the walls around it, where the evening is too bright for the drawn glow of the streets."""
     plants = {}
     even_fields()
+    if CFG.get("forest"): import woods; woods.grow(); woods.reach_out(**CFG["forest"].get("hills", {})); woods.save()      # scanned crowns, also on the hills beyond the town
     I = load("infrastructure"); W = [a for a in load("segment") if a["subtype"] == "road" and a["g"].geom_type == "LineString" and not set(flags(a)) & {"is_bridge", "is_tunnel"}]; main = [a for a in W if a["class"] in ("primary", "secondary", "tertiary", "trunk", "motorway")]; side = [a for a in W if a["class"] in ("residential", "unclassified")]
     solid = shapely.union_all([g.buffer(.6) for _, p in blocks() if len(p) > 2 and seen(*p.mean(0)) for g in [Polygon(p)] if g.is_valid] + [Polygon(w["ring"]) for w in P.get("pools") or [] if len(w["ring"]) > 3 and Polygon(w["ring"]).is_valid]); shapely.prepare(solid); free = lambda p: seen(*p[:2]) and not solid.contains(shapely.Point(p[:2]))
     def lane(L, gap, off, share, h=.06):      # both ways, each on its own side
