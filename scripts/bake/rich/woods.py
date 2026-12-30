@@ -17,7 +17,7 @@ WET = np.asarray(Image.open(S + "water.png")).astype(float) if P["water"] else N
 def wet(x, y):
     """Metres inside the edge of the water, less than 0 on land."""
     if WET is None: return np.full(np.shape(x), -99.)
-    n = len(WET); s = P["size_m"]; return (map_coordinates(WET, [(HALF - np.asarray(y, float)) / s * n - .5, (np.asarray(x, float) + HALF) / s * n - .5], order=1, mode="nearest") - 128) / 2.2
+    x, y = np.atleast_1d(x), np.atleast_1d(y); n = len(WET); s = P["size_m"]; return (map_coordinates(WET, [(HALF - np.asarray(y, float)) / s * n - .5, (np.asarray(x, float) + HALF) / s * n - .5], order=1, mode="nearest") - 128) / 2.2
 
 
 def drifts(r, m, N=1024):
@@ -41,9 +41,36 @@ def grow(clear=(), extra=(), seed=11):
     pines = broad & ~bare & ~thin & (r.random(n) < (F.get("pines", .05) * (1 - e) + F.get("pines_top", F.get("pines", .05)) * e) * 2 * wood(x, y)); T["form"][pines] = np.where(e[pines] > .5, F.get("kind_top", F.get("kind", 3)), F.get("kind", 3)); T["color"][pines] = green
     s = r.uniform(.82, 1.18, n); T["h"] = np.where(T["h"] > 6, T["h"] * s, T["h"]); c = F.get("crown", 1.12); T["w"] = np.where(T["form"] <= 1, np.clip(T["w"] * c, T["h"] * .42, T["h"] * .95), T["w"]); T["w"][pines] = T["h"][pines] * .46
     gone = shapely.union_all([shapely.Polygon(q) for q in clear] + [g.buffer(1.4) for g in paths.make()[0]]); shapely.prepare(gone); ok = ~shapely.contains_xy(gone, x, y) & ~np.isin(np.arange(n), []); T["z"] = z; T["vary"] = r.integers(0, 32, n)
-    order = slice(None); T = {k: v[ok][order] for k, v in T.items()}; print("trees", n, "off roads and clearings", int((~ok).sum()), "bare", int(bare.sum()), "thin", int(thin.sum()), "pines", int(pines.sum()))
+    T = {k: v[ok] for k, v in T.items()}; print("trees", n, "off roads and clearings", int((~ok).sum()), "bare", int(bare.sum()), "thin", int(thin.sum()), "pines", int(pines.sum()))
     if len(extra):
         A = list(zip(*extra)); m = len(extra); new = dict(x=np.array(A[0], float), y=np.array(A[1], float), h=np.array(A[2], float), w=np.array(A[3], float), form=np.array(A[4]), color=np.array([NAMES.index(k) for k in A[5]]), light=np.array(A[6]), vary=r.integers(0, 32, m)); new["z"] = dem(new["x"], new["y"]); T = {k: np.concatenate([new[k], T[k]]) for k in T}
+
+
+def seen(x, y, lift=12., wider=8.):
+    """How far each point is from the nearest photo spot that has it in its picture, over the hills between them. Infinite where no picture shows it."""
+    best = np.full(len(x), np.inf); h = dem(x, y) + lift; t = np.linspace(.04, .96, 22)[:, None]
+    for s in P["spots"]:
+        dx, dy = x - s["x"], y - s["y"]; d = np.hypot(dx, dy); on = np.abs((np.degrees(np.arctan2(dx, dy)) - LOOK.get(s["id"], s["yaw"]) + 540) % 360 - 180) < s["hfov"] / 2 + wider; i = np.nonzero(on & (d < best))[0]
+        if not len(i): continue
+        X, Y = s["x"] + dx[i] * t, s["y"] + dy[i] * t; clear = (dem(X.ravel(), Y.ravel()).reshape(X.shape) + 6 < s["z"] + (h[i] - s["z"]) * t).all(0); i = i[clear]; best[i] = d[i]
+    return best
+
+
+LOOK = {}      # headings that a place script has measured again
+
+
+def reach_out(clear=(), most=60000, near=420., reach=4300., gap=8.5, dark=118, seed=5):
+    """Takes trees that no picture shows and plants the far hills with them, where the picture from the air shows woods. Farther trees stand wider apart and are drawn wider. Phones load the first ones, so what is close and in view comes first."""
+    global T
+    r = np.random.default_rng(seed); at = np.array([(s["x"], s["y"]) for s in P["spots"]]); away = lambda x, y: np.min([np.hypot(x - a, y - b) for a, b in at], 0); im = np.asarray(Image.open(S + "ground-hd.webp").convert("RGB")).astype("f4") @ np.array([.3, .6, .1], "f4"); im = gaussian_filter(im, 2.5); n = len(im)
+    K = np.asarray(Image.open(WORK + "/kind.png")); b_ = P["near"]; u_ = lambda x, y: (((b_["y"] - y) / b_["size_m"] * len(K)).astype(int), ((x - b_["x"]) / b_["size_m"] * len(K)).astype(int)); inside = lambda x, y: (x > b_["x"]) & (x < b_["x"] + b_["size_m"]) & (y < b_["y"]) & (y > b_["y"] - b_["size_m"]); kind = lambda x, y: K[tuple(np.clip(v, 0, len(K) - 1) for v in u_(x, y))]
+    keep = shapely.union_all([g.buffer(3) for g in paths.make()[0]] + [shapely.Polygon(q) for q in clear]); shapely.prepare(keep); C = []
+    for lo, hi, k in ((650, 1100, 1.35), (1100, 1800, 1.8), (1800, 2800, 2.6), (2800, reach, 3.6)):
+        c = at.mean(0); u = np.arange(-reach - 900, reach + 900, gap * k); x, y = (v.ravel() for v in np.meshgrid(u, u)); x, y = x + c[0] + r.uniform(-.45, .45, len(x)) * gap * k, y + c[1] + r.uniform(-.45, .45, len(y)) * gap * k; d = away(x, y); ok = (d >= lo) & (d < hi) & (np.abs(x) < HALF - 60) & (np.abs(y) < HALF - 60); x, y = x[ok], y[ok]
+        v = im[np.clip(((HALF - y) / (2 * HALF) * n).astype(int), 0, n - 1), np.clip(((x + HALF) / (2 * HALF) * n).astype(int), 0, n - 1)]; ok = np.where(inside(x, y), kind(x, y) == 2, v < dark) & (wet(x, y) < -9) & ~shapely.contains_xy(keep, x, y); C.append(np.c_[x[ok], y[ok], np.full(ok.sum(), k)])
+    C = np.concatenate(C); d = seen(C[:, 0], C[:, 1]); C, d = C[np.isfinite(d)], d[np.isfinite(d)]; e = away(T["x"], T["y"]); stay = (e < 650) | (r.random(len(e)) < .12); T = {k: v[stay] for k, v in T.items()}; old = shapely.STRtree(shapely.points(np.c_[T["x"], T["y"]])); far_ = old.query_nearest(shapely.points(C[:, :2]), return_distance=True, all_matches=False)[1]; ok = far_ > gap * .55 * C[:, 2]; C, d = C[ok], d[ok]
+    big = np.nonzero(T["h"] > 9)[0]; pick = r.choice(big, len(C)); e = away(T["x"], T["y"]); q = seen(T["x"], T["y"]); score = np.where(e < near, e * .6, np.where(np.isfinite(q), q, 1e5 + e)); wide = 1 + (C[:, 2] - 1) * .72
+    new = {k: v[pick].copy() for k, v in T.items()}; new["x"], new["y"] = C[:, 0], C[:, 1]; new["z"] = dem(C[:, 0], C[:, 1]); new["w"] = new["w"] * wide; new["h"] = new["h"] * (1 + (wide - 1) * .22); T = {k: np.concatenate([T[k], new[k]]) for k in T}; score = np.concatenate([score, d]); i = np.argsort(score, kind="stable")[:most]; print("far hills", len(C), "new trees, kept", int((i >= len(e)).sum()), "of", most, "the last one", round(float(score[i[-1]])), "m away"); T = {k: v[i] for k, v in T.items()}
 
 
 def save(most=60000):
