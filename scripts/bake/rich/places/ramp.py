@@ -1,8 +1,8 @@
 """What stands and lies on the ramp of an air show once the aircraft are gone: painted lines, sealed joints and patches on the concrete, crash trucks, tugs, light towers, bleachers, long marquees and cones."""
 from places.airshow import *
 from cars import car
-SEAL, PATCH, LINE, LIME, STEELY, TIRE = (PAINT(k) for k in range(7, 13))
-PAINTS = PAINTS + [[.026, .026, .028, .25], [.105, .104, .100, .0], [.62, .40, .035, .1], [.50, .62, .045, .55], [.36, .37, .38, .45], [.012, .012, .013, .1]]
+SEAL, PATCH, LINE, LIME, STEELY, TIRE, SOFT = (PAINT(k) for k in range(7, 14))
+PAINTS = PAINTS + [[.026, .026, .028, .25], [.105, .104, .100, .0], [.62, .40, .035, .1], [.50, .62, .045, .55], [.36, .37, .38, .45], [.012, .012, .013, .1], [.050, .052, .062, 0]]
 
 
 def tyre(m, x, y, r, w, s, fine=True):
@@ -133,7 +133,7 @@ def cone(fine=True):
     m = Mesh(); m.box(-.19, .19, -.19, .19, 0, .035, TIRE); m.lathe([(.14, .035), (.105, .24)], 14 if fine else 7, ORANGE); m.lathe([(.105, .24), (.082, .40)], 14 if fine else 7, WHITE); m.lathe([(.082, .40), (.066, .50)], 14 if fine else 7, ORANGE); m.lathe([(.066, .50), (.055, .57)], 14 if fine else 7, WHITE); m.lathe([(.055, .57), (.028, .72), (0, .725)], 14 if fine else 7, ORANGE); return m
 
 
-def bin_(): m = Mesh(); m.lathe([(.27, 0), (.31, .8), (.33, .8), (.33, .86), (.12, 1.0), (0, 1.0)], 14, TEAL); return m
+def bin_(): m = Mesh(); m.lathe([(.27, 0), (.31, .8), (.33, .8), (.33, .86), (.12, 1.0), (0, 1.0)], 14, BLUE); return m
 
 
 def van(paint=WHITE, stripe=RED, fine=True):
@@ -179,9 +179,22 @@ def markings(ramp, at, wide=90, deep=130, seams=7.6, free=()):
     world("ramp-paint", m, reach=.2, n=4)
 
 
+def cast(shade, m, places, lift=.03):
+    """The shadow a drawing throws on the ground where it stands, as thin sheets in the mesh `shade`."""
+    V = np.array(m.v)[:, :3]; T_ = np.array(m.i).reshape(-1, 3)
+    for x, y, w, *_ in places:
+        t = math.radians(w); f, r = np.array((math.sin(t), math.cos(t))), np.array((math.cos(t), -math.sin(t))); S_ = V[:, :1] * r + V[:, 1:2] * f - np.outer(np.maximum(V[:, 2], 0), SUN[:2]) / SUN[2]; tri = [shapely.Polygon(S_[q]) for q in T_]; shape = shapely.union_all([q.buffer(.03) for q in tri if q.area > 1e-3]).simplify(.06).buffer(0); drape(shade, shapely.affinity.translate(shape, x, y), lift, SOFT, 9.)
+
+
 def fill(at, yaw, wide=80, back=-30, ok=lambda x, y: True, free=(), stands=(), tents=(), trucks=None):
-    """Vehicles and stands on a ramp. free: (ahead, right, metres) places to keep open."""
-    clear = lambda a, b, r=0: all(math.hypot(a - p, b - q) > d + r for p, q, d in free) and ok(*at(a, b)); put = lambda L, r=0: [(*at(a, b), yaw + w, 1, 0) for a, b, w in L if clear(a, b, r)]; k = dict(reach=3, n=28)
-    many("crash-truck", put(trucks or [(41, -23, 74), (44, 7, -98), (58, 44, 60)], 2), crash_truck(), crash_truck(False), **k); many("rescue-van", put([(39, 20, 98), (46, -44, 80)], 2), van(), van(fine=False), **k); many("tug", put([(29, 13, 60), (31, -14, -70), (52, 28, 120)], 1), tug(), tug(fine=False), **k); many("tug-yellow", put([(35, 36, -60), (33, -39, 40)], 1), tug(YELLOW), tug(YELLOW, False), **k)
-    many("power-unit", put([(27, 6, 20), (30, 31, -50), (28, -29, 100)], 1), unit(), unit(fine=False), **k); many("power-unit-white", put([(34, -4, 80), (48, -30, 10)], 1), unit(WHITE), unit(WHITE, False), **k); many("light-tower", put([(17, -22, 180), (17, 24, 180), (17, 58, 180), (17, -57, 180)], 1), light_tower(), light_tower(False), **k)
-    many("cone", put([(16.0, b, 0) for b in np.arange(-wide + 6, wide - 6, 4.6)] + [(24 + 4 * math.sin(t), b + 6 * math.cos(t), 0) for b in (-4, 28) for t in np.linspace(0, TAU, 8)[:-1]]), cone(), cone(False), reach=.6, n=16); many("bleacher", put([(a, b, w) for a, b, w in stands], 3), bleacher(), bleacher(fine=False), **k); many("marquee", put([(a, b, w) for a, b, w in tents], 3), marquee(), marquee(fine=False), **k); many("bin", put([(1.5, b, 0) for b in np.arange(-wide + 8, wide, 17)]), bin_(), reach=1, n=12)
+    """Vehicles and stands on a ramp, with their shadows. free: (ahead, right, metres) places to keep open."""
+    clear = lambda a, b, r=0: all(math.hypot(a - p, b - q) > d + r for p, q, d in free) and ok(*at(a, b)); shade = Mesh(); k = dict(reach=3, n=28)
+    def put(name, L, big, small, r=0, **k_): S = [(*at(a, b), yaw + w, 1, 0) for a, b, w in L if clear(a, b, r)]; S and cast(shade, small, S); many(name, S, big, small, **(k | k_))
+    put("crash-truck", trucks or [(63, -27, 80), (72, 12, 96), (47, 39, -64)], crash_truck(), crash_truck(False), 2); put("rescue-van", [(66, 31, 84), (49, -47, 62)], van(), van(fine=False), 2); put("tug", [(38, 45, -40), (40, -52, 100)], tug(), tug(fine=False), 1); put("tug-yellow", [(82, -8, -80)], tug(YELLOW), tug(YELLOW, False), 1)
+    put("power-unit", [(36, 49, -52), (75, -38, 70)], unit(), unit(fine=False), 1); put("light-tower", [(17, -31, 180), (17, 38, 180), (17, 66, 180), (17, -64, 180)], light_tower(), light_tower(False), 1); put("cone", [(16.0, b, 0) for b in np.arange(-wide + 6, wide - 6, 9.2)], cone(), cone(False), reach=.6, n=16)
+    put("bleacher", stands, bleacher(), bleacher(fine=False), 3); put("marquee", tents, marquee(), marquee(fine=False), 3); put("bin", [(-3.5, b, 0) for b in np.arange(-wide + 8, wide, 17)], bin_(), bin_(), reach=1, n=12)
+    plain = Mesh(); both(plain, [(-.22, -.2, .45), (.22, -.2, .45), (.22, .2, .45), (-.22, .2, .45)], WHITE); both(plain, [(-.22, -.22, .62), (.22, -.22, .62), (.22, -.30, .86), (-.22, -.30, .86)], WHITE); [bar(plain, (x, .24, 0), (x, -.30, .88), .03, WHITE) for x in (-.23, .23)]
+    for o in OUT:                                                # the chairs, tents and booths of showground()
+        n = o["file"].split("/")[-1]; q = plain if n.startswith("chair") else tent(3.6, 3.6, WHITE, False) if n.startswith("stall") else booth() if n.startswith("booth") else cart() if n.startswith("cart") else speaker() if n.startswith("speaker") else None
+        if q and not (n.startswith("chair") and o.get("hd")): cast(shade, q, o["at"], .034)
+    world("cast-shadows", shade, reach=.2, n=4)
