@@ -173,7 +173,7 @@ def tracks(at, reach=170):
 def tuft(m, p, r):
     """Dry grass and weeds, a few stalks that lean apart."""
     h, g = r.uniform(.35, 1.25), z(*p); mat = r.choice((BRUSH, BRUSH, HEDGE))
-    for _ in range(12): a = r.random() * TAU; e = r.uniform(.1, .45) * h; q = np.array(p) + np.array((math.cos(a), math.sin(a))) * r.uniform(0, .25); t = q + np.array((math.cos(a), math.sin(a))) * e; o = np.array((-math.sin(a), math.cos(a))) * .022; f = [(*(q - o), g - .05), (*(q + o), g - .05), (*t, g + h * r.uniform(.7, 1.1))]; m.face(f, mat); m.face(f[::-1], mat)
+    for _ in range(26): a = r.random() * TAU; e = r.uniform(.1, .45) * h; q = np.array(p) + np.array((math.cos(a), math.sin(a))) * r.uniform(0, .25); t = q + np.array((math.cos(a), math.sin(a))) * e; o = np.array((-math.sin(a), math.cos(a))) * .022; f = [(*(q - o), g - .05), (*(q + o), g - .05), (*t, g + h * r.uniform(.7, 1.1))]; m.face(f, mat); m.face(f[::-1], mat)
 
 
 def railside(at):
@@ -218,7 +218,7 @@ def avenue():
         p = np.array(line.interpolate(s).coords[0]); q = np.array(real.interpolate(real.project(shapely.Point(p))).coords[0]) if real.geom_type == "LineString" else np.array(shapely.ops.nearest_points(real, shapely.Point(p))[0].coords[0]); p = q if math.dist(p, q) < 25 else p; d = unit(p, line.interpolate(s + 4).coords[0]); o = np.array((d[1], -d[0]))
         for side_ in (-1, 1):
             if side_ < 0 and k % 2: continue
-            e = p + o * side_ * -9.2; turn = math.degrees(math.atan2(*(p - e))); L.append((round(float(e[0]), 1), round(float(e[1]), 1), turn, 1, 0)); c = p + (e - p) * .7; sodium(*c, k=.34); g = z(*e)
+            e = p + o * side_ * -9.2; turn = math.degrees(math.atan2(*(p - e))); L.append((round(float(e[0]), 1), round(float(e[1]), 1), turn, 1, 0)); c = p + (e - p) * .7; sodium(*c, k=.22); g = z(*e)
             if side_ in prev:
                 for h, w in ((10.42, -1.), (10.42, 0.), (10.42, 1.), (8.6, 0.), (7.9, .1), (7.3, 0.)): wire(m, (*(prev[side_][0] + o * 0 + d * 0 + np.array((w * .8, 0))), prev[side_][1] + h), (*(e + np.array((w * .8, 0))), g + h), 1.1 if h < 9 else .8, .018)
             prev[side_] = (e, g)
@@ -298,4 +298,4 @@ def blade(text, at, turn, z0):
     t = -math.radians(turn); c, s = math.cos(t), math.sin(t); m.v = [(x * c - y * s + at[0], x * s + y * c + at[1], zz + z0, nx * c - ny * s, nx * s + ny * c, nz, q) for x, y, zz, nx, ny, nz, q in m.v]; return m
 
 
-LEX_PAINTS = [*turf.FIELD_PAINTS]; LEX_PAINTS[1] = [.40, .22, .03, .1]; LEX_PAINTS[4] = [.135, .118, .100, .1, 3]; LEX_PAINTS[13] = [.030, .013, .009, 0, 1]; LEX_PAINTS[5] = [.02, .085, .045, .3]; LEX_PAINTS[6] = [.02, .06, .15, .5]; LEX_PAINTS[7] = [.125, .100, .080, .1, 3]; LEX_PAINTS[2] = [.115, .098, .040, .02]; LEX_PAINTS[8] = [.185, .172, .158, .05, 3]
+LEX_PAINTS = [*turf.FIELD_PAINTS]; LEX_PAINTS[1] = [.40, .22, .03, .1]; LEX_PAINTS[4] = [.135, .118, .100, .1, 3]; LEX_PAINTS[13] = [.030, .013, .009, 0, 1]; LEX_PAINTS[5] = [.02, .085, .045, .3]; LEX_PAINTS[6] = [.02, .06, .15, .5]; LEX_PAINTS[7] = [.125, .100, .080, .1, 3]; LEX_PAINTS[2] = [.115, .098, .040, .02]; LEX_PAINTS[8] = [.215, .195, .172, .05, 34]
