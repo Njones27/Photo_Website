@@ -60,9 +60,9 @@ async function columns(name, n, imageOrientation) {
     }
     return { data: new Uint8Array(out.buffer), w, h: h / n, n };
 }
-/** What every place shares: ground materials and noise. */
-async function shared() {
-  return { stones: await columns('ground.webp', 7, 'none'), noise: noise() };
+/** What every place shares: ground materials, at half the size for phones, and noise. */
+async function shared({ hd }) {
+  return { stones: await columns(hd ? 'ground.webp' : 'ground-lite.webp', 7, 'none'), noise: noise() };
 }
 /** Drawn trees, for places without a rich part. */
 const drawn = async () => columns('trees.webp', 1, 'flipY');

@@ -314,6 +314,82 @@ def lights(points):
     return m
 
 
+BOX = [RED, BLUE, DARK_BRICK, WEATHERED, WHITE, WARM, HEDGE, DARK_METAL, RED, BLUE, DARK_BRICK, BRONZE]      # colors of shipping containers
+
+
+def crane(fine=True, up=False):
+    """A container crane over the quay: x is out over the ship. White lattice, 30 m between its legs along x, the boom 44 m up and 60 m out, an A frame 75 m high, floodlights under the boom."""
+    m = Mesh(); W = WHITE; k = 1 if fine else 0
+    for y in (-9, 9):
+        for x in (0, -30): bar(m, (x, y, 0), (x, y, 42), 1.7, W, 1.4)
+        bar(m, (0, y, 14), (-30, y, 14), 1.4, W); bar(m, (0, y, 14), (-30, y, 41), 1.0, W); bar(m, (-30, y, 42), (0, y, 42), 1.6, W)
+        bar(m, (0, y, 42), (-6, y * .35, 74), 1.3, W, .9); bar(m, (-30, y, 42), (-6, y * .35, 74), .9, W, .7)
+        if up: bar(m, (0, y * .5, 43), (36, y * .5, 88), 1.6, W)
+        else: bar(m, (0, y * .5, 43), (58, y * .5, 43), 1.7, W); bar(m, (-6, y * .35, 74), (52, y * .5, 44), .55, W); bar(m, (-6, y * .35, 74), (26, y * .5, 44), .55, W)
+        bar(m, (0, y * .5, 43), (-52, y * .5, 43), 1.7, W); bar(m, (-6, y * .35, 74), (-48, y * .5, 44), .55, W); m.box(-31.5, 1.5, y - 1.1, y + 1.1, .2, 2.4, DARK_METAL)
+    for x, z in ((0, 14), (-30, 14), (0, 42), (-30, 42)): bar(m, (x, -9, z), (x, 9, z), 1.4, W)
+    bar(m, (-6, -3.2, 74), (-6, 3.2, 74), 1., W); m.box(-46, -33, -5.5, 5.5, 44, 49.5, WHITE, WEATHERED); m.box(8, 11, -2, 2, 38.5, 41.6, GLASS)
+    if fine:
+        for x in np.arange(-48, 0 if up else 58, 5.5): bar(m, (x, -4.5, 43.4), (x + 2.7, 4.5, 43.4), .5, W); bar(m, (x + 2.7, 4.5, 43.4), (x + 5.5, -4.5, 43.4), .5, W)
+        for y in (-9, 9):
+            for z in range(3, 40, 5): bar(m, (0, y, z), (-1.9 if z % 2 else 1.9, y, z + 2.5), .25, W)
+    for x in (-44, -34, -24, -14, -4, *(() if up else (8, 20, 32, 44, 55))):
+        for y in (-5.4, 5.4): m.box(x - .8, x + .8, y - .5, y + .5, 41.6, 42.1, 41)
+    for z in (12.6, 28, 40.4):
+        for x in (0, -30): m.box(x - .6, x + .6, -8.2, -7.0, z, z + .7, 41)
+    m.box(-6.5, -5.5, -.5, .5, 74.6, 75.6, 43)
+    return m
+
+
+def boxes(m, x0, y0, z0, across, along, high, r, wide=2.5, long=12.4, fill=.9, plain=False):
+    """A block of containers, each in its own color, only what can be seen from outside."""
+    H = [[max(1, high - (r.random() > fill) - (r.random() > fill) * 2) for _ in range(across)] for _ in range(along)]; G = lambda j, i: H[j][i] if 0 <= j < along and 0 <= i < across else 0; tall = 2.6
+    for j in range(along):
+        for i in range(across):
+            a, b, c, d = x0 + i * wide, x0 + (i + 1) * wide - .1, y0 + j * long, y0 + (j + 1) * long - .3
+            for k in range(H[j][i]):
+                q = r.choice(BOX); u, v = z0 + k * tall, z0 + (k + 1) * tall - .06
+                if G(j, i - 1) <= k: m.face([(a, d, u), (a, c, u), (a, c, v), (a, d, v)], q)
+                if G(j, i + 1) <= k: m.face([(b, c, u), (b, d, u), (b, d, v), (b, c, v)], q)
+                if G(j - 1, i) <= k: m.face([(a, c, u), (b, c, u), (b, c, v), (a, c, v)], q)
+                if G(j + 1, i) <= k: m.face([(b, d, u), (a, d, u), (a, d, v), (b, d, v)], q)
+                if k == H[j][i] - 1: m.face([(a, c, v), (b, c, v), (b, d, v), (a, d, v)], q)
+
+
+def ship(fine=True, L=300, B=43, paint=DARK, seed=4, high=7):
+    """A container ship, bow to the north, loaded."""
+    r = random.Random(seed); m = Mesh(); hull(m, L, B, 11, paint, 6, .16, deep=2, deck=WEATHERED, n=18 if fine else 9, round_=.86); w = 2.5; bays = int((L * .80) / 13.6); n = int(B / w); y = -L * .43
+    for j in range(bays):
+        if j == int(bays * .28):      # the bridge
+            m.box(-B / 2 + 1, B / 2 - 1, y + 1.5, y + 11, 10.5, 41, WHITE); m.box(-B / 2 - 1, B / 2 + 1, y + 5, y + 10, 38, 41.4, WHITE, WEATHERED); m.box(-B / 2 + 1, B / 2 - 1, y + 10.98, y + 11.08, 38.6, 40.4, GLASS); m.box(-6, 6, y - 7, y + 1, 10.5, 45, RED)
+            for x in np.arange(-B / 2 + 2, B / 2 - 2, 3.4): m.box(x, x + .9, y + 1.36, y + 1.5, 36.4, 37.2, 48)
+            y += 13.6; continue
+        k = n - 2 * max(0, j - bays + 4) ** 1; boxes(m, -k * w / 2, y, 11.2, k, 1, high - (j > bays - 3), r, fill=.86); y += 13.6
+        if fine: m.box(-B / 2 + 1, B / 2 - 1, y - .9, y - .5, 11, 11 + 2.6 * (high - 2), DARK_METAL)
+    bar(m, (0, L * .46, 14), (0, L * .455, 30), .9, WHITE); m.box(-.7, .7, L * .455 - .7, L * .455 + .7, 30, 31.4, 48)
+    return m
+
+
+def yard(fine=True, seed=1):
+    """A block of the container yard: 15 m wide, 100 m long."""
+    m = Mesh(); boxes(m, -7.5, -50, 0, 6, 8, 5, random.Random(seed), fill=.62); return m
+
+
+def gantry(fine=True):
+    """A yard crane on rubber tires that straddles a block."""
+    m = Mesh()
+    for y in (-4, 4):
+        for x in (-11, 11): bar(m, (x, y, 1), (x, y, 21), 1.1, BLUE)
+        bar(m, (-12, y, 21.5), (12, y, 21.5), 1.5, BLUE)
+    for x in (-11, 11): m.box(x - 1, x + 1, -7, 7, .2, 2, DARK); m.box(x - .6, x + .6, -5, -3.6, 20, 20.6, 48)
+    return m
+
+
+def mast(fine=True):
+    """A light mast of the port, 32 m."""
+    m = Mesh(); m.lathe([(.45, 0), (.22, 32)], 6, BRIGHT); m.lathe([(0, 31.4), (1.5, 31.6), (1.5, 32.1), (0, 32.4)], 8, DARK_METAL); m.lathe([(0, 30.9), (1.2, 31.2), (1.2, 31.4)], 8, 48); return m
+
+
 def armory(fine=True):
     """The Museum of History & Industry, once the Naval Reserve Armory: a white streamlined hall between two wings, tall window bays, front to the south. 47 m wide, 63 m deep."""
     m = Mesh(); W, D = 23.5, 31.5; wing = 8.6; H = 13.2

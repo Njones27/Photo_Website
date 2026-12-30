@@ -108,7 +108,7 @@ export const sky = {
 };
 
 /** Water seen from above or from its edge. on: how much of the real reflection there is; the rest is the sky alone. */
-const WATER = /* glsl */`uniform vec3 uDeep, uDeep2, uBank, uShallow, uGlint; uniform float uLow01; uniform sampler2D uMirror; uniform vec2 uRes, uZoom;
+const WATER = /* glsl */`uniform vec3 uDeep, uDeep2, uBank, uShallow, uGlint; uniform float uLow01, uStreak; uniform sampler2D uMirror; uniform vec2 uRes, uZoom;
   vec3 waves(vec2 m, float d) {
     vec2 r = (texture(uNoise, m / vec2(260., 150.)).rg - .5) * .5 + (texture(uNoise, m / vec2(58., 34.) + .37).gb - .5) + (texture(uNoise, m / vec2(17., 11.)).ba - .5) * .7 + (texture(uNoise, m / vec2(5.1, 3.7) + .11).ba - .5) * .45 * smoothstep(260., 40., d);
     float calm = mix(1., .25, smoothstep(300., 5000., d)) * (.55 + .9 * texture(uNoise, m / 940. + .6).r); // smooth lanes between rougher ones
@@ -122,6 +122,9 @@ const WATER = /* glsl */`uniform vec3 uDeep, uDeep2, uBank, uShallow, uGlint; un
     if (on > 0.) { // the mirrored scene, bent by the slope of the water and drawn out toward the eye
       vec3 F = normalize(vec3(v.x, 0., v.z)); float push = uZoom.y * .5; vec2 at = gl_FragCoord.xy / uRes, off = vec2((n.x * -F.z + n.z * F.x) * uZoom.x * .55, (n.x * F.x + n.z * F.z) * push * 1.5); at.y = 1. - at.y;
       float soft = clamp(length(off) * 26., 0., 2.2); vec3 a = vec3(0.); for (int i = -1; i <= 1; i++) a += textureLod(uMirror, clamp(at + off + vec2(0., float(i) * .006 * push), .002, .998), soft).rgb * (i == 0 ? .5 : .25);
+      if (uStreak > 0.) { vec3 b = vec3(0.); vec2 q = vec2(gl_FragCoord.x / uRes.y * 9., log(max(d, 1.)) * 60.); float w = texture(uNoise, q * vec2(.35, .11)).a * .6 + texture(uNoise, q * vec2(.9, .31)).a * .4, start = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); // lamps far away over dark water, seen from high up: each is drawn out into a long broken streak
+        for (int i = 0; i < 24; i++) { float k = (float(i) + start) / 24.; b += clamp(textureLod(uMirror, clamp(at + vec2((w - .5) * .005, -k * uStreak), .002, .998), 1.).rgb - vec3(.08, .09, .26), 0., 4.) * (1. - k); }
+        a = a * .8 + b * .55 * smoothstep(.34, .62, w); }
       sk = mix(sk, a, on);
     }
     vec3 deep = mix(uDeep, uDeep2, texture(uNoise, m / 2600.).r); deep = mix(deep, uShallow, .75 * exp(-max(s, 0.) / 9.));
@@ -151,13 +154,13 @@ export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; 
     outC = vec4(haze(c, vRel), smoothstep(.35, .9, uSky)); }`;
 
 /** Light after dark, see night.js. uNightBox: where its map lies; no width, no such light. */
-const NIGHT = /* glsl */`uniform sampler2DArray uNight; uniform vec4 uNightBox;
+const NIGHT = /* glsl */`uniform sampler2DArray uNight; uniform vec4 uNightBox; uniform float uDusk; // uDusk: how many windows are lit, so lamps go on with them
   vec3 nightAt(vec2 m) { return vec3((m - uNightBox.xy) / max(uNightBox.zw, vec2(1.)), 0.); }
   float inNight(vec2 u) { vec2 e = min(u, 1. - u); return step(.001, min(e.x, e.y)); }
   /** Lamp light on a surface that faces N, a height above the ground. */
   vec3 lamps(vec2 m, float up, vec3 N) { vec3 u = nightAt(m); if (uNightBox.z < .5 || inNight(u.xy) < .5) return vec3(0.); vec4 a = textureLod(uNight, u, 0.), b = textureLod(uNight, vec3(u.xy, 1.), 0.); a.rgb *= a.rgb * 12.; float wall = b.a * b.a * 12., high = b.b * 25., off = (up - high * .6) / (high * .75 + 1.5);
     vec3 hue = a.rgb / max(max(a.r, max(a.g, a.b)), 1e-3); vec2 to = (b.rg - .5) * 2.; float toward = max(dot(N, vec3(to.x, 0., -to.y)), 0.) + .22 * (1. - min(length(to), 1.)) + .05;
-    return (a.rgb * max(N.y, 0.) * smoothstep(high * 1.1 + 1., high * .5, up) + hue * wall * toward * (1. - abs(N.y) * .8)) / (1. + off * off); }`;
+    return smoothstep(.1, .35, uDusk) * (a.rgb * max(N.y, 0.) * smoothstep(high * 1.1 + 1., high * .5, up) + hue * wall * toward * (1. - abs(N.y) * .8)) / (1. + off * off); }`;
 
 /** Lawn as it looks from close by. Shared by the ground and the blades that stand on it, so that they have one color. */
 const LAWN = /* glsl */`vec3 lawnAt(vec2 m, float hue) { float wear = textureLod(uNoise, m / 140., 0.).b * .5 + textureLod(uNoise, m / 31. + .3, 0.).b * .35 + textureLod(uNoise, m / 3.7, 1.).a * .15; return mix(vec3(.088, .132, .034), vec3(.190, .205, .072), smoothstep(.25, .8, wear * .7 + hue * .3)); }`;
@@ -196,10 +199,11 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
       vec2 all_ = vec2(textureSize(uKind, 0)); bool known = q.x > 0. && q.y > 0. && q.x < all_.x - 1. && q.y < all_.y - 1.; float u_ = 0., y_ = 0.; if (known) for (int j = 0; j < 4; j++) { ivec2 o = ivec2(j & 1, j >> 1); float v = texelFetch(uKind, i + o, 0).r * 255., part = (o.x > 0 ? f.x : 1. - f.x) * (o.y > 0 ? f.y : 1. - f.y); known = known && v > .5; u_ += abs(v - 2.) < .5 ? part : 0.; y_ += v > 2.5 ? part : 0.; }
       if (known) { under_ = u_; yard = smoothstep(.22, .78, y_); } k = !known ? k : yard > .5 ? max(k, 3) : under_ > .5 ? 2 : 1; }
     bool field = m.x > uField.x && m.y > uField.y && m.x < uField.z && m.y < uField.w; float verge = max(w.x, w.y);
-    if (field && k > 2) { k = 1; c = lawnAt(m, .5) * vec3(1.02, 1., .95); }
+    if (field && k > 2) { k = 1; c = lawnAt(m, .5) * mix(vec3(1.02, 1., .95), vec3(.70, 1., .95), smoothstep(.4, .6, uLight.y)); }
     { c *= .52 + .96 * tuft; c = mix(c, vec3(.175, .165, .072) * (.7 + .6 * tuft), smoothstep(.56, .70, texture(uNoise, m / 17. + .15).b * .6 + tuft * .4) * .55); if (uForest.z > .5) c *= vec3(.80, .88, .46); // tufts, and drier grass in patches
       c *= 1. + .07 * smoothstep(-.25, .25, sin(dot(m, field ? vec2(.99, .08) : vec2(.34, .94)) * 1.55)) * smoothstep(-1.8, -3.8, verge) * smoothstep(1.2, .3, px);                             // the lanes of the mower
       c = mix(c, vec3(.155, .125, .085) * (.7 + .6 * small), smoothstep(-1.5, -.1, verge + (tuft - .5) * 2.6) * .7 * (1. - .6 * float(field))); }                                       // earth where people cut the corner
+    if (field) c *= mix(vec3(1.), vec3(.80, 1., .92), smoothstep(.4, .6, uLight.y)); // mown grass is green by day
     if (!field) { vec3 floor_ = mix(vec3(.060, .066, .028), vec3(.110, .100, .052), wear); if (uForest.x > .5) floor_ = mix(floor_, mix(vec3(.050, .030, .017), vec3(.150, .080, .036), wear * .5 + tuft * .5) * (.6 + .8 * texture(uNoise, m / .61).a), uForest.w); c = mix(c, floor_, smoothstep(.15, .95, under_ + (tuft - .5) * .5) * step(.001, under_)); }   // leaf litter under the trees
     if (yard > 0. && !field) { vec3 bare = mix(vec3(.17, .16, .145), soft * soft * .9 + .05, .5) * (.75 + .5 * wear);                        // yards, building sites, gravel
       if (k == 3 && uForest.z > .5) bare = mix(vec3(.150, .146, .140), vec3(.225, .218, .205), wear) * (.72 + .5 * small);                          // an old parking lot
@@ -210,7 +214,8 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
     float wide = smoothstep(2.4, 3.4, w.y), size = field ? 7.6 : 1.5; vec2 slab = floor(m / size), gap = abs(fract(m / size) - .5) * size - size * .5, thin = fwidth(m);                        // gap: 0 at a joint
     float seam = max(smoothstep(thin.x + .015, 0., -gap.x) * min(1., .05 / thin.x), smoothstep(thin.y + .015, 0., -gap.y) * min(1., .05 / thin.y)), one = texture(uNoise, (slab + .5) * vec2(.137, .291)).a;
     stone *= (1. - .50 * seam * mix(.5, 1., wide)) * (1. + (one - .5) * .55 * smoothstep(size, size * .2, max(thin.x, thin.y)) * wide);                                                     // slabs, each a little different, and the joints between them
-    if (field) { stone *= .74; stone *= 1. - .45 * smoothstep(.50, .74, texture(uNoise, m / vec2(37., 11.)).b * .55 + small * .45); }                                                    // fuel and rubber on an apron
+    vec3 cool = field ? mix(vec3(1.), vec3(.74, .98, 1.30), smoothstep(.4, .6, uLight.y)) : vec3(1.); // by day the concrete and asphalt of an airfield are gray
+    if (field) { stone *= .74 * cool; stone *= 1. - .45 * smoothstep(.50, .74, texture(uNoise, m / vec2(37., 11.)).b * .55 + small * .45); }                                                    // fuel and rubber on an apron
     stone *= 1. + (grit.r - .5) * .55 + (grit2.r - .5) * .45; stone *= mix(1., .80, band(w.y, .16, .16, aa) * float(!field));                                                              // the darker border course
     if (uForest.z > .5) stone = mix(vec3(.235, .195, .145), vec3(.36, .31, .24), mid * .6 + small * .4) * (.62 + .5 * grit.r + .35 * grit2.r); // gravel and dirt
     if (uForest.z > .5 && (k == 3 || k == 6)) walk = 0.;
@@ -218,7 +223,7 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
     vec2 g = vec2(ways(m + vec2(2., 0.)).x - ways(m - vec2(2., 0.)).x, ways(m + vec2(0., 2.)).x - ways(m - vec2(0., 2.)).x); float mid_ = length(g) * .5; g = normalize(g + 1e-4); float along = dot(m, vec2(-g.y, g.x)), lw = fwidth(w.x) * .7 + .01, la = fwidth(along) + .02;
     float lane = abs(fract(w.x / 3.4) - .5) * 3.4, patch_ = texture(uNoise, floor(vec2(w.x / 3.4, along / 11.)) * vec2(.37, .173) + .05).a, vein = abs(texture(uNoise, m / 13.).a + texture(uNoise, m / 3.1 + .6).a * .5 - .75); // a repaired stretch of one lane; where the surface has cracked
     vec3 tar = mix(vec3(.070, .068, .066), vec3(.112, .108, .101), wear) * (.70 + .6 * small) * (1. + (grit.r - .5) * .9 + (grit2.r - .5) * .7) * (1. - .20 * smoothstep(.55, .1, abs(lane - .85)));                        // darker where the tires run
-    tar *= mix(1., .60, smoothstep(.62, .66, patch_) * smoothstep(5., 1., px)); tar *= 1. - .55 * smoothstep(.022, .004, vein) * smoothstep(.5, .1, px); tar *= 1. - .35 * smoothstep(.62, .8, texture(uNoise, m / 1.9 + .3).a) * smoothstep(.45, .1, abs(lane - 1.7) - .1);
+    tar *= cool; tar *= mix(1., .60, smoothstep(.62, .66, patch_) * smoothstep(5., 1., px)); tar *= 1. - .55 * smoothstep(.022, .004, vein) * smoothstep(.5, .1, px); tar *= 1. - .35 * smoothstep(.62, .8, texture(uNoise, m / 1.9 + .3).a) * smoothstep(.45, .1, abs(lane - 1.7) - .1);
     if (uForest.z > .5) { float half_ = w.x + mid_, two = smoothstep(2.9, 3.1, half_) * smoothstep(5.6, 5.4, half_) * smoothstep(1.7, 1.4, mid_), wl = max(fwidth(mid_) * .7, .012); tar *= 1.75; tar = mix(tar, vec3(.55, .36, .06) * (.8 + .4 * small), two * .9 * band(mid_, .15, .055, wl)); tar = mix(tar, vec3(.55, .54, .50) * (.8 + .4 * small), smoothstep(2.9, 3.1, half_) * .85 * band(w.x, .34, .06, lw)); } // a country road: a double yellow line in the middle, white at the edges
     else if (!field && uNightBox.z < .5) { float worn_ = smoothstep(.18, .5, small + .1), dash = smoothstep(.62 - la / 9., .62, fract(along / 9.)) * (1. - smoothstep(1. - la / 9., 1., fract(along / 9.))); tar = mix(tar, vec3(.52, .51, .47), worn_ * .85 * max(band(w.x, .42, .07, lw), band(w.x, 3.75, .07, lw) * dash)); } // painted lines, worn
     float brick = 0.; if (uNightBox.z > .5) { vec3 u = nightAt(m); brick = inNight(u.xy) * smoothstep(.35, .65, textureLod(uNight, u, 0.).a); walk = max(walk, brick * (1. - road)); }
@@ -227,7 +232,7 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
       vec3 clay = mix(vec3(.175, .068, .044), vec3(.265, .115, .070), mix(.5, one_, fine_)) * mix(1., .70 + .6 * two_, fine_); clay = mix(clay, vec3(.105, .060, .052), smoothstep(.62, .74, two_) * fine_ * .7); clay *= (.30 + .5 * wear + .5 * small * small + .26 * texture(uNoise, m / vec2(1.7, 1.1)).a) * (1. + (grit.r - .5) * .9) * (1. - .30 * smoothstep(.55, .75, texture(uNoise, m / 7.3 + .6).a)); clay = mix(clay, vec3(.075, .066, .058), joint * .75);
       vec3 pale = vec3(.30, .285, .26) * (.75 + .5 * small) * (1. + (grit.r - .5) * .6); vec2 f_ = abs(fract(m / vec2(5.4, 4.6)) - .5) * vec2(5.4, 4.6), a_ = fwidth(m) + .01; float bands = max(smoothstep(.17 + a_.x, .17, f_.x) * min(1., .34 / a_.x), smoothstep(.17 + a_.y, .17, f_.y) * min(1., .34 / a_.y)) * (1. - road) * .85; clay = mix(clay, pale, bands); tar = mix(tar, clay, brick); c = mix(c, clay, walk * (1. - road) * brick); }
     c = mix(c, tar, road); if (!field && uForest.z < .5) { c = mix(c, vec3(.42, .405, .375) * (.8 + .4 * small), band(w.x, -.12, .14, lw) * (1. - walk * .5) * (1. - brick)); c *= 1. - .45 * band(w.x, .10, .09, lw) * (1. - brick); } // the curb, and the gutter in its shade
-    if (field) for (int i = 0; i < 3; i++) { vec2 o = uRun[i].xy, q = uRun[i].zw - o; float L = length(q); q /= L; vec2 r = m - o; float t = dot(r, q), s = dot(r, vec2(-q.y, q.x)), near_ = min(t, L - t), ws = fwidth(s) * .7 + .02, wt = fwidth(t) * .7 + .02, as = abs(s);
+    if (field) for (int i = 0; i < 3; i++) { vec2 o = uRun[i].xy, q = uRun[i].zw - o; float L = length(q); if (L < 1.) continue; q /= L; vec2 r = m - o; float t = dot(r, q), s = dot(r, vec2(-q.y, q.x)), near_ = min(t, L - t), ws = fwidth(s) * .7 + .02, wt = fwidth(t) * .7 + .02, as = abs(s);
       if (as > 26. || near_ < -2.) continue; float in_ = smoothstep(22.9 + ws, 22.9, as); vec3 r_ = tar * 1.12; r_ *= 1. - .62 * smoothstep(60., 260., near_) * smoothstep(900., 420., near_) * smoothstep(9., 3., as) * (.45 + .9 * texture(uNoise, vec2(s / 2.3, t / 210.)).a); // rubber where the wheels touch down
       r_ *= 1. - .16 * smoothstep(ws + .05, 0., abs(fract(s / 7.6) - .5) * 7.6 - .02) * min(1., .2 / ws);
       float mark = band(as, 21.4, .45, ws); mark = max(mark, band(s, 0., .45, ws) * smoothstep(0., wt, fract(t / 61.) * 61.) * smoothstep(36.6 + wt, 36.6, fract(t / 61.) * 61.) * step(70., near_));                    // the edges and the middle
@@ -555,7 +560,7 @@ export const dots = {
 };
 /** Bulbs on a string: a point with a soft halo and, when large enough to see it, the thin star a lens makes of a small light. */
 export const bulbs = {
-  vertexShader: /* glsl */`in vec4 aB; uniform float uEx, uPx; uniform vec2 uRes, uZoom; out vec3 vB; out float vSize; void main() { vec4 w = ${POINT}; float d = distance(w.xyz, cameraPosition) * 100., full = .42 * aB.w * uZoom.y * uRes.y * .5 / max(d, 1.); gl_Position = projectionMatrix * viewMatrix * w; vSize = clamp(full, 2.2, 64.); gl_PointSize = vSize; vB = aB.rgb * pow(min(1., full / 2.2), 1.7) * exp(-d / 6000.); }`,
+  vertexShader: /* glsl */`in vec4 aB; uniform float uEx, uPx, uDusk; uniform vec2 uRes, uZoom; out vec3 vB; out float vSize; void main() { vec4 w = ${POINT}; float d = distance(w.xyz, cameraPosition) * 100., full = .42 * aB.w * uZoom.y * uRes.y * .5 / max(d, 1.); gl_Position = projectionMatrix * viewMatrix * w; vSize = clamp(full, 2.2, 64.); gl_PointSize = vSize; vB = aB.rgb * pow(min(1., full / 2.2), 1.7) * exp(-d / 6000.) * smoothstep(.1, .35, uDusk); }`,
   fragmentShader: /* glsl */`in vec3 vB; in float vSize; void main() { vec2 q = gl_PointCoord * 2. - 1.; float r = length(q), big = smoothstep(5., 14., vSize), core = exp(-r * r * mix(3., 42., big)), veil = pow(max(1. - r, 0.), 2.5) * .16 * big, a = atan(q.y, q.x) + .35, star = pow(abs(cos(a * 3.)), 90.) * pow(max(1. - r, 0.), 2.2) * .55 * big;
     vec3 c = pow(vB, vec3(1. / 2.2)); outC = vec4((c * (veil + star) + mix(c, vec3(1.), .28 * big) * core * (uCam > .5 ? 1.5 : 1.1)) * uSky, 1.); }`,
 };
