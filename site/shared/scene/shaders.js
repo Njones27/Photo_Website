@@ -144,7 +144,7 @@ export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; 
 /** Lawn as it looks from close by. Shared by the ground and the blades that stand on it, so that they have one color. */
 const LAWN = /* glsl */`vec3 lawnAt(vec2 m, float hue) { float wear = textureLod(uNoise, m / 140., 0.).b * .5 + textureLod(uNoise, m / 31. + .3, 0.).b * .35 + textureLod(uNoise, m / 3.7, 1.).a * .15; return mix(vec3(.088, .132, .034), vec3(.190, .205, .072), smoothstep(.25, .8, wear * .7 + hue * .3)); }`;
 
-export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear, uKind; uniform sampler2DArray uDetail; uniform vec3 uBox; uniform vec2 uReach; uniform float uGrow, uCrown, uEdge, uLow01, uFine, uRich, uShore; uniform vec3 uGrade; uniform sampler2D uPaths, uMask; uniform vec4 uWays, uField, uRun[3];
+export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear, uKind; uniform sampler2DArray uDetail; uniform vec3 uBox; uniform vec2 uReach; uniform float uGrow, uCrown, uEdge, uLow01, uFine, uRich, uShore; uniform vec3 uGrade; uniform sampler2D uPaths, uMask; uniform vec4 uWays, uField, uRun[3], uSharp[4]; uniform vec2 uSharpAt[4], uSheet;
   vec3 picture(vec2 m, float soft) {
     vec3 c = texture(uMap, m / uSize + .5, soft).rgb;
     vec2 n = vec2(m.x - uBox.x, m.y - (uBox.y - uBox.z)) / max(uBox.z, 1.), e = min(n, 1. - n); vec3 close = texture(uNear, clamp(n, 0., 1.), soft).rgb;
@@ -161,13 +161,14 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
   vec4 loose(vec2 p, float layer, vec2 m) { float k = texture(uNoise, m / 90.).b * 9., i = floor(k), f = smoothstep(.25, .75, k - i); vec2 x = dFdx(p), y = dFdy(p);
     return mix(textureGrad(uDetail, vec3(p + sin(vec2(3., 7.) * i) * 5., layer), x, y), textureGrad(uDetail, vec3(p + sin(vec2(3., 7.) * (i + 1.)) * 5., layer), x, y), f); }
   /** Roads and paths from the map, for places with a rich part: metres inside a road (x) and inside a path or square (y), negative outside. */
-  vec2 ways(vec2 m) { return (texture(uPaths, (m - uWays.xy + vec2(0., uWays.w)) / uWays.zw).rg * 255. - 128.) / 20.; }
+  vec2 ways(vec2 m) { vec2 q = m; if (uSheet.y > 0.) for (int i = 0; i < 4; i++) { vec2 o = m - uSharp[i].xy; if (min(o.x, -o.y) > 1. && o.x < uSharp[i].z - 1. && -o.y < uSharp[i].w - 1.) q = uSharpAt[i] + o * uSheet.y; } // where people walk past, the same picture holds a larger drawing
+    return (textureLod(uPaths, (q - uWays.xy + vec2(0., uSheet.x)) / vec2(uWays.z, uSheet.x), 0.).rg * 255. - 128.) / 20.; }
   float band(float x, float at, float half_, float w) { return smoothstep(half_ + w, half_, abs(x - at)) * min(1., half_ * 3. / w); }
   ${LAWN}
   /** Clean lawn, asphalt, paving and shore in place of the aerial photo, lit by this scene's own sun and shadows. Returns display colors; k becomes the material it is made of. on: how much of it to use. */
   vec3 built(vec2 m, vec3 photo, float d, inout int k, out float on) {
     vec2 e = min(m - uWays.xy + vec2(0., uWays.w), uWays.xy + vec2(uWays.z, 0.) - m); on = smoothstep(0., 130., min(e.x, e.y)) * mix(.96, .62, smoothstep(900., 4600., d)); if (on <= 0.) return photo;
-    vec3 soft = picture(m, 3.5); float wob = (texture(uNoise, m / 6.1).a - .5) * .22, px = fwidth(m.x) + fwidth(m.y); vec2 w = ways(m) + wob * vec2(.3, 1.); float aa = max(px * .6, .06);
+    vec3 soft = picture(m, 3.5); float wob = (texture(uNoise, m / 6.1).a - .5) * .12, px = fwidth(m.x) + fwidth(m.y); vec2 w = ways(m) + wob * vec2(.3, 1.); float aa = max(px * .6, .06);
     float road = smoothstep(-aa, aa, w.x), walk = smoothstep(-aa, aa, w.y) * (1. - road), shore = smoothstep(7., 2., -(texture(uMask, m / uSize + .5).r * 255. - 128.) / 2.2 + wob * 14.) * uShore;
     float big = texture(uNoise, m / 140.).b, mid = texture(uNoise, m / 31. + .3).b, small = texture(uNoise, m / 3.7).a, wear = big * .5 + mid * .35 + small * .15;
     float hue = clamp(dot(soft, vec3(.4, .5, .1)) * 1.6, .0, 1.);
@@ -251,10 +252,12 @@ export const solid = {
     /** A photo scan laid around a shape from three sides. x: light and dark, y: worn. bump: which way its grain leans. */
     vec2 wrap(vec3 m, vec3 N, float size, float layer, out vec3 bump) { vec3 w = pow(abs(N), vec3(5.)); w /= w.x + w.y + w.z; vec4 x = texture(uScan, vec3(m.zy / size, layer)), y = texture(uScan, vec3(m.xz / size + .37, layer)), z = texture(uScan, vec3(m.xy / size + .71, layer)); x.zw -= .5; y.zw -= .5; z.zw -= .5;
       bump = (vec3(0., x.w, x.z) * w.x + vec3(y.z, 0., -y.w) * w.y + vec3(z.z, z.w, 0.) * w.z) * 2.; return x.xy * w.x + y.xy * w.y + z.xy * w.z; }
+    ${LAWN}
     float hash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
     float line(float x, float every, float wide) { float f = abs(fract(x / every + .5) - .5) * every, w = fwidth(x) + 1e-4; return smoothstep(wide + w, wide, f) * smoothstep(every * .55, every * .18, w); } // a joint, gone before it would flicker
     void main() {
-      int kind = int(vC.a + .5), flags = int(vInfo.z + .5); vec3 V = normalize(vRel), N = normalize(vN), base = vC.rgb / 255.; base *= base;
+      int kind = int(vC.a + .5), flags = int(vInfo.z + .5); vec3 V = normalize(vRel), N = normalize(vN), base = vC.rgb / 255.; base *= base; bool turf = kind == 38; if (turf) { kind = 0; vec2 m = vec2(vM.x, -vM.z); float tuft = texture(uNoise, m / 9.3 + .7).a * .30 + texture(uNoise, m / 2.3).a * .34 + texture(uNoise, m / .87 + .2).a * .36; base = lawnAt(m, .5) * (.52 + .96 * tuft); base = mix(base, vec3(.175, .165, .072) * (.7 + .6 * tuft), smoothstep(.56, .70, texture(uNoise, m / 17. + .15).b * .6 + tuft * .4) * .55); } vec3 grown = base;
+      bool statue = kind == 37, lamplit = kind == 35 || statue, spray = kind == 36; if (statue) kind = 14; else if (lamplit) kind = 11; else if (spray) kind = 14;
       bool wall = kind < 10 && vFace.z > 0.; vec2 face = vFace.xy / 32767.;
       if (kind == 10 && vInfo.w > .5) { vec3 g = normalize(cross(dFdx(vM), dFdy(vM))); if (abs(g.y) < .5) { N = vec3(face.x, 0., face.y); kind = 3; } }                       // the inside of a raised roof edge
       else if (wall && (flags & 4) == 0) N = normalize(vec3(face.x, vN.y / max(length(vN.xz), .01), face.y));                                                             // walls use their stored direction, which stays steady through a long lens
@@ -347,6 +350,8 @@ export const solid = {
       float dark = smoothstep(.0, .3, uWindows), flood = smoothstep(.05, .75, uWindows) * (.62 + .22 * N.x + .16 * N.z) * clamp(1.15 - N.y, .12, 1.); if (uRich > .5) flood *= kind > 15 ? .3 : .62;
       if ((flags & 2) == 2 && kind != 15) c += base * vec3(1., .80, .56) * flood * (.95 * exp(-vUp / 45.) + .25) * (wall || kind > 10 ? 1. : .6) * (.75 + .25 * grime); // lamps at its foot after dark
       if (kind == 18 && uCam > .5) c += base * vec3(1., .74, .44) * 3.6 * dark * exp(-max(vUp, 0.) / .5) * (.55 + .45 * abs(N.z)) * (.6 - .4 * N.y); // the small lights at the feet of the soldiers
+      if (turf) c = grown * (uSunC * (max(uLight.y, 0.) * 1.35 + .10) * mix(.25, 1., shade) + uAmbC * 1.25) * (1. - .28 * smoothstep(.9, .2, shade)); // the same grass as around it
+      if (statue) { float o = clamp(vOpen / 32767. * 2.3, 0., 1.); c = base * (.10 + .90 * o) * (sky * .4 + vec3(1., .84, .66) * dark * (.10 + .95 * max(dot(N, normalize(vec3(.62, .66, .25))), 0.) + .25 * max(N.y, 0.))); } else if (lamplit) c += base * vec3(1., .74, .50) * .8 * dark * open_ * (.45 + .55 * max(N.y, 0.) + .25 * abs(N.x)); else if (spray) c = base * (sky * .9 + sun * .35);
       c = tone(c) + glow * lampOn * dark * (uCam > .5 ? 2.5 : 1.55); if (kind == 15) c = mix(tone(base), vec3(1.6, 1.25, .8), dark) * (uCam > .5 ? 1.9 : 1.);
       outC = vec4(haze(c, vRel), 1.); }`,
 };
