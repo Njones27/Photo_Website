@@ -52,8 +52,9 @@ def even_fields():
     Image.fromarray(K).save(f, optimize=True)
 
 
-def high(cars_=3000, few=900, dark=False):
-    """few: how many cars a phone draws. dark: head lights and street lamps."""
+def high(cars_=3000, few=900, dark=False, glow=None):
+    """few: how many cars a phone draws. dark: head lights and street lamps. glow: [red, green, blue] of the light that each lamp throws on the street and the walls around it, where the evening is too bright for the drawn glow of the streets."""
+    plants = {}
     even_fields()
     I = load("infrastructure"); W = [a for a in load("segment") if a["subtype"] == "road" and a["g"].geom_type == "LineString" and not set(flags(a)) & {"is_bridge", "is_tunnel"}]; main = [a for a in W if a["class"] in ("primary", "secondary", "tertiary", "trunk", "motorway")]; side = [a for a in W if a["class"] in ("residential", "unclassified")]
     solid = shapely.union_all([g.buffer(.6) for _, p in blocks() if len(p) > 2 and seen(*p.mean(0)) for g in [Polygon(p)] if g.is_valid] + [Polygon(w["ring"]) for w in P.get("pools") or [] if len(w["ring"]) > 3 and Polygon(w["ring"]).is_valid]); shapely.prepare(solid); free = lambda p: seen(*p[:2]) and not solid.contains(shapely.Point(p[:2]))
@@ -72,4 +73,5 @@ def high(cars_=3000, few=900, dark=False):
             f = finish(far_car(c, lit), f"far-car-{j}{'-lit' if lit else ''}", ground=0, n=16); OUT.extend(q for q in (dict(file=f, at=at[:m]), dict(file=f, at=at[m:], hd=True)) if q["at"])
     if dark:
         L = order([(x, y, w, 0) for x, y, w in spread([p for p in [*along(main, 48, 7, 1e9), *along(side, 62, 5.5, 1e9)] if free(p)], 30, 1500)]); f = finish(far_lamp(), "far-lamp", ground=0, n=16); OUT.extend((dict(file=f, at=L[:500]), dict(file=f, at=L[500:], hd=True)) if len(L) > 500 else (dict(file=f, at=L),))
-    print(len(moving), "cars could drive,", len(parked), "could park,", len(S), "drawn"); done()
+        if glow: plants["rich"] = dict(lamps=[[round(x), round(y), 9, *glow, 34] for x, y, *_ in L])
+    print(len(moving), "cars could drive,", len(parked), "could park,", len(S), "drawn"); done(plants=plants)
