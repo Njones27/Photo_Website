@@ -53,14 +53,25 @@ def port():
         for y, _ in ys:
             for e in (6, 22, 42): lamp(x + s * e, y, 24, (8.0, 4.1, 1.1), 100)
             for e in (-46, -30, -14, 2, 18, 34): bulb(x - s * e * -1, y, g + 41, "a", 9)
+    for name_, x0, x1, y0, y1 in (("quay-west", -640, QUAY, -3640, -2480), ("quay-east", EAST, 150, -3640, -3050)):                                # the paving of the yards, which takes the light of the lamps
+        m = Mesh(); X, Y = np.linspace(x0, x1, 12), np.linspace(y0, y1, 24); [m.face([(a, c, g + .12), (b, c, g + .12), (b, d_, g + .12), (a, d_, g + .12)], PAINT(1)) for a, b in zip(X, X[1:]) for c, d_ in zip(Y, Y[1:])]; m.box(x0, x1, y1, y1 + .5, .2, g + .12, PALE); world(name_, m, reach=.1, n=2)
+        for x in np.arange(x0 + 30, x1, 70):
+            for y in np.arange(y0 + 30, y1, 85): lamp(x, y, 24, (7.0, 3.5, .8), 66)
+    m = Mesh(); s_ = 20; dry = {(i, j) for i in range(-75, 1000, s_) for j in range(-3960, -1400, s_) if all(not wet_at(i + a, j + b) for a in (0, s_) for b in (0, s_))}                       # the streets and rail yards of SoDo behind the east quay
+    for i, j in dry: m.face([(a, b, z(a, b) + .35) for a, b in ((i, j), (i + s_, j), (i + s_, j + s_), (i, j + s_))], PAINT(1))
+    world("sodo", m, reach=.1, n=2)
+    for i, j in sorted(dry):
+        if r.random() < .085: lamp(i, j, 11, (5., 2.2, .45) if r.random() < .7 else (3.4, 3.0, 2.2), r.uniform(38, 62)); bulb(i, j, z(i, j) + 11, r.choice("aaayyw"), 4)
     for _ in range(70): bulb(r.choice((-385, -470, -345)) + r.uniform(-9, 9), r.uniform(-3600, -2530), g + 2, "y", 4)                                       # trucks and tractors
 
 
 def horizon():
     """The industrial valley behind the port, West Seattle and Beacon Hill as thousands of small lights, and red ones on the masts."""
-    r = random.Random(21)
-    for _ in range(900):
-        y = -3700 - 5200 * r.random() ** 1.5; x = -541 + (y - 813) * math.tan(math.radians(r.uniform(-13, 8))); h = land(x, y)
+    r = random.Random(21); w = [(r.uniform(.25, 1.3), r.uniform(0, 6)) for _ in range(6)]; top = lambda a: 170 + 2.2 * sum(math.sin(a * q + p) for q, p in w); m = Mesh(); A = [math.radians(a) for a in np.arange(160, 190.1, .5)]; L = [(-541 + 6600 * math.sin(a), 813 + 6600 * math.cos(a), top(math.degrees(a))) for a in A]
+    for a, b in zip(L, L[1:]): S.both(m, [(*a[:2], -40), (*b[:2], -40), b, a], PAINT(0))
+    OUT.append(dict(file=finish(m, "night-ridge", reach=.1, n=2), x=0, y=0, z=0, yaw=0))      # the hills of Burien and SeaTac, dark blue against the sky
+    for _ in range(620):
+        y = -3700 - 2000 * r.random() ** 1.5; x = -541 + (y - 813) * math.tan(math.radians(r.uniform(-13, 8))); h = land(x, y)
         if h < 1.5: continue
         bulb(x, y, h + r.uniform(6, 16), r.choice("wwyyya"), r.uniform(4, 11) * (1 + (-3700 - y) / 7000))
     for x, y, h in ((-150, -4400, 60), (60, -4700, 75), (-420, -4900, 90), (300, -5200, 60), (-60, -5900, 80), (-300, -4150, 48), (500, -6400, 70)): bulb(x, y, land(x, y) + h, "r", 14)
@@ -75,4 +86,4 @@ def porches(most=3800):
     for x, y, a in C_[:most]: w = r.uniform(0, 6.28); X, Y = x + a * .7 * math.cos(w), y + a * .7 * math.sin(w); bulb(X, Y, z(X, Y) + r.uniform(3, 6), r.choice("yyyaaw"), 1.7 + math.hypot(x + 535, y - 854) / 1500)
 
 
-def light(): return dict(lamps=[[round(v, 2) for v in q] for q in LAMPS], strings=STRINGS)
+def light(): return dict(paints=[[.028, .045, .15, 0], [.115, .105, .092, 0, 3]], lamps=[[round(v, 2) for v in q] for q in LAMPS], strings=STRINGS)

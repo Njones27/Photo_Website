@@ -119,6 +119,6 @@ def leafy_streets(count=15000):
 
 HOUSE, ROOF, LEAF = (PAINT(2), PAINT(3), PAINT(4)), PAINT(5), (PAINT(6), PAINT(7), PAINT(8)); HILL = [[.50, .47, .42, 0], [.34, .33, .31, 0], [.36, .20, .15, 0], [.16, .155, .15, 0], [.050, .085, .034, 0], [.075, .110, .042, 0], [.036, .066, .036, 0], [.030, .055, .110, 0]]
 suburbs(); leafy_streets()
-EVENING = dict(sky=dict(air=[1, 1, 1], photo=[.42, .50, .68], land=[.42, .50, .68], leaf=[.42, .52, .52], windows=.05, bank=[.02, .15, .40], deep=[.012, .075, .19], deep2=[.02, .11, .27], shallow=[.05, .16, .28]))
+EVENING = dict(sky=dict(air=[1, 1, 1], photo=[.42, .50, .68], land=[.42, .50, .68], leaf=[.42, .52, .52], windows=.05, water=[.44, .50, .60], bank=[.02, .15, .40], deep=[.012, .075, .19], deep2=[.02, .11, .27], shallow=[.05, .16, .28]))
 DAY = dict(dome=1, sky=dict(air=[1, 1.02, 1.05], hazeKm=30, windows=.02), light=dict(sun=[3.6, 3.2, 2.7], sky=[.62, .74, .98]))
 done(stand={"seattle-2025-streets": dict(mood=DAY, pitch=11), "seattle-2025-lake-union": dict(hfov=44, mood=EVENING, mirrorBelow=[40, 150]), "seattle-2025-avenue": dict(x=341, y=48, z=round(z(341, 48) + 62, 1), yaw=351.5, pitch=-10, hfov=46, mood=DAY)}, plants={"grove": [[round(x, 1), round(y, 1), round(h, 1), round(w, 1), round(z(x, y), 2)] for x, y, h, w in GROVE], "rich": {"paints": [[.50, .022, .022, .6], [.22, .50, .62, .6]] + HILL}})

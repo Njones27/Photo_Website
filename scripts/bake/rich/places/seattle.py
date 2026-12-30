@@ -3,8 +3,8 @@ import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(
 from places.seattle_night import *
 
 BLUE_HOUR = dict(dome=1, sky=dict(air=[1, 1, 1], photo=[.075, .085, .14], windows=.30, dusk=.6, bank=[.02, .055, .13], deep=[.01, .035, .085], deep2=[.015, .045, .10], land=[.10, .12, .20], leaf=[.30, .34, .40]), light=dict(sun=[.03, .02, .03], sky=[.030, .042, .095]))
-DARK_ = dict(dome=1, sky=dict(air=[.10, .115, .20], photo=[.05, .06, .10], windows=.5, dusk=1, land=[.05, .06, .12], leaf=[.35, .4, .5]), light=dict(sun=[.012, .012, .02], sky=[.020, .025, .040]))
-NIGHT_ = DARK_ | dict(sky=DARK_["sky"] | dict(air=[.030, .030, .034], windows=.21, dusk=1, photo=[.05, .045, .04], land=[.05, .05, .05]), light=dict(sun=[.014, .012, .010], sky=[.020, .018, .018]))
+DARK_ = dict(dome=1, sky=dict(hazeKm=22, air=[.05, .105, .24], photo=[.075, .10, .21], windows=.5, dusk=1, land=[.05, .06, .12], leaf=[.35, .4, .5]), light=dict(sun=[.012, .012, .02], sky=[.020, .025, .040]))
+NIGHT_ = DARK_ | dict(sky=DARK_["sky"] | dict(hazeKm=26, air=[.030, .030, .034], windows=.21, dusk=1, photo=[.05, .045, .04], land=[.05, .05, .05]), light=dict(sun=[.014, .012, .010], sky=[.020, .018, .018]))
 
 
 both = S.both
@@ -34,4 +34,4 @@ def fifth_avenue():
 tower_and_spheres(); lake_union(); cascades(); street_life(reach=420); port(); streets(-250, 700, 1500); horizon(); porches(); fifth_avenue()
 print(len(LAMPS), "lamps", len(STRINGS), "bulbs")
 GROVE = [[-560.5, 706, 13, 9, 0], [-564, 716, 15, 10, 0], [-527.5, 712, 14, 9, 0], [-524, 722, 16, 10, 0], [-535, 735, 6, 5, 0]]
-done(stand={"seattle-space-needle": dict(x=-545, y=690, z=round(z(-545, 690) + 1.65, 2), yaw=358, pitch=32, hfov=56), "seattle-lake-union-2024": dict(mood=BLUE_HOUR, hfov=60, mirrorBelow=[40, 150]), "seattle-port-night": dict(mood=DARK_, yaw=174.8, pitch=-3.05, hfov=10.5, minLens=8, mirror=0, mirrorBelow=[400, 500], streaks=.22), "seattle-downtown-night": dict(mood=NIGHT_, yaw=135.9, pitch=-10.6, hfov=21, minLens=8)}, plants={"rich": light(), "grove": [[x, y, h, w, round(z(x, y), 2)] for x, y, h, w, _ in GROVE]})
+done(stand={"seattle-space-needle": dict(x=-545, y=690, z=round(z(-545, 690) + 1.65, 2), yaw=358, pitch=32, hfov=56), "seattle-lake-union-2024": dict(mood=BLUE_HOUR, hfov=60, mirrorBelow=[40, 150]), "seattle-port-night": dict(mood=DARK_, yaw=174.8, pitch=-2.62, hfov=10.5, minLens=8, mirror=0, mirrorBelow=[400, 500], streaks=.22), "seattle-downtown-night": dict(mood=NIGHT_, yaw=135.9, pitch=-10.6, hfov=21, minLens=8)}, plants={"rich": light(), "grove": [[x, y, h, w, round(z(x, y), 2)] for x, y, h, w, _ in GROVE]})
