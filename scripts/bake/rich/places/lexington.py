@@ -94,19 +94,20 @@ def city_center(fine=True):
     for w in walls(m, ring, z0):
         street = w.o @ np.array((.75, -.66)) > .7; main = w.o @ np.array((.66, .75)) > .7; w.quad(0, w.L, -3, 0, DARK)
         for f in range(F):
-            b = f * st; w.quad(0, w.L, b, b + .9, BLACK); n = round(w.L / 3.2); lit = [r.random() < (.08 if f % 3 else .03) for _ in range(n)]
-            for k in range(n): s0, s1 = w.L * k / n, w.L * (k + 1) / n; w.quad(s0, s1, b + .9, b + st, SIGN if lit[k] and k % 5 else GLASS if (k * 7 + f * 3) % 5 == 0 else DARK, -.02); fine and w.block(s0 - .04, s0 + .04, b + .9, b + st, .06, DARK_METAL)
+            b = f * st; w.quad(0, w.L, b, b + .9, BLACK); n = round(w.L / 3.2); at_ = r.randrange(n); lit = [f % 3 != 0 and at_ <= k < at_ + 3 + f % 3 for k in range(n)]
+            for k in range(n): s0, s1 = w.L * k / n, w.L * (k + 1) / n; w.quad(s0, s1, b + .9, b + st, GLASS if lit[k] else BLACK, -.02); fine and w.block(s0 - .04, s0 + .04, b + .9, b + st, .06, DARK_METAL)
             if not f: continue
             parts = (5 if street else 4) if street or main else 0
             if parts:
                 w.block(0, w.L, b + .05, b + .14, .9, DARK_METAL)
                 for k in range(parts):
-                    c = RAINBOW[(f * 2 + k) % 6]; s0, s1 = w.L * k / parts, w.L * (k + 1) / parts; w.quad(s0, s1, b - .06, b + .16, c, .92); w.quad(s0, s1, b + .60, b + .72, c, .92)
-                    if fine: [w.quad(s0, s1, b + .18 + .11 * j, b + .215 + .11 * j, c, .90) for j in range(4)]
+                    c = RAINBOW[(f * 2 + k) % 6]; s0, s1 = w.L * k / parts, w.L * (k + 1) / parts; N = 11 if fine else 4      # light thrown up the grille: lines that get thinner, and each color runs into the next
+                    for j in range(N): q0, q1 = (max(0, s0 + (j * 5 % N - N / 2) * .55) if k else 0), (min(w.L, s1 + (j * 5 % N - N / 2) * .55) if k < parts - 1 else w.L); w.quad(q0, q1, b - .08 + j * 1.12 / N, b - .08 + j * 1.12 / N + (.092 * (1 - j / N) ** .8 + .014) * 11 / N, c, .92)
+                    w.quad(s0, s1, b - .42, b - .39, c, .10)
                     for t in np.arange(s0, s1, .8 if fine else 3.2): w.quad(t, t + .05, b, b + 1.0, DARK_METAL, .93)
         if street or main:                                                    # the corner that is washed blue
             n = 26 if main else 9; far = w.L if street else 0
-            for k in range(n): s = (w.L - .4 - k * .42) if street else .4 + k * .42; w.block(s - .04, s + .04, 1. * st, H, .95, (BL, BL, V_, BL, W_, BL)[k % 6], .55)
+            for k in range(n): s = (w.L - .4 - k * .42) if street else .4 + k * .42; w.block(s - .04, s + .04, 1. * st, H, .95, ((BL, V_, BL, ORG, BL, MAG, BL, BL) if main else (BL, BL, V_, BL, W_, BL, V_, BL))[k % 8], .55)
         w.block(-.1, w.L + .1, H - .1, H + .12, 1.0, W_)
         if street:
             w.text("CITY CENTER", w.L * .62, H + .9, 3.0, W_, .3); c = np.array((w.L * .62 + min(q.bounds[0] for q in words("CITY CENTER", 3.0)) - 3.7, H + 1.0))
@@ -276,7 +277,7 @@ def lexington():
         s_, right = r.uniform(22, 210), r.random() < .6; q = P_[3] + d * s_ + o * (r.uniform(9, 34) if right else -r.uniform(17, 40)); t = shapely.Point(q)
         if rail.distance(t) > 6.5 and solid.distance(t) > 4 and all(math.dist(q, b[:2]) > 4.2 for b in T): h = r.uniform(6, 13) if right else r.uniform(5, 11); T.append((float(q[0]), float(q[1]), h, h * r.uniform(.7, .95)))
     print("trees at the tracks", len(T))
-    return dict(grove=[[round(x, 2), round(y, 2), round(h, 1), round(w, 1), round(float(z(x, y)), 2)] for x, y, h, w in T], clear=[[[-266, 476], [-286, 478], [-322, 456], [-300, 428], [-268, 456], [-266, 476]]], rich=dict(paints=LEX_PAINTS, lamps=[[float(v) for v in p] for p in LAMPS], strings=[], floods=[[-311.6, 441.7, 60, 36, .5, .17, .02, 1.5, .62, .08]]))
+    return dict(grove=[[round(x, 2), round(y, 2), round(h, 1), round(w, 1), round(float(z(x, y)), 2)] for x, y, h, w in T], clear=[[[-266, 476], [-286, 478], [-322, 456], [-300, 428], [-268, 456], [-266, 476]]], rich=dict(paints=LEX_PAINTS, lamps=[[float(v) for v in p] for p in LAMPS], strings=[], floods=[[-311.6, 441.7, 52, 36, .035, .011, .002, 1.7, .56, .06]]))
 
 
 def blade(text, at, turn, z0):
