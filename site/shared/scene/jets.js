@@ -68,13 +68,13 @@ export function hangar({ scene, shared, own, get, place, isPhone, seen }) {
   function stand(a) { if (!a.stands) a.group.forEach((_, k) => { pose(a, k, 0); a.craft[k].matrix.set(r.x * U, f.x * U, u.x * U, p.x * U, r.y * U, f.y * U, u.y * U, p.y * U, r.z * U, f.z * U, u.z * U, p.z * U, 0, 0, 0, 1); a.craft[k].matrixWorldNeedsUpdate = true; }); a.stands = true; }
   /** Nothing in the air: only what is parked, also on the way down to the first place. It moves nothing, so the page can be still. */
   const rest = leg => { for (const a of flights) { const on = !!a.parked && leg > a.from && leg < a.to; if (on) stand(a); for (const x of a.craft) x.visible = on; a.smoke.visible = false; } };
-  /** Put everything where it belongs for a place in the scroll. Returns whether something is in the air. */
+  /** Put everything where it belongs for a place in the scroll. Returns whether something still moves by itself. */
   function fly(leg, hold, dt, cam, time) {
     let any = false; eye.copy(cam.position).multiplyScalar(1 / U);
     for (const a of flights) {
       const on = leg > a.from && leg < a.to; for (const x of a.craft) x.visible = on; a.smoke.visible = on && !a.parked; if (!on) { a.drift = 0; continue; }
       if (a.parked) { stand(a); continue; }
-      any = true; if (hold < .5) a.drift = Math.min(a.drift + dt * (a.slow ?? 7), a.far ?? 40); // it never quite stops when the page does
+      any ||= a.drift < (a.far ?? 40); if (hold < .5) a.drift = Math.min(a.drift + dt * (a.slow ?? 7), a.far ?? 40); // it never quite stops when the page does
       const along = lengthAt(a, leg) + a.drift; let quad = 0; const show = smooth(a.from, a.from + .04, leg);
       const corner = (i, c, x, y, kind, power) => { const o = (i * 4 + c) * 3, l = (i * 4 + c) * 4; a.at[o] = v.x * U; a.at[o + 1] = v.y * U; a.at[o + 2] = v.z * U; a.look[l] = x; a.look[l + 1] = y; a.look[l + 2] = kind; a.look[l + 3] = power; };
       /** A square of light that faces the camera. */

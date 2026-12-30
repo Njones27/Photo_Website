@@ -17,6 +17,8 @@ How a frame is made: water close to the camera first gets the scene drawn upside
 
 **Scrolling must never wait for the 3D.** `show()` does its work in small pieces, one to three a frame, and lets the graphics card finish each before the next: a picture tile, a strip of sky, the shadows of one kind of thing, the first use of one shader. Shaders are compiled side by side while the files download. Then it draws the place a few times out of sight and gives things up until a picture takes less than `SLOW.first`, so nobody watches it find out. What only later photo spots need, their grass, trees and reflections, waits for `finish()`, which `flight.js` calls once the canvas is on screen: the first section has to move on the first scroll after a reload, so keep `show()` to what the opening view and the first spot need. Anything new that is heavy belongs in `prepare.js` or behind `await pause()`. Check with `dev/first.mjs`.
 
+**A laptop must stay cool.** Nothing is drawn while nothing moves: the overview and the aircraft come to rest a while after the last scroll. `PACE` in `settings.js` holds the picture rate to 60 a second (30 while only the overview turns), also on a 120 Hz screen. On a computer a fast moving picture is drawn with less sharpness (`quick`), and a sharp one follows as soon as it slows down. Anything new that moves by itself must also stop by itself: `draw()` returns true only while something still moves.
+
 When frames run slow later on, the scene gives up its glow, then the reflection, then the filled-in far trees, then sharpness; after that the page falls back to the still version.
 - `atlas.js` is the home page's way out of the cover photo: back to Cave Run Lake, then to the map with a light for each place. It draws the map from `site/loc/atlas/` around the scene's block with the same renderer, and works out how far to pull back so that every light and name fits the screen. `earth.js` turns degrees into a spot on that map and picks a side for each name; the still map uses it too.
 - **`settings.js` holds every number a phone test may change**: tree and building counts, resolution, blur, how dark the scene goes behind a photo, and when quality drops.
@@ -34,7 +36,7 @@ They need Node 24, Python with numpy and Pillow, and Google Chrome (`CHROME=<pat
     node switch.mjs                             # ten changes of place, checking that nothing is left behind
     PHOTOS=<main folder>/site PLACES=<folder with w/> node first.mjs home desktop 4    # every pause in the first scroll from a cold start, on a processor 4 times slower
     ANGLE=d3d11-warp node direct3d.mjs          # on Windows: does Direct3D take every shader
-    node rest.mjs                               # a story among others: sleeps out of view, lifts from its last photo
+    node rest.mjs                               # a story among others: sleeps out of view and when nobody scrolls, lifts from its last photo
     node shots.mjs /tmp/out dc,cr24 portrait    # pictures along a place's path
 
     PHOTOS=<main folder>/site node home.mjs /tmp/out portrait    # the home page along its scroll (desktop, portrait, landscape, short)

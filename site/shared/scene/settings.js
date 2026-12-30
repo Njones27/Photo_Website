@@ -1,6 +1,7 @@
 // Everything about cost and feel that a real-phone test may change, in one place.
 export const PHONE = {
   dpr: 1.5,            // highest pixel density drawn
+  quick: 1,            // the share of that kept while the camera moves fast; a picture that stands still is always drawn in full
   anisotropy: 4,       // texture sharpness at low angles
   hd: false,           // the 4096 px ground pictures
   gridStep: 2,         // use every nth terrain line
@@ -20,7 +21,7 @@ export const PHONE = {
   mirror: { scale: 1 / 3, step: 4, buildings: .25, trees: 0 }, // the reflection in water: its size, how coarse its land is, what share of the buildings and trees it shows
 };
 export const COMPUTER = {
-  dpr: 1.75, anisotropy: 8, hd: true, gridStep: 1, farStep: 1, trees: 60000, farTrees: 40000, farTreeStep: 13, farTreeSize: 15, buildings: 13000, roofGear: 9000, grass: 16000, hero: 16, crown: .42, nooks: true,
+  dpr: 1.75, quick: .8, anisotropy: 8, hd: true, gridStep: 1, farStep: 1, trees: 60000, farTrees: 40000, farTreeStep: 13, farTreeSize: 15, buildings: 13000, roofGear: 9000, grass: 16000, hero: 16, crown: .42, nooks: true,
   shadow: 2048, clouds: 4096, mirror: { scale: 1 / 2, step: 4, buildings: .3, trees: .35 },
 };
 export const LOOK = {
@@ -49,6 +50,14 @@ export const SLOW = {
   late: .022, cost: 14, // a frame later than this counts too, twice, when drawing it took the graphics card longer than `cost` milliseconds
   first: 18, tries: 24, // before a place is shown it is drawn up to this many times out of sight, giving things up until a picture takes less than `first` milliseconds
   hopeless: 200,       // and when it takes longer than this, giving things up would not save it
+  heavy: 11, heat: 12, quick: .6, // on a computer, moving pictures that cost more than `heavy` milliseconds for `heat` seconds in all go down to this share of the sharpness, before the fans start
   dprStep: .75, dprFloor: .8, // each drop, and where the scene gives up and the still version takes over
+};
+/** How often a picture is drawn, so that a laptop stays cool. Nothing is drawn while nothing moves. */
+export const PACE = {
+  moving: 10,          // milliseconds that must pass between two pictures: 60 a second on a 60 or 120 Hz screen, never less than the screen shows at 90 Hz
+  idle: 28,            // the same while only the overview turns: 30 a second
+  spin: 20,            // seconds the overview turns after the last scroll, then it comes to rest
+  quickFrom: 1.5,      // the speed from which a moving picture is drawn with less sharpness, in camera heights a second, see `quick`
 };
 export const isPhone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;

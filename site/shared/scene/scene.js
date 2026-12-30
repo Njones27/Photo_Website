@@ -7,7 +7,7 @@
 //
 // box: { vw, vh, ch, photo: { x, y, w, h } }, in page pixels: the screen, the canvas height, and where the cover photo sits.
 import * as T from './three.r187.min.js';
-import { PHONE, COMPUTER, LOOK, SLOW, isPhone } from './settings.js';
+import { PHONE, COMPUTER, LOOK, PACE, SLOW, isPhone } from './settings.js';
 import { SKIES } from './skies.js';
 import { fetchAhead, landOf } from './place.js';
 import { nextFrame, work } from './work.js';
@@ -80,17 +80,17 @@ export function createStage(canvas, box) {
   for (const [name, o] of [['ground', S.casters.plain], ['solid', S.casters.plain], ['trees', S.casters.trees]]) { const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: { uTrees: own.uTrees, uForest: own.uForest, uHero: val(new T.Vector4()), uHeroWay: val(new T.Vector2()) }, vertexShader: o.vertexShader, fragmentShader: 'precision highp float; out vec4 outC; ' + o.fragmentShader, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }), x = casting[name] = new T.Mesh(empty, m); x.frustumCulled = false; casters.add(x); }
   const skyBall = new T.SphereGeometry(300, 32, 20);
 
-  const rt = target(4, 4, hdr, 4), glowMap = target(4, 4, hdr), nookMap = target(4, 4, T.UnsignedByteType); if (quality.nooks) { rt.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType); nookMap.texture.generateMipmaps = false; nookMap.texture.minFilter = T.LinearFilter; }
+  const rt = target(4, 4, hdr, 4), glowMap = target(4, 4, hdr), nookMap = target(4, 4, T.UnsignedByteType), quick = target(4, 4, hdr, 4); if (quality.nooks) { for (const t of [rt, quick]) t.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType); nookMap.texture.generateMipmaps = false; nookMap.texture.minFilter = T.LinearFilter; }
   const paint = (o, uniforms) => { const q = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, depthWrite: false, uniforms, vertexShader: o.vertexShader, fragmentShader: o.fragmentShader })), s = new T.Scene(); q.frustumCulled = false; s.add(q); return s; }, whole = o => ({ ...o, fragmentShader: S.COMMON + 'out vec4 outC;\n' + o.fragmentShader });
   const cloudU = { uHeap: num(), uThin: num(), uSteps: val(phone ? 20 : 28) }, envU = { uLand: vec() }, cloudScene = paint(whole(S.clouds), { ...shared, uCloudMap: val(blank), uEnv: val(blank), ...cloudU }), envScene = paint(whole(S.env), { ...shared, uEnv: val(blank), ...envU });
   const faces = target(576, 144, hdr), probeScene = paint(whole(S.probe), { ...shared, uEnv: val(blank), uLand: envU.uLand, uFaces: val(faces.texture) }); faces.depthBuffer = true;
   const settleU = { uT: val(blank) }, settleScene = paint(S.settle, settleU);
-  const overU = num(bright ? 1 : .93), brightScene = paint(S.bright, { uT: val(rt.texture), uOver: overU });
+  const overU = num(bright ? 1 : .93), brightU = { uT: val(rt.texture), uOver: overU }, brightScene = paint(S.bright, brightU);
   const postU = { uT: val(rt.texture), uB: val(glowMap.texture), uC: val(new T.Vector2(.5, .5)), uBlur: num(), uSoft: num(), uDim: num(1), uFade: num(1), uGlowOn: num(), uN: val(nookMap.texture), uNooks: num(), uFilm: num(), uExpose: num(1), uPunch: num(), uRes: val(new T.Vector2()) }, post = paint(S.post, postU);
   const nookU = { uD: val(rt.depthTexture ?? blank), uBack: val(new T.Matrix4()), uView: val(new T.Vector4()), uPart: val(new T.Vector2()) }, nookScene = paint(S.nooks, nookU);
   const flat = new T.PerspectiveCamera(), cam = new T.PerspectiveCamera(), low = new T.PerspectiveCamera();
 
-  let size = box, dpr = 1, dprCap = quality.dpr, now = null, gone = false, drawnTrees = blank, grove = blank, wood = blank; // the two sets of tree pictures: drawn ones, and scans for places with a rich part
+  let size = box, dpr = 1, dprCap = quality.dpr, quickly = quality.quick, now = null, gone = false, drawnTrees = blank, grove = blank, wood = blank; // the two sets of tree pictures: drawn ones, and scans for places with a rich part
   const can = { glow: true, nooks: !!quality.nooks, mirror: true, farTrees: true, near: true }; // what a slow device has not had to give up yet
 
   /* ---------- work in small pieces, so that the page keeps scrolling ---------- */
@@ -177,6 +177,7 @@ export function createStage(canvas, box) {
       const close = { dive: 1, leg: 0, lift: 0, hold: 0 }; for (const k in meshes) if (meshes[k].geometry !== empty) { draw(close, 0, .016, k); await pace(signal); }
       if (meta.rich) for (const k of ['grass', 'hero']) if (p.geo[k + 0]) { draw(close, 0, .016, k); await pace(signal); } // what stands around the first spot; finish() sees to the others
       if (meta.water || p.geo.pools || meta.spots?.some(q => q.wet)) { draw(close, 0, .016, 'mirror'); await pause(signal); }
+      if (quickly < 1) { renderer.initRenderTarget(quick); await pace(signal); }
       await settle(close, signal); fresh = true; blur = 0; drawn = '';
     } catch (e) { if (now === p) now = null; p.free(); throw e; }
   }
@@ -245,7 +246,7 @@ export function createStage(canvas, box) {
   const shadeSpot = (spot, only, first) => { shadedFor = spot; shadeFrom(shadeNear, shared.uToNear.value, spot.x + Math.sin(spot.yaw / 180 * Math.PI) * 250, spot.y + Math.cos(spot.yaw / 180 * Math.PI) * 250, 800, spot.pos.y, only, first); shared.uShadeOn.value.x = 1; };
 
   /* ---------- drawing ---------- */
-  const lastPos = new T.Vector3(), lastQ = new T.Quaternion(), tmp = new T.Vector3(), m4 = new T.Matrix4(), plane = new T.Vector4(), corner = new T.Vector4(), up = new T.Vector3(0, 1, 0), side = new T.Vector3(); let shadedFor = -1, blur = 0, fresh = true, drawn = '', movedAt = 0, spotNow = 0;
+  const lastPos = new T.Vector3(), lastQ = new T.Quaternion(), tmp = new T.Vector3(), m4 = new T.Matrix4(), plane = new T.Vector4(), corner = new T.Vector4(), up = new T.Vector3(0, 1, 0), side = new T.Vector3(); let shadedFor = -1, blur = 0, fresh = true, drawn = '', movedAt = 0, spotNow = 0, rough = false, roaming = false; // rough: the last picture was drawn quickly, so a sharp one must follow; roaming: aircraft still drift by themselves
   /**
    * s: dive, lift 0..1; leg 0..spots-1; end, the spot to lift out from (default the last); hold 0..1 while a photo covers the scene; fade 1 shown, 0 dark (default 1).
    * Returns true while something is still settling. The same state twice draws nothing.
@@ -256,7 +257,7 @@ export function createStage(canvas, box) {
     const { path, meta } = now, fade = s.fade ?? 1, spins = s.lift > 0 || !(s.leg > 0) && s.dive < 1, key = [s.dive, s.leg, s.hop, s.lift, s.hold, fade, spins ? turn : 0].join();
     const flying = !only && !(s.lift > 0) && s.dive >= 1 && !!now.jets?.near(s.leg) && s.hold < .9;
     const sparks = !only && now.sparks, bursting = !!sparks && !(s.dive < .8) && !(s.lift > .5) && sparks.play(key, dt, s.hold), flash = bursting ? sparks.light.clone() : null; if (sparks && !bursting && s.dive < .8) sparks.hide();
-    if (key === drawn && !blur && !only && !flying && !bursting) return false; drawn = key; const timed = startTimer();
+    if (key === drawn && !blur && !only && !rough && !(flying && roaming) && !bursting) return false; drawn = key; const timed = startTimer();
     renderer.info.reset(); const pose = path.at(s, turn, size), scale = path.scale;
     cam.position.copy(pose.pos); cam.quaternion.copy(pose.quat); cam.updateMatrixWorld();
     // an off-center lens, so the picture lines up with where the photo sits on screen. At street level it also has to focus closer, and from high up it must start farther out, or depth is too coarse to keep the sea bed under the water
@@ -270,9 +271,11 @@ export function createStage(canvas, box) {
     tmp.copy(pose.pos).sub(lastPos); if (!fresh && tmp.lengthSq() > 1e-10) { tmp.normalize().multiplyScalar(50).add(pose.pos).project(cam); if (Math.abs(tmp.z) < 1) postU.uC.value.set(clamp(tmp.x * .5 + .5, -.2, 1.2), clamp(tmp.y * .5 + .5, -.2, 1.2)); else postU.uC.value.set(.5, .5); }
     lastPos.copy(pose.pos); lastQ.copy(pose.quat); fresh = false; spotNow = pose.spot ?? 0; if (!spins && moved) movedAt = performance.now();
 
+    rough = !only && quickly < 1 && Math.max(moved, turned * 4) > PACE.quickFrom; const to = rough ? quick : rt; own.uRes.value.set(to.width, to.height); postU.uT.value = brightU.uT.value = to.texture; if (quality.nooks) nookU.uD.value = to.depthTexture;
+
     if (now.moods) { const last = now.moods.length - 1, [from, to, t] = s.hop ?? [Math.min(Math.floor(s.leg), last), Math.min(Math.floor(s.leg) + 1, last), s.leg % 1], a = now.moods[from], b = now.moods[to] ?? a, f = smooth(.2, .85, t); wear(a, b, f); if (now.tex.dome) underSky(now, a.dome, b.dome, f); }
     shared.uSky.value = pose.sky; shared.uEx.value = pose.ex; own.uGrow.value = pose.trees; own.uLow01.value = clamp((25 - above) / 15); // near the ground, below any drone
-    own.uA.value = pose.mark; own.uPx.value = dpr * (vw < 700 ? .6 : 1); own.uTrailA.value = pose.trail ?? 0; own.uZoom.value.set(cam.projectionMatrix.elements[0], cam.projectionMatrix.elements[5]);
+    own.uA.value = pose.mark; own.uPx.value = dpr * (rough ? quickly : 1) * (vw < 700 ? .6 : 1); own.uTrailA.value = pose.trail ?? 0; own.uZoom.value.set(cam.projectionMatrix.elements[0], cam.projectionMatrix.elements[5]);
     const spot = path.spots[pose.spot ?? 0]; if (shadedFor !== spot && pose.sky > .3) shadeSpot(spot);
     if (now.night?.lamps.length) shine(now.night.lamps, pose);
     const { geo } = now, around = pose.spot ?? 0, away = Math.hypot(pose.pos.x - spot.pos.x * U, pose.pos.z - spot.pos.z * U, pose.pos.y - spot.pos.y * U) / U, by = can.near && pose.trees > .5 ? 1 - smooth(LOOK.heroReach * .45, LOOK.heroReach, away) : 0; own.uHero.value.set(spot.pos.x, spot.pos.z, now.reach?.[around] ?? 0, geo['hero' + around] ? by : 0); { const c = shared.uSunC.value; postU.uPunch.value = (meta.rich ? meta.rich.film ?? 1 : 0) * mix(.3, 1, smooth(.15, 1, Math.max(c.x, c.y, c.z))); } postU.uExpose.value = mix(1, spot.expose ?? 1, pose.sky > .9 && meta.rich ? 1 - smooth(4, 70, away) : 0); own.uHeroWay.value.set(Math.sin(spot.yaw / 180 * Math.PI), -Math.cos(spot.yaw / 180 * Math.PI));
@@ -289,17 +292,17 @@ export function createStage(canvas, box) {
     for (const name in meshes) meshes[name].visible = !!on[name];
     if (geo.trees) geo.trees.instanceCount = can.farTrees ? now.trees.all : now.trees.near; if (geo.solid) geo.solid.setDrawRange(0, Infinity);
     const glow = can.glow && LOOK.glow > 0 && pose.sky > .3 && s.hold < .5;
-    if (flying) now.jets.fly(s.leg, s.hold, dt, cam, performance.now() / 1000); else if (!only && pose.sky > .3) now.jets?.rest(Math.max(0, s.leg)); else now.jets?.hide();
+    if (flying) roaming = now.jets.fly(s.leg, s.hold, dt, cam, performance.now() / 1000); else if (!only && pose.sky > .3) now.jets?.rest(Math.max(0, s.leg)); else now.jets?.hide();
     postU.uBlur.value = blur; postU.uSoft.value = s.hold * LOOK.holdBlur; postU.uDim.value = mix(1, LOOK.holdLight, s.hold); postU.uFade.value = fade; postU.uGlowOn.value = glow ? LOOK.glow * pose.sky * (1 - s.hold * 2) : 0;
     const nooks = can.nooks && meta.rich && pose.sky > .6 && s.hold < .9; postU.uNooks.value = nooks ? smooth(.6, .9, pose.sky) * (1 - s.hold) : 0;
-    renderer.setRenderTarget(rt); renderer.render(scene, cam);
+    renderer.setRenderTarget(to); renderer.render(scene, cam);
     if (nooks) { nookU.uBack.value.copy(cam.projectionMatrixInverse); const e = cam.projectionMatrix.elements; nookU.uView.value.set(e[0], e[5], e[8], e[9]); nookU.uPart.value.set(nookMap.width, nookMap.height); renderer.setRenderTarget(nookMap); renderer.render(nookScene, flat); }
     if (glow) { renderer.setRenderTarget(glowMap); renderer.render(brightScene, flat); } renderer.setRenderTarget(null); renderer.render(post, flat); if (timed) gl.endQuery(timer.TIME_ELAPSED_EXT);
     if (flash) shared.uAmbC.value.sub(flash);
     now.jets?.hide(); // the mirrors and the shadows do not see them
-    return blur > 0 || bursting || flying && s.hold < .5;
+    return blur > 0 || rough || bursting || flying && roaming && s.hold < .5;
   }
-  let query = null, cost = 0, slow = 0; // cost: milliseconds the graphics card spent on a recent frame, where the browser tells
+  let query = null, cost = 0, slow = 0, hot = 0; // cost: milliseconds the graphics card spent on a recent frame, where the browser tells
   function startTimer() {
     if (!timer || query && !gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) return false;
     if (query) { if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) cost = gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(query); }
@@ -316,6 +319,7 @@ export function createStage(canvas, box) {
   const toWall = ([x0, y0, x1, y1], x, y) => { const u = x1 - x0, v = y1 - y0, t = clamp(((x - x0) * u + (y - y0) * v) / (u * u + v * v)); return Math.hypot(x - x0 - u * t, y - y0 - v * t); };
   /** Call after each frame with the seconds it took. Lightens the scene when frames keep running slow. Returns true: fine, 'lighter': the canvas needs drawing again, false: nothing left to give up. */
   function keepUp(dt) {
+    if (quickly < 1 && quickly > SLOW.quick && cost > SLOW.heavy && (hot += dt) > SLOW.heat) { quickly = SLOW.quick; resize(size); return 'lighter'; }
     slow = dt > SLOW.frame ? slow + 1 : dt > SLOW.late && cost > SLOW.cost ? slow + 2 : Math.max(0, slow - .5); if (slow <= SLOW.patience) return true;
     slow = 0; return lighten() ? 'lighter' : false;
   }
@@ -339,7 +343,7 @@ export function createStage(canvas, box) {
   }
   function resize(b) {
     size = b; dpr = Math.min(devicePixelRatio || 1, dprCap); renderer.setPixelRatio(dpr); renderer.setSize(b.vw, b.ch, false); drawn = '';
-    const w = renderer.domElement.width, h = renderer.domElement.height; rt.setSize(w, h); postU.uRes.value.set(w, h); own.uRes.value.set(w, h); nookMap.setSize(Math.max(1, w >> 1), Math.max(1, h >> 1)); glowMap.setSize(Math.max(1, w >> 2), Math.max(1, h >> 2)); mirror.setSize(Math.max(1, Math.round(w * quality.mirror.scale)), Math.max(1, Math.round(h * quality.mirror.scale)));
+    const w = renderer.domElement.width, h = renderer.domElement.height; rt.setSize(w, h); if (quickly < 1) quick.setSize(Math.round(w * quickly), Math.round(h * quickly)); postU.uRes.value.set(w, h); own.uRes.value.set(w, h); nookMap.setSize(Math.max(1, w >> 1), Math.max(1, h >> 1)); glowMap.setSize(Math.max(1, w >> 2), Math.max(1, h >> 2)); mirror.setSize(Math.max(1, Math.round(w * quality.mirror.scale)), Math.max(1, Math.round(h * quality.mirror.scale)));
   }
   /** Called when frames run slow. Gives up the least missed thing first; returns false when there is nothing left. */
   function lighten() {
@@ -352,8 +356,8 @@ export function createStage(canvas, box) {
     if (gone) return; gone = true; now?.free(); now = null;
     for (const m of Object.values(meshes)) m.material.dispose();
     for (const m of Object.values(casting)) m.material.dispose(); for (const x of [cloudScene, settleScene, envScene, probeScene, nookScene, brightScene, post]) for (const q of x.children) { q.geometry.dispose(); q.material.dispose(); }
-    for (const x of [skyBall, empty, shared.uNoise.value, blank, flatStack, own.uDetail.value, own.uScan.value, drawnTrees, grove, wood, rt, mirror, glowMap, nookMap, cloudMap, envMap, faces, shadeNear, shadeAll, shadeNear.depthTexture, shadeAll.depthTexture, renderer]) x.dispose();
+    for (const x of [skyBall, empty, shared.uNoise.value, blank, flatStack, own.uDetail.value, own.uScan.value, drawnTrees, grove, wood, rt, quick, mirror, glowMap, nookMap, cloudMap, envMap, faces, shadeNear, shadeAll, shadeNear.depthTexture, shadeAll.depthTexture, renderer]) x.dispose();
   }
   resize(box);
-  return { load, ahead: (url, signal) => fetchAhead(url, signal, quality.hd), show, finish, draw, resize, lighten, keepUp, dispose, renderer, can, bright, phone, pause, putTiles, picture, get cost() { return cost; }, get place() { return now; } };
+  return { get quickly() { return quickly; }, get rough() { return rough; }, load, ahead: (url, signal) => fetchAhead(url, signal, quality.hd), show, finish, draw, resize, lighten, keepUp, dispose, renderer, can, bright, phone, pause, putTiles, picture, get cost() { return cost; }, get place() { return now; } };
 }
