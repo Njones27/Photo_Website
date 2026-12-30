@@ -363,7 +363,7 @@ export const solid = {
         if (kind != 4 && kind != 5) { base *= 1. + keep * (.16 * lip - .42 * gap + .14 * belt - .26 * shadowed); if (vUp < storey * 1.3) base *= 1. - .16 * keep * max(line(vUp, .75, .05), 0.); }
         base *= .90 + .2 * smoothstep(.3, .7, texture(uNoise, vec2(along / 4.3, vUp / 60.) + seed * .17).a); }
       if (uRich > .5 && (kind == 3 && !wall || kind == 20)) { vec2 s1 = wrap(vM, N, 3.4, 1., bump); base *= 1. + (s1.x - .5) * 1.2 * close; N = normalize(N + bump * .8 * close); }
-      if (kind == 34) { // broken stone, as under rails: every stone a cell with its own tone, tilt and shadow, in two sizes
+      if (kind == 42) { // broken stone, as under rails: every stone a cell with its own tone, tilt and shadow, in two sizes
         vec2 m = vM.xz; float px = max(fwidth(m.x), fwidth(m.y)), tone_ = 0., gap = 0.; vec3 tilt = vec3(0.);
         for (int k = 0; k < 2; k++) { float size = k == 0 ? .062 : .19, there = smoothstep(size * .9, size * .22, px) * (k == 0 ? 1. : .55); if (there <= 0.) continue; vec2 q = m / size + float(k) * 7.3, o = floor(q), who = o; float a = 9., b = 9.;
           for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = o + vec2(x, y); vec2 h = vec2(hash(vec3(c, 1.)), hash(vec3(c, 2.))); float r = length((q - c - h) * vec2(1., .8 + .4 * h.x)); if (r < a) { b = a; a = r; who = c; } else b = min(b, r); }

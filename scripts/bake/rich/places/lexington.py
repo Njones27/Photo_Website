@@ -298,4 +298,4 @@ def blade(text, at, turn, z0):
     t = -math.radians(turn); c, s = math.cos(t), math.sin(t); m.v = [(x * c - y * s + at[0], x * s + y * c + at[1], zz + z0, nx * c - ny * s, nx * s + ny * c, nz, q) for x, y, zz, nx, ny, nz, q in m.v]; return m
 
 
-LEX_PAINTS = [*turf.FIELD_PAINTS]; LEX_PAINTS[1] = [.40, .22, .03, .1]; LEX_PAINTS[4] = [.135, .118, .100, .1, 3]; LEX_PAINTS[13] = [.030, .013, .009, 0, 1]; LEX_PAINTS[5] = [.02, .085, .045, .3]; LEX_PAINTS[6] = [.02, .06, .15, .5]; LEX_PAINTS[7] = [.125, .100, .080, .1, 3]; LEX_PAINTS[2] = [.115, .098, .040, .02]; LEX_PAINTS[8] = [.215, .195, .172, .05, 34]
+LEX_PAINTS = [*turf.FIELD_PAINTS]; LEX_PAINTS[1] = [.40, .22, .03, .1]; LEX_PAINTS[4] = [.135, .118, .100, .1, 3]; LEX_PAINTS[13] = [.030, .013, .009, 0, 1]; LEX_PAINTS[5] = [.02, .085, .045, .3]; LEX_PAINTS[6] = [.02, .06, .15, .5]; LEX_PAINTS[7] = [.125, .100, .080, .1, 3]; LEX_PAINTS[2] = [.115, .098, .040, .02]; LEX_PAINTS[8] = [.215, .195, .172, .05, 42]
