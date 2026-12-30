@@ -69,16 +69,6 @@
   "bytes": 6855680,
   "sha256": "2273ffa0986fb89045e94f7cae5f6766d0118190a4ba2e0cfd6a3d9172186237"
  },
- "cr25-models/0a4d7ee4": {
-  "file": "cr25-models-0a4d7ee4.tar",
-  "bytes": 40960,
-  "sha256": "21c1b0f55726a22786cdebb6f663c22bdd3955243390ff9e55fb5118b23241c6"
- },
- "cr25/b249cc5f": {
-  "file": "cr25-b249cc5f.tar",
-  "bytes": 3840000,
-  "sha256": "47a9ab84ebd0a225b6c11e4d05840cc6aa42dcb8f58d4110f1ed4cdcf2579deb"
- },
  "cr25/e7f50423": {
   "file": "cr25-e7f50423.tar",
   "bytes": 5775872,
@@ -528,11 +518,6 @@
   "file": "senior-photos-5780620b.tar",
   "bytes": 7306240,
   "sha256": "326681143e4b77291d69b299febb4a74f4fad2d10ebcde87284570849f77d27a"
- },
- "senior-photos/b31534ba": {
-  "file": "senior-photos-b31534ba.tar",
-  "bytes": 3461120,
-  "sha256": "16e650593afb29f7da6b56291f232183b83cfcf70b50fb141adbc414e563f915"
  },
  "smokies-models/37309a44": {
   "file": "smokies-models-37309a44.tar",

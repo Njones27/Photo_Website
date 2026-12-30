@@ -144,17 +144,19 @@ export const pools = /* glsl */`in vec3 vM; in vec3 vRel; uniform vec2 uMirrorOn
   void main() { vec3 c = waterAt(vec2(vM.x, -vM.z), vRel, 14., uMirrorOn.x * smoothstep(1.2, .4, abs(vM.y - uMirrorOn.y))); outC = vec4(haze(c, vRel), 1.); }`;
 
 /** Woods too far away for single trees, from the picture from the air: crowns, and the colors of this fall by height and drift. */
-const CANOPY = /* glsl */`uniform vec4 uForest; uniform vec3 uFall;
+const CANOPY = /* glsl */`uniform vec4 uForest; uniform vec3 uFall, uWas[4]; uniform float uAbove;
+  /** The photo from the air in the colors of this place, and from high up in the calm colors it had before. */
+  vec3 asWas(vec3 c) { return uAbove > 0. ? mix(c * uPhoto, max(vec3(dot(uWas[0], c), dot(uWas[1], c), dot(uWas[2], c)) + uWas[3], 0.), uAbove) : c * uPhoto; }
   /** A wood from above, crown by crown (country 3): each a dome with its own color, dark where it meets the next, and even where a pixel holds several. */
   vec3 crowns(vec2 m) { vec2 p = m / 9., e = max(abs(dFdx(p)), abs(dFdy(p))); p += (vec2(texture(uNoise, m / 21.).a, texture(uNoise, m / 21. + .43).a) - .5) * 1.1 + (vec2(texture(uNoise, m / 6.3 + .2).a, texture(uNoise, m / 6.3 + .7).a) - .5) * .75; vec2 i = floor(p), f = p - i, to = vec2(0.); float near = 9., one = 0., two = 0.; // bent by the noise, so that no crown is a neat egg
     for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 o = vec2(float(x), float(y)), q = i + o; vec3 h = fract(vec3(q.xyx) * vec3(.1031, .1030, .0973)); h += dot(h, h.yxz + 33.33); h = fract((h.xxy + h.yzz) * h.zyx); float r = length(o + 1. * h.xy - f) / (.65 + .5 * h.z); if (r < near) { near = r; one = h.z; two = h.x; to = f - o - h.xy; } }
     vec3 leaf = mix(mix(vec3(.30, .52, .60), vec3(1.02, .95, 1.08), smoothstep(.12, .24, one)), mix(vec3(1.45, .95, .55), vec3(2.3, 1.35, .40), smoothstep(.86, .95, one)), smoothstep(.62, .76, one)); float even = smoothstep(.25, 1.1, max(e.x, e.y)), a = texture(uNoise, m / 260.).a, clump = texture(uNoise, m / 4.7).a * .6 + texture(uNoise, m / 1.9 + .3).a * .4, lit = clamp(dot(to, vec2(uSun.x, -uSun.z)) * .8, -.45, .45); // its boughs, and the side toward the sun
     return mix(leaf * (.65 + .6 * two) * (.45 + 1.1 * clump) * (1. + lit) * mix(1.15, .34, smoothstep(.25, 1.05, near + .9 * (clump - .5))), vec3(.80, .74, .62) * (.62 + .5 * smoothstep(.3, .7, a)), even); }
-  vec3 canopy(vec3 c, vec2 m, float d) { if (uForest.x < .5 || uFall.x <= 0.) return c; if (uForest.z > 1.5) { float f = texture(uNoise, m / 7.7).a, g = texture(uNoise, m / .61).a, q = texture(uNoise, m / 2.9 + .3).a; vec3 leaves = mix(vec3(.050, .030, .017), vec3(.170, .090, .040), f * .5 + q * .5) * (.45 + 1.1 * g) * mix(1., 1.6, smoothstep(.5, .68, texture(uNoise, m / 1.3).a)); c = mix(c, tone(leaves * (uSunC * .36 + uAmbC * .5)), smoothstep(700., 200., d)); } float l = dot(c, vec3(.3, .6, .1)), wood = smoothstep(.56, .42, l) * smoothstep(200., 800., d), a = texture(uNoise, m / 830.).a, b = texture(uNoise, m / 410. + .3).a, e = texture(uNoise, m / 2600.).b, side = .6 * smoothstep(.42, .08, abs(vRel.y) / length(vRel)); // from the side the crowns close up, and gaps between them do not show
-    vec3 t = uFall * mix(vec3(.62, .84, .9), vec3(1.30, 1.05, .8), smoothstep(.3, .7, e * .5 + a * .5)) * mix(mix(.10 + 1.9 * smoothstep(.34, .72, a) * (.4 + b), .78, mix(.55, .85, smoothstep(1500., 5000., d)) * step(1.5, uForest.z)), .95, side); if (uForest.z > 2.5) t = uFall * crowns(m) * mix(vec3(.80, .92, .98), vec3(1.15, 1.02, .88), smoothstep(.3, .7, e)); return mix(c, tone(t * (uSunC * .42 * mix(smoothstep(.10, .42, l), .72, side) + uAmbC * .55)) * mix(vec3(1.), uPhoto, .5) * mix(vec3(.62, .72, .95), vec3(1.), smoothstep(.15, .9, uSunC.x)), wood * .9); }`;
+  vec3 canopy(vec3 c, vec2 m, float d) { if (uForest.x < .5 || uFall.x <= 0. || uAbove >= 1.) return c; if (uForest.z > 1.5) { float f = texture(uNoise, m / 7.7).a, g = texture(uNoise, m / .61).a, q = texture(uNoise, m / 2.9 + .3).a; vec3 leaves = mix(vec3(.050, .030, .017), vec3(.170, .090, .040), f * .5 + q * .5) * (.45 + 1.1 * g) * mix(1., 1.6, smoothstep(.5, .68, texture(uNoise, m / 1.3).a)); c = mix(c, tone(leaves * (uSunC * .36 + uAmbC * .5)), smoothstep(700., 200., d)); } float l = dot(c, vec3(.3, .6, .1)), wood = smoothstep(.56, .42, l) * smoothstep(200., 800., d), a = texture(uNoise, m / 830.).a, b = texture(uNoise, m / 410. + .3).a, e = texture(uNoise, m / 2600.).b, side = .6 * smoothstep(.42, .08, abs(vRel.y) / length(vRel)); // from the side the crowns close up, and gaps between them do not show
+    vec3 t = uFall * mix(vec3(.62, .84, .9), vec3(1.30, 1.05, .8), smoothstep(.3, .7, e * .5 + a * .5)) * mix(mix(.10 + 1.9 * smoothstep(.34, .72, a) * (.4 + b), .78, mix(.55, .85, smoothstep(1500., 5000., d)) * step(1.5, uForest.z)), .95, side); if (uForest.z > 2.5) t = uFall * crowns(m) * mix(vec3(.80, .92, .98), vec3(1.15, 1.02, .88), smoothstep(.3, .7, e)); return mix(c, tone(t * (uSunC * .42 * mix(smoothstep(.10, .42, l), .72, side) + uAmbC * .55)) * mix(vec3(1.), uPhoto, .5) * mix(vec3(.62, .72, .95), vec3(1.), smoothstep(.15, .9, uSunC.x)), wood * .9 * (1. - uAbove)); }`;
 
 export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; uniform vec3 uPhoto; ${CANOPY} uniform float uFarSize, uOpen; uniform vec3 uDeep, uDeep2;
-  void main() { vec3 c = canopy(texture(uMap, vec2(vM.x, -vM.z) / uFarSize + .5).rgb * uPhoto, vec2(vM.x, -vM.z), length(vRel) * 100.);
+  void main() { vec3 c = canopy(asWas(texture(uMap, vec2(vM.x, -vM.z) / uFarSize + .5).rgb), vec2(vM.x, -vM.z), length(vRel) * 100.);
     if (uOpen > 0. && vM.y < -1.) { // a sea or great lake carries on past the block
       vec3 v = normalize(vRel), sk = cloudy(vec3(v.x, abs(v.y), v.z), 3.); c = mix(c, mix(mix(uDeep, uDeep2, .5), sk, min(1., (.025 + .975 * pow(1. - min(abs(v.y), 1.), 5.)) * 1.05)), smoothstep(-1., -2., vM.y));
     }
@@ -267,10 +269,10 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
   /** The picture has a pixel for every half metre or two. Closer than that, the real material takes over the detail and the picture keeps the color. */
   float on_(vec2 m) { vec2 e = min(m - uWays.xy + vec2(0., uWays.w), uWays.xy + vec2(uWays.z, 0.) - m); return smoothstep(0., 130., min(e.x, e.y)); }
   vec3 underfoot(vec2 m, vec3 plain, float d) {
-    int made = 0; float on = 0.; plain *= uPhoto;
+    int made = 0; float on = 0.; plain = asWas(plain);
     if (uScrub > 0.) { float clump = smoothstep(.40, .60, texture(uNoise, m / 173.).a * .55 + texture(uNoise, m / 61. + .3).a * .45), bush = smoothstep(.44, .60, texture(uNoise, m / 47. + .7).a * .6 + texture(uNoise, m / 13. + .1).a * .4), leaf = texture(uNoise, m / 5.1).a; // palmetto and low oaks where the aerial photo is too coarse: dark clumps with crisp edges on paler grass. The small ones fade by themselves with distance
-      float green = smoothstep(.0, .05, plain.g - plain.b); plain *= mix(vec3(1.), mix(vec3(1.26, 1.20, 1.10), vec3(.50, .56, .50), bush * (.45 + .55 * clump)) * (.62 + .76 * leaf), uScrub * green * smoothstep(3500., 900., d)); }
-    if (uRich > .5 && uBox.z > 0.) { made = kindAt(m, picture(m, 3.)); vec3 w = made == 2 || on_(m) < .5 ? mix(plain, canopy(plain, m, d), mix(1., uGrow, uWild)) : plain; vec3 b = built(m, plain, d, made, on); plain = mix(w, b, made == 2 && uForest.x > .5 && uFall.x > 0. ? on * smoothstep(1100., 550., d) : on); if (on < .05) made = 0; if (made == 0 && uForest.z > 1.5) return plain; }
+      float green = smoothstep(.0, .05, plain.g - plain.b); plain *= mix(vec3(1.), mix(vec3(1.26, 1.20, 1.10), vec3(.50, .56, .50), bush * (.45 + .55 * clump)) * (.62 + .76 * leaf), uScrub * green * smoothstep(3500., 900., d) * (1. - uAbove)); }
+    if (uRich > .5 && uBox.z > 0. && uAbove < 1.) { made = kindAt(m, picture(m, 3.)); vec3 w = made == 2 || on_(m) < .5 ? mix(plain, canopy(plain, m, d), mix(1., uGrow, uWild)) : plain; vec3 b = built(m, plain, d, made, on); plain = mix(w, b, made == 2 && uForest.x > .5 && uFall.x > 0. ? on * smoothstep(1100., 550., d) * (1. - uAbove) : on * (1. - uAbove)); if (on < .05) made = 0; if (made == 0 && uForest.z > 1.5) return plain; }
     float near = smoothstep(uReach.y, uReach.x, d); if (near <= 0.) return plain;
     float low = uLow01 * smoothstep(420., 40., d);
     vec2 wob = (texture(uNoise, m / 21.).ba - .5) * 3. + (texture(uNoise, m / 5.3 + .2).ba - .5) * 1.2;
@@ -307,8 +309,8 @@ export const cut = {
 
 /** Walls, roofs and landmarks. Surfaces by number: 0 plain, 1 brick, 2 stone, 3 concrete, 4 glass, 5 metal, 6 painted wood, 10 roof, 11 marble or cut stone, 12 glass, 13 metal, 14 paint, 15 a lamp, 16 bronze, 17 polished granite, 18 dull steel, 22 a walk of granite blocks, 23 honed granite. */
 export const solid = {
-  vertexShader: /* glsl */`in float aFoot; in vec4 aN, aC, aFace, aInfo; uniform float uEx; out vec3 vM, vRel, vN; out float vUp, vOpen; flat out vec4 vC, vFace, vInfo; flat out vec3 vStart;
-    void main() { vM = vStart = position; vN = aN.xyz; vFace = aFace; vOpen = aFace.w; vC = aC; vInfo = aInfo; vUp = position.y - aFoot; vec4 w = ${POINT}; vRel = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  vertexShader: /* glsl */`in float aFoot; in vec4 aN, aC, aFace, aInfo; uniform float uEx, uSky, uSize; out vec3 vM, vRel, vN; out float vUp, vOpen; flat out vec4 vC, vFace, vInfo; flat out vec3 vStart;
+    void main() { vM = vStart = position; vN = aN.xyz; vFace = aFace; vOpen = aFace.w; vC = aC; vInfo = aInfo; vUp = position.y - aFoot; vec4 w = ${POINT}; if (uSky < .4 && max(abs(position.x), abs(position.z)) > uSize * .502) w.xyz = vec3(clamp(position.xz, -uSize * .5, uSize * .5), 0.).xzy * ${U}; vRel = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; } // while the block stands alone, nothing floats beside it`,
   fragmentShader: /* glsl */`in vec3 vM, vRel, vN; in float vUp, vOpen; flat in vec4 vC, vFace, vInfo; flat in vec3 vStart; uniform float uWindows, uRich, uGlass; uniform sampler2DArray uScan; uniform sampler2D uMirror; uniform vec4 uWall, uMural, uFlood[6], uFloodLow[6]; uniform vec3 uFloodHigh[6]; uniform vec4 uPitch[4], uPitchSize[4]; uniform vec2 uRes; ${NIGHT}
     /** A photo scan laid around a shape from three sides. x: light and dark, y: worn. bump: which way its grain leans. */
     vec2 wrap(vec3 m, vec3 N, float size, float layer, out vec3 bump) { vec3 w = pow(abs(N), vec3(5.)); w /= w.x + w.y + w.z; vec4 x = texture(uScan, vec3(m.zy / size, layer)), y = texture(uScan, vec3(m.xz / size + .37, layer)), z = texture(uScan, vec3(m.xy / size + .71, layer)); x.zw -= .5; y.zw -= .5; z.zw -= .5;
@@ -616,7 +618,7 @@ export const nooks = { vertexShader: FULL, fragmentShader: /* glsl */`precision 
 /** Last pass: glow, speed blur, the soft dark state behind a photo, and the fade between places. */
 export const post = {
   vertexShader: FULL,
-  fragmentShader: /* glsl */`precision highp float; in vec2 vU; out vec4 outC; uniform sampler2D uT, uB, uN; uniform vec2 uC, uRes; uniform float uNooks, uBlur, uSoft, uDim, uFade, uGlowOn, uFilm, uExpose, uPunch;
+  fragmentShader: /* glsl */`precision highp float; in vec2 vU; out vec4 outC; uniform sampler2D uT, uB, uN; uniform vec2 uC, uRes; uniform float uNooks, uBlur, uSoft, uDim, uFade, uGlowOn, uFilm, uExpose, uPunch, uCalm;
     /** From light to a picture, with a camera's long shoulder: bright things keep their color for a while, then pale (AgX by T. Sobotka, in the short form by B. Wrensch). */
     vec3 develop(vec3 c) {
       c = mat3(.842479062, .042328242, .042375655, .0784336, .878468636, .0784336, .079223745, .079166127, .879142974) * c;
@@ -630,10 +632,10 @@ export const post = {
       else { float r = exp2(uSoft) * 1.6; for (int i = 0; i < 16; i++) { float k = (float(i) + j) / 16., a = k * 40.2; vec2 disc = vec2(cos(a), sin(a)) * sqrt(k) * r * step(.02, uSoft) / uRes; c += textureLod(uT, vU - to * k + disc, uSoft).rgb; } c /= 16.; }
       if (uNooks > 0.) { vec2 p = 1.35 / uRes * 2.; float n = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) n += textureLod(uN, vU + vec2(x, y) * p, 0.).r; c *= mix(1., pow(n / 9., .62), uNooks); }
       if (uGlowOn > 0.) { vec3 g = vec3(0.); for (int l = 0; l < 5; l++) { float r = exp2(float(l)) * 4. * .8; for (int i = 0; i < 4; i++) { float a = (float(i) + j) * 1.5708; g += textureLod(uB, vU + vec2(cos(a), sin(a)) * r / uRes, float(l)).rgb * .25; } } c += g * uGlowOn; }
-      if (uFilm > .5) { c = develop(pow(max(c, 0.), vec3(2.2)) * uExpose * 2.05); // then the last step of a film: strong greens and oranges calmed, the shadows lifted a little and cooled
+      vec3 raw = mix(c, 1. - exp(-(c - .8) * 5.) * .2, step(.8, c)); if (uFilm > .5) { c = develop(pow(max(c, 0.), vec3(2.2)) * uExpose * 2.05); // then the last step of a film: strong greens and oranges calmed, the shadows lifted a little and cooled
         float s = dot(c, vec3(.2126, .7152, .0722)), strong = smoothstep(.08, .55, max(c.r, c.g) - c.b); c = mix(c, vec3(s), (.10 + .26 * strong) * (1. - .55 * uPunch)); c += vec3(.020, .026, .034) * (1. - s) * (1. - s) * (1. - .75 * uPunch);
         if (uPunch > 0.) { vec3 k = clamp(c, 0., 1.), deep = k * k * (3. - 2. * k); k = mix(k, deep, .34); float t = dot(k, vec3(.2126, .7152, .0722)), blue = smoothstep(.0, .25, k.b - max(k.r, k.g)); k = max(t + (k - t) * (1.05 + .30 * blue), 0.); c = mix(c, k, uPunch); } } // the edit the photos got: firm blacks, clean whites, colors that carry
-      else c = mix(c, 1. - exp(-(c - .8) * 5.) * .2, step(.8, c));                                  // roll off softly into white
+      else c = raw; c = mix(c, raw, uCalm);                                  // roll off softly into white
       float l = dot(c, vec3(.3, .6, .1)); c = mix(c, vec3(l), (1. - uDim) * .25) * uDim;
       vec2 q = vU - .5; c *= 1. - dot(q, q) * mix(.55, .24, uPunch); c = mix(vec3(.035, .043, .055), c, uFade); outC = vec4(c + (j - .5) / 255., 1.); }`,
 };
