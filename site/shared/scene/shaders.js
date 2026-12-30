@@ -144,7 +144,7 @@ export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; 
 /** Lawn as it looks from close by. Shared by the ground and the blades that stand on it, so that they have one color. */
 const LAWN = /* glsl */`vec3 lawnAt(vec2 m, float hue) { float wear = textureLod(uNoise, m / 140., 0.).b * .5 + textureLod(uNoise, m / 31. + .3, 0.).b * .35 + textureLod(uNoise, m / 3.7, 1.).a * .15; return mix(vec3(.088, .132, .034), vec3(.190, .205, .072), smoothstep(.25, .8, wear * .7 + hue * .3)); }`;
 
-export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear, uKind; uniform sampler2DArray uDetail; uniform vec3 uBox; uniform vec2 uReach; uniform float uGrow, uCrown, uEdge, uLow01, uFine, uRich, uShore; uniform vec3 uGrade; uniform sampler2D uPaths, uMask; uniform vec4 uWays, uField, uRun[3], uSharp[4]; uniform vec2 uSharpAt[4], uSheet;
+export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear, uKind; uniform sampler2DArray uDetail; uniform vec3 uBox; uniform vec2 uReach; uniform float uGrow, uCrown, uEdge, uLow01, uFine, uRich, uShore, uWild; uniform vec3 uGrade; uniform sampler2D uPaths, uMask; uniform vec4 uWays, uField, uRun[3], uSharp[4]; uniform vec2 uSharpAt[4], uSheet;
   vec3 picture(vec2 m, float soft) {
     vec3 c = texture(uMap, m / uSize + .5, soft).rgb;
     vec2 n = vec2(m.x - uBox.x, m.y - (uBox.y - uBox.z)) / max(uBox.z, 1.), e = min(n, 1. - n); vec3 close = texture(uNear, clamp(n, 0., 1.), soft).rgb;
@@ -202,6 +202,7 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
       mark = max(mark, band(as, 9., 3., ws) * band(near_, 330., 23., wt)); for (int j = 1; j < 4; j++) mark = max(mark, smoothstep(.25 + ws / 3., .25 - ws / 3., abs(fract((as - 5.) / 3.) - .5)) * step(5., as) * step(as, 5. + 3. * float(4 - j)) * band(near_, 152. * float(j) + (j > 1 ? 152. : 0.), 11., wt));
       c = mix(c, mix(r_, vec3(.60, .59, .56), mark * (.62 + .3 * small)), in_); road = max(road, in_); walk *= 1. - in_; }
     float shade = sunny(vM, vec3(0., 1., 0.)), under = 1. - .28 * smoothstep(.9, .2, shade) * step(float(k), 2.5); on = max(on, 0.);
+    on *= 1. - uWild * (k == 2 ? 1. : k == 1 ? .45 : .75) * (1. - max(road, walk)); // seen from high above, the aerial photo keeps its woods and fields
     if (road > .5) k = 6; else if (walk > .5) k = 6; else if (shore > .5) k = 5;
     c *= (uSunC * (max(uLight.y, 0.) * 1.35 + .10) * mix(.25, 1., shade) + uAmbC * 1.25) * under;
     if (uCam > .5) { vec3 v = normalize(vRel), R = reflect(v, normalize(vec3((small - .5) * .16, 1., (mid - .5) * .16))); float hard = max(road, walk * .8), fr = pow(1. - min(abs(v.y), 1.), 5.); c += mix(around(R, .5), pow(skyAt(vec3(R.x, .3, R.z)), vec3(2.2)), smoothstep(40., 160., d)) * vec3(1.06, 1., .90) * (.012 + .11 * fr) * hard * (.30 + 1.3 * small * small) * mix(.55, 1., shade); } // stone and asphalt shine when seen at a low angle
