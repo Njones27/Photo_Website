@@ -23,7 +23,7 @@ function mesh({ index, instances, attributes }) {
   for (const [k, a] of Object.entries(attributes)) g.setAttribute(k, new (a.each ? T.InstancedBufferAttribute : T.BufferAttribute)(a.array, a.size, a.normalized)); return g;
 }
 /** The materials, trees and noise every place shares. Fetched once, however many places are shown. */
-let packed = null, scanned = null, sketched = null, wooded = null; const crowns = hd => wooded ??= work('crowns', { hd }).catch(e => { wooded = null; throw e; }); const shareds = () => packed ??= work('shared').catch(e => { packed = null; throw e; }), scans = hd => scanned ??= work('scans', { hd }).catch(e => { scanned = null; throw e; }), sketches = () => sketched ??= work('drawn').catch(e => { sketched = null; throw e; });
+let packed = null, scanned = null, sketched = null, wooded = null; const crowns = hd => wooded ??= work('crowns', { hd }).catch(e => { wooded = null; throw e; }); const shareds = hd => packed ??= work('shared', { hd }).catch(e => { packed = null; throw e; }), scans = hd => scanned ??= work('scans', { hd }).catch(e => { scanned = null; throw e; }), sketches = () => sketched ??= work('drawn').catch(e => { sketched = null; throw e; });
 
 /** Can this device draw, smoothed, into numbers above 1? Then lamps and glints can glow. */
 function halfFloats(gl) {
@@ -55,7 +55,7 @@ export function createStage(canvas, box) {
     uGrow: num(), uOpen: num(), uLow01: num(), uCrown: num(), uEdge: num(), uBox: vec(), uNear: val(blank), uKind: val(blank), uPaths: val(blank), uWays: val(new T.Vector4()), uSharp: val([0, 1, 2, 3].map(() => new T.Vector4())), uSharpAt: val([0, 1, 2, 3].map(() => new T.Vector2())), uSheet: val(new T.Vector2()), uMural: val(new T.Vector4()), uField: val(new T.Vector4()), uRun: val([0, 1, 2].map(() => new T.Vector4())), uRich: num(), uWild: num(), uShore: num(), uDetail: val(flatStack), uScan: val(flatStack), uHero: val(new T.Vector4()), uHeroWay: val(new T.Vector2()), uTrees: val(blank), uForest: val(new T.Vector4()), uRock: vec(), uFall: vec(), uReach: val(new T.Vector2(...LOOK.detail)), uFine: num(1), uGrade: vec(), uPhoto: vec(), uScale: num(1), uFarSize: num(1), uLeaf: vec(), uWindows: num(), uWall: val(new T.Vector4()),
     uMask: val(blank), uDeep: vec(), uDeep2: vec(), uBank: vec(), uShallow: vec(), uGlint: vec(), uA: num(1), uPx: num(1), uMirror: val(mirror.texture), uMirrorOn: val(new T.Vector2()), uRes: val(new T.Vector2()), uZoom: val(new T.Vector2()), uTrailA: num(), uJet: num(),
   };
-  Object.assign(own, { uNight: val(flatStack), uNightBox: val(new T.Vector4(0, 0, 0, 0)), uShineAt: val(Array.from({ length: 6 }, () => new T.Vector4())), uShine: val(Array.from({ length: 6 }, () => new T.Vector3())), uFlood: val(Array.from({ length: 6 }, () => new T.Vector4())), uFloodLow: val(Array.from({ length: 6 }, () => new T.Vector4())), uFloodHigh: val(Array.from({ length: 6 }, () => new T.Vector3())) }); // see night.js
+  Object.assign(own, { uNight: val(flatStack), uNightBox: val(new T.Vector4(0, 0, 0, 0)), uShineAt: val(Array.from({ length: 6 }, () => new T.Vector4())), uShine: val(Array.from({ length: 6 }, () => new T.Vector3())), uFlood: val(Array.from({ length: 6 }, () => new T.Vector4())), uFloodLow: val(Array.from({ length: 6 }, () => new T.Vector4())), uFloodHigh: val(Array.from({ length: 6 }, () => new T.Vector3())) }); own.uDusk = own.uWindows; own.uStreak = num(); // see night.js
   const groundMap = val(blank), farMap = val(blank), scene = new T.Scene(), meshes = {}, empty = new T.BufferGeometry();
   const surface = (name, order, Kind, { uMap, ...o }) => {
     const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: S.VERT, ...o, uniforms: { ...shared, ...own, ...(uMap && { uMap }) }, fragmentShader: S.COMMON + 'out vec4 outC;\n' + o.fragmentShader });
@@ -118,7 +118,7 @@ export function createStage(canvas, box) {
   /* ---------- places ---------- */
   /** Download a place and build its meshes. Nothing is on the graphics card until show(). Pass a signal to give up early. */
   async function load(url, signal) {
-    shareds().catch(() => {}); const p = await work('place', { url: new URL(url, location.href).href, quality }, signal), { meta, pictures } = p, geo = {}, tex = {}, made = {}; await shareds(); await (meta.rich ? scans(quality.hd) : sketches()); if (meta.rich?.forest) await crowns(quality.hd);
+    shareds(quality.hd).catch(() => {}); const p = await work('place', { url: new URL(url, location.href).href, quality }, signal), { meta, pictures } = p, geo = {}, tex = {}, made = {}; await shareds(quality.hd); await (meta.rich ? scans(quality.hd) : sketches()); if (meta.rich?.forest) await crowns(quality.hd);
     const free = () => { made.jets?.dispose(); made.sparks?.dispose(); for (const g of Object.values(geo)) g.dispose(); for (const t of Object.values(tex)) t.dispose(); for (const x of Object.values(pictures)) for (const { p } of x.list) p.close(); };
     try {
       for (const [k, g] of Object.entries(p.geo)) if (k !== 'groundLow') geo[k] = mesh(g); geo.groundLow = mesh({ index: p.geo.groundLow.index, attributes: {} }); geo.groundLow.setAttribute('position', geo.ground.attributes.position); // the same corners
@@ -140,7 +140,7 @@ export function createStage(canvas, box) {
     try {
       check(signal); const full = t => { t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; return t; };
       if (own.uDetail.value === flatStack) {
-        const { stones: a, noise: c } = await shareds(); check(signal);
+        const { stones: a, noise: c } = await shareds(quality.hd); check(signal);
         const d = full(new T.DataArrayTexture(null, a.w, a.h, a.n)), n = full(new T.DataTexture(null, c.w, c.h)); d.wrapS = d.wrapT = n.wrapS = n.wrapT = T.RepeatWrapping; d.anisotropy = aniso;
         try { await putNumbers(n, c.data, signal); await putNumbers(d, a.data, signal); } catch (e) { for (const t of [d, n]) t.dispose(); throw e; }
         own.uDetail.value = d; shared.uNoise.value = n;
@@ -276,7 +276,7 @@ export function createStage(canvas, box) {
     const { geo } = now, around = pose.spot ?? 0, away = Math.hypot(pose.pos.x - spot.pos.x * U, pose.pos.z - spot.pos.z * U, pose.pos.y - spot.pos.y * U) / U, by = can.near && pose.trees > .5 ? 1 - smooth(LOOK.heroReach * .45, LOOK.heroReach, away) : 0; own.uHero.value.set(spot.pos.x, spot.pos.z, now.reach?.[around] ?? 0, geo['hero' + around] ? by : 0); postU.uExpose.value = mix(1, spot.expose ?? 1, pose.sky > .9 && meta.rich ? 1 - smooth(4, 70, away) : 0); own.uHeroWay.value.set(Math.sin(spot.yaw / 180 * Math.PI), -Math.cos(spot.yaw / 180 * Math.PI));
     for (const k of ['grass', 'hero']) meshes[k].geometry = geo[k + around] ?? empty;
     const on = { sky: true, ground: true, cut: pose.sky < .5, water: meta.water, pools: geo.pools, solid: geo.solid, trees: geo.trees && pose.trees > .01, bulbs: geo.bulbs && pose.sky > .3, grass: by > .01 && geo['grass' + around], hero: by > .01 && geo['hero' + around], far: geo.far && pose.sky > .34, trail: geo.trail && pose.trail > .01, dots: pose.mark > .01, stems: pose.mark > .01 }; if (only && only !== 'mirror') for (const k in meshes) on[k] = k === only && (on[k] || !/grass|hero/.test(k));
-    const level = spot.mirror === undefined ? 0 : spot.mirror - meta.base_m, high = pose.pos.y / U / pose.ex - level, wet = (meta.water || geo.pools) && pose.sky > .5 && can.mirror ? (1 - smooth(...LOOK.mirrorBelow, high)) * (high > .1 ? 1 : 0) * (pose.level ?? 1) : 0; own.uMirrorOn.value.set(0, level);
+    const level = spot.mirror === undefined ? 0 : spot.mirror - meta.base_m, high = pose.pos.y / U / pose.ex - level, wet = (meta.water || geo.pools) && pose.sky > .5 && can.mirror ? (1 - smooth(...spot.mirrorBelow ?? LOOK.mirrorBelow, high)) * (high > .1 ? 1 : 0) * (pose.level ?? 1) : 0; own.uMirrorOn.value.set(0, level); own.uStreak.value = spot.streaks ?? 0;
     if (flash) shared.uAmbC.value.add(flash); // bursts light the ground and what stands on it
     const walls = pose.sky > .9 && geo.solid && can.mirror ? (pose.ends ?? []).flatMap(i => { const q = path.spots[i], w = q.wall; return w ? (w[0].length ? w : [w]).map(l => [q, toWall(l, pose.pos.x / U, -pose.pos.z / U), l]) : []; }).sort((p, q) => p[1] - q[1]) : [], [walled, off, line] = walls[0] ?? []; // one mirror at a time: the nearest wall, softly handed over where two meet
     const wall = walled && (wet < .01 || spot === walled || walled.via) ? (1 - smooth(14, 30, off)) * (walls[1] ? smooth(0, 1, walls[1][1] - off) : 1) : 0; own.uWall.value.w = 0; if (now.tex.dome) shared.uEnv.value = (now.tex['around' + around] ?? envMap).texture; // a polished wall takes the place of the water at its spot

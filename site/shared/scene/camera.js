@@ -43,7 +43,7 @@ export function cameraPath(place) {
   }
   const CENTER = new T.Vector3(-150, 0, 150).multiplyScalar(scale * U);
   const pose = { pos: v(), quat: new T.Quaternion(), k: 1, cx: 0, cy: 0, sky: 0, ex: 1, trees: 0, mark: 1, trail: 0, spot: 0, ends: [0], level: 1 }; // ends: the spots the camera is between; spot: the nearest one; level: how far the water's own height can be trusted between two spots
-  const lens = (s, { vw, vh, photo }) => s === spots[0] ? Math.tan(rad(s.hfov / 2)) / (photo.w / 2) : Math.tan(rad(Math.max(s.hfov, LOOK.minLens) / 2)) / (Math.max(vw, vh * .9) / 2);
+  const lens = (s, { vw, vh, photo }) => s === spots[0] ? Math.tan(rad(s.hfov / 2)) / (photo.w / 2) : Math.tan(rad(Math.max(s.hfov, s.minLens ?? LOOK.minLens) / 2)) / (Math.max(vw, vh * .9) / 2);
 
   /** From the overview (t = 0) to a spot (t = 1). Distance shrinks by a steady ratio, so the drop feels even all the way in. */
   function descend(t, spot, az0, size) {
