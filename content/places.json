@@ -484,10 +484,10 @@
   "bytes": 7014400,
   "sha256": "88e86482f1c7c554cc4fdb9636e63d536d3259b395915d647bddec026292a3e8"
  },
- "seafair-models/c328b7ec": {
-  "file": "seafair-models-c328b7ec.tar",
-  "bytes": 3543040,
-  "sha256": "3acedfc3e560700e4a2e3f9f44bf2997eb1aaa580e460e2126994f964a994886"
+ "seafair-models/c56202d9": {
+  "file": "seafair-models-c56202d9.tar",
+  "bytes": 3911680,
+  "sha256": "638a1bb188a2298a64e8d826b345e14343ba61e22526a49377aaf6c0e778f42c"
  },
  "seafair/96a60d93": {
   "file": "seafair-96a60d93.tar",
@@ -499,10 +499,10 @@
   "bytes": 8752640,
   "sha256": "aea09a0b1366712090bf294f6be61189528ce32eeb1cf95038267b39a880b74e"
  },
- "seattle-city-models/ed235fae": {
-  "file": "seattle-city-models-ed235fae.tar",
-  "bytes": 4157440,
-  "sha256": "bcf4d790784ed3845605a343771827acdd57b3486261238e133dceafe3808c63"
+ "seattle-city-models/d534e7ff": {
+  "file": "seattle-city-models-d534e7ff.tar",
+  "bytes": 4392960,
+  "sha256": "8d8d61f6e8528e0af0f7ade97666f40e03c85439770afcc1a2e6fcd9e7696518"
  },
  "seattle-lake-models/a94e4c92": {
   "file": "seattle-lake-models-a94e4c92.tar",
