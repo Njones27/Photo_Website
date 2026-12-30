@@ -36,7 +36,7 @@ def raster(shapes,x0=X0,y1=Y1,size=(N,NT),k=k):
 def make():
     S=[a for a in load('segment') if a['g'].intersects(B)]; road,walk=[],[]
     for a in S:
-        if a['subtype']!='road': continue
+        if a['subtype']!='road' or a.get('id') in CFG.get('without',[]): continue      # ways a place script lays by itself
         c=a['class']; w=width(a); low=any((r.get('value') or 0)<0 for r in a.get('level_rules') or [])
         if not w or low: continue
         one=any((r.get('access_type')=='denied' and (r.get('when') or {}).get('heading')=='backward') for r in a.get('access_restrictions') or [])
@@ -50,6 +50,7 @@ def make():
     walk+=[a['g'] for a in L if a.get('class') in('pedestrian','plaza') and a['g'].area>1]
     for q,w in CFG.get('roads',[]): road.append(shapely.LineString(q).buffer(w/2,quad_segs=6))      # what the map does not have: [[x, y], ...] and how wide
     for q,w in CFG.get('walks',[]): walk.append(shapely.LineString(q).buffer(w/2,quad_segs=6))
+    if CFG.get('round'): u=shapely.union_all(road); road=[u.buffer(CFG['round']).buffer(-CFG['round'])]+[]      # the corners of junctions, in metres
     return road,walk
 def sdf(m,k=k): # a strip at a time with 8 metres to spare, because nothing further than 6 is kept
     out=np.zeros(m.shape,'f4'); far=int(8*k)
