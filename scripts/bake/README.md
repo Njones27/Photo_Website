@@ -144,7 +144,7 @@ Limits, compressed, without posters: 3.5 MB for the files a phone reads, 8 MB fo
 A place with a `rich` part in its `place.json` has clean streets and lawns, a photographed sky, and models made with Blender. Washington, D.C. (`dc`) is the first and the level every other place is measured against.
 
 ```
-pip install bpy numpy scipy pillow shapely rasterio pyarrow mapbox_earcut      # bpy is Blender 5.3 as a Python package
+pip install bpy numpy scipy pillow shapely rasterio pyarrow mapbox_earcut scikit-image      # bpy is Blender 5.3 as a Python package
 node scripts/places.mjs fetch <album id>                    # the format 2 place it starts from
 cd scripts/bake/rich
 PLACE=<album id> python3 where.py <lat> <lng>               # only when the middle of the place is not in stories.json: any point within 4 km of it
@@ -178,6 +178,7 @@ Each place has up to three files, and `make.py` works without them:
 | `grade` | `[how much of its color the picture from the air loses, red, green, blue]`, for places whose aerial photo was painted in another season |
 | `forest` | the scanned forest of `woods.py`, see below |
 | `widths`, `unpaved`, `gravel`, `roads`, `walks` | for `paths.py`: metres across by class of road, classes that are gravel, boxes where every way is gravel, and more lines `[[[x, y], ...], width]` |
+| `round`, `without` | for `paths.py`: metres by which road junctions are rounded, and map ids of roads that the place script lays itself |
 | `pixels` | sizes of `near-hd.webp` and `near.webp`, 2048 and 1024 when left out |
 | `crowns` | `[[width, height] in a wood, [width, height] elsewhere]`, how much larger trees are than the survey says. Places seen from high above need about 1.4 wide in a wood |
 | `leaves` | `[how vivid, how light]`, a change to the colors of the trees |
