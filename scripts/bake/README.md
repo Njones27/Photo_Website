@@ -177,6 +177,7 @@ Each place has up to three files, and `make.py` works without them:
 | `pixels` | sizes of `near-hd.webp` and `near.webp`, 2048 and 1024 when left out |
 | `crowns` | `[[width, height] in a wood, [width, height] elsewhere]`, how much larger trees are than the survey says. Places seen from high above need about 1.4 wide in a wood |
 | `leaves` | `[how vivid, how light]`, a change to the colors of the trees |
+| `lightness` | how light walls and roofs are, 1 as measured. A town seen from high above turns nearly white without it, about .55 |
 | `grade`, `grade_far` | `[red, green, blue, how vivid, contrast]`, a change to the pictures from the air, and to that of the land around the block. `ground.webp` needs a `quality` for it |
 | `wild` | 0 to 1: how much woods and fields keep the aerial photo instead of drawn ground. For places seen from high above |
 | `quality` | WebP quality of the pictures from the air, by file name. This is where most of the weight is |
