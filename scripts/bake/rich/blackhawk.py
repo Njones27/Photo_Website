@@ -130,7 +130,7 @@ def engine_words(m, x, lean, ez):
     for g in shapes:
         for t in triangles(g):
             f = []
-            for u, v in t: q = 6.25 - x * u * -1 if x < 0 else 6.25 - u; q = 6.25 + (u if x < 0 else -u); a = math.asin(max(-.95, min(.95, (v - .02) / .42))); r = .432; f.append((x * (lean(q)[0] + r * math.cos(a)), Y(q), lean(q)[1] + r * math.sin(a)))
+            for u, v in t: q = 6.25 - x * u * -1 if x < 0 else 6.25 - u; q = 6.25 + (u if x < 0 else -u); a = math.asin(max(-.95, min(.95, (v - .02) / .42))); r = .446; f.append((x * (lean(q)[0] + r * math.cos(a)), Y(q), lean(q)[1] + r * math.sin(a)))
             n = np.cross(np.subtract(f[1], f[0]), np.subtract(f[2], f[0])); m.face(f if n[0] * x > 0 else f[::-1], FAINT)
 
 

@@ -141,6 +141,15 @@ def paved(m, shape, z, lift, mat, cell=3.):
     return m
 
 
+def bare(shape):
+    """No blades of grass grow here: marks the place in the map of ground kinds, which make.py's step `paths` has drawn."""
+    from data import P, WORK
+    from PIL import Image, ImageDraw
+    q = P["near"]; im = Image.open(WORK + "/kind.png"); k = im.width / q["size_m"]; d = ImageDraw.Draw(im)
+    for g in getattr(shape, "geoms", [shape]): d.polygon([((x - q["x"]) * k, (q["y"] - y) * k) for x, y in g.exterior.coords], fill=6)
+    im.save(WORK + "/kind.png", optimize=True)
+
+
 def bin_(fine=True): m = Mesh(); m.lathe([(.28, 0), (.30, .85), (.32, .86), (.32, .95), (.22, 1.05), (0, 1.07)], 12, DARK); return m
 
 
@@ -164,7 +173,7 @@ def engineering(kit):
     solid = shapely.union_all([shapely.Polygon(r) for r in (TOWER, RALPH, RAYMOND, *BEDS)]); plaza = shapely.Polygon([(-204, 499.5), (-217, 513.6), (-226.5, 524), (-224, 536), (-216, 540), (-206, 541), (-199, 533), (-199.2, 530.4), (-190, 519)]); floor_ = court.union(plaza).buffer(.3, join_style=2).difference(solid.buffer(-.1))
     m = paved(Mesh(), floor_, z, .07, RED_WALK); world("brick-court", m, n=12, reach=5, longest=9, yaw=-41.5)
     strip_ = shapely.Polygon([(-151.5, 522.9), (-113.8, 480.1), (-111.7, 483.4), (-115.8, 487.6), (-150.8, 526.2), (-153.5, 527.5)]).difference(solid); m = paved(Mesh(), strip_, z, .06, PALE); world("arcade-walk", m, n=12, reach=4, longest=9)
-    m = beds(floor); world("court-beds", m, n=20, reach=4)
+    bare(floor_.union(strip_).buffer(1.2)); m = beds(floor); world("court-beds", m, n=20, reach=4)
     m = Mesh()
     for w in WALKS:
         for a, b in zip(w, w[1:]):
