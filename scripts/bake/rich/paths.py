@@ -1,9 +1,20 @@
-"""Roads and paths as distance pictures, sharp at any size: the near square and on south past the airport, left half roads, right half walks, gray = 128 + 20 a metre inward.
-Under them the places people walk past are drawn once more, larger. Writes WORK/paths-hd.webp, paths-phone.webp and sharp.json."""
+"""Roads and paths as distance pictures, sharp at any size: the `ways` box of the settings (the near square when left out), left half roads, right half walks, gray = 128 + 20 a metre inward.
+Under them the places people walk past are drawn once more, larger: the `sharp` boxes of the settings, or a box around each spot when left out. Writes WORK/paths-hd.webp, paths-phone.webp and sharp.json."""
 from data import *
 from shapely.geometry import box; from PIL import Image, ImageDraw; from scipy.ndimage import distance_transform_edt as edt
-X0,Y1,SZ,TALL=-2477,1528,4000,6000; N=8192; NT=N*TALL//SZ; k=N/SZ      # washington.json has the same numbers as `ways`
-ZOOM=2.6; SHARP=((-1330,1330,1535,510),(-420,-1480,480,380),(-960,-2010,300,380))      # x and y of the top left corner, width and height, drawn ZOOM times as large as the rest
+X0,Y1,SZ,TALL=CFG.get('ways') or [P['near'][k] for k in ('x','y','size_m','size_m')]; N=8192; NT=N*TALL//SZ; k=N/SZ
+ZOOM=CFG.get('zoom',2.6)
+def around():
+    """A box around every spot that shows ground, up to four, spots near each other together."""
+    out=[]
+    for s in P['spots']:
+        if P.get('wide') or s.get('sky') or not(X0+60<s['x']<X0+SZ-60 and Y1-TALL+60<s['y']<Y1-60): continue
+        t=np.radians(s['yaw']); x,y=s['x']+70*np.sin(t),s['y']+70*np.cos(t); q=[max(X0,x-150),max(Y1-TALL,y-150),min(X0+SZ,x+150),min(Y1,y+150)]
+        near=next((r for r in out if min(q[2],r[2])-max(q[0],r[0])>120 and min(q[3],r[3])-max(q[1],r[1])>120 and max(q[2],r[2])-min(q[0],r[0])<560 and max(q[3],r[3])-min(q[1],r[1])<560),None)
+        if near: near[:]=[min(q[0],near[0]),min(q[1],near[1]),max(q[2],near[2]),max(q[3],near[3])]
+        elif len(out)<4: out.append(q)
+    return [tuple(int(round(v)) for v in (a,d,c-a,d-b)) for a,b,c,d in out]
+SHARP=[tuple(q) for q in CFG['sharp']] if 'sharp' in CFG else around()      # x and y of the top left corner, width and height, drawn ZOOM times as large as the rest
 B=box(X0-20,Y1-TALL-20,X0+SZ+20,Y1+20)
 W=dict(motorway=11.5,trunk=11.5,primary=11,secondary=11,tertiary=10,residential=9,unclassified=8,service=5.5,living_street=6,
        footway=2.6,path=2,cycleway=3.2,pedestrian=6,steps=3,track=3)
@@ -49,8 +60,8 @@ def packed():      # the sharp ones in rows under the map: where the corner of e
     return at,int(y+tall)
 if __name__=='__main__':
     shapes=make(); from multiprocessing import Pool; D=np.stack(Pool(2).map(sdf,[raster(q) for q in shapes])).reshape(2,NT//2,2,N//2,2).mean((2,4)); gray_=lambda D:np.clip(np.round(128+D*20),48,255).astype('u1'); v=gray_(D)      # 4 metres outside is far enough, and flat ground costs nothing
-    at,total=packed(); k2=6; near=[[gray_(sdf(raster(q,x,y,(int(w*k2),int(h*k2)),k2),k2)) for q in shapes] for x,y,w,h in SHARP]
-    json.dump(dict(total=total,zoom=ZOOM,at=[[*q,round(X0+x,2),round(Y1-y,2)] for q,(x,y) in zip(SHARP,at)]),open(WORK+'/sharp.json','w'))
+    at,total=packed() if SHARP else ([],TALL); k2=6; near=[[gray_(sdf(raster(q,x,y,(int(w*k2),int(h*k2)),k2),k2)) for q in shapes] for x,y,w,h in SHARP]
+    json.dump(dict(total=total,zoom=ZOOM,at=[[*q,round(X0+x,2),round(Y1-y,2)] for q,(x,y) in zip(SHARP,at)]),open(WORK+'/sharp.json','w')) if SHARP else open(WORK+'/sharp.json','w').write('null')
     for n,name,q in((3072,'hd',76),(1792,'phone',66)):
         px=n/SZ; im=[]
         for x,far in enumerate(v):
