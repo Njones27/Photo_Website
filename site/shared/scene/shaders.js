@@ -136,9 +136,43 @@ const WATER = /* glsl */`uniform vec3 uDeep, uDeep2, uBank, uShallow, uGlint, uW
     if (uWaves > 1.) { float a = texture(uNoise, m / vec2(1.7, .9)).a * .5 + texture(uNoise, m.yx / vec2(.71, 1.3) + .3).b * .5, lane_ = texture(uNoise, m / vec2(90., 37.)).r; c += uGlint * .55 * smoothstep(.54, .63, a) * smoothstep(.36, .56, lane_) * smoothstep(3., 14., d) * smoothstep(900., 120., d); } // small bright faces of the ripples, in drifting lanes
     return c;
   }`;
-export const water = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMask; uniform vec2 uMirrorOn; ${WATER}
+/** Swell and breaking waves off an open beach. The sea stays one flat plate: the view ray is followed from above the highest crest down to the wave it meets, so crests stand up, hide what lies behind them and carry their foam.
+ *  uSurf: a point on the edge of the water, and the way out to sea. uSurfAt: height of a breaker, how far out the last bar lies, and where along the beach it is (metres to the right of the point, looking out), and the length of that bar. */
+const SURF = /* glsl */`uniform vec4 uSurf, uSurfAt; const float ROW = 31.;
+  float grain(vec2 p) { return textureLod(uNoise, p, 0.).a; }
+  vec2 onBeach(vec2 m) { vec2 q = m - uSurf.xy; return vec2(dot(q, uSurf.zw), dot(q, vec2(-uSurf.w, uSurf.z))); }      // metres out to sea, metres along
+  vec3 breaker(vec2 q) { // the row a point belongs to, how far it lies behind the crest, and how high that crest is here
+    float wob = sin(q.y * .021 + 1.3) * 5. + sin(q.y * .057 + .4) * 1.7 + sin(q.y * .19) * .45 + sin(q.y * .43 + 2.) * .16, u = q.x + wob, k = floor(u / ROW), a = .5 + .24 * sin(q.y * .043 + k * 2.4) + .17 * sin(q.y * .101 + k * 4.1) + .07 * sin(q.y * .31 + k), bar = uSurfAt.y / ROW - .5 - k;
+    float beach = smoothstep(3.6, .6, k) * step(-.5, k) * smoothstep(75., 45., q.y - q.x * .1) * smoothstep(-900., -600., q.y), out_ = exp(-bar * bar * 1.6) * smoothstep(uSurfAt.w, uSurfAt.w * .45, abs(q.y - uSurfAt.z));
+    return vec3(k, u - k * ROW, (.16 + max(beach * .75, out_)) * smoothstep(.12, .78, a + .14 * max(beach, out_))); }
+  float swell(vec2 m) { // height of the water in metres
+    vec2 q = onBeach(m); vec3 w = breaker(q); float x = w.y - 6.; float crest = x < 0. ? smoothstep(-3.3, .2, x) : exp(-x / 5.2); crest *= smoothstep(ROW, ROW * .72, w.y);
+    vec2 y = q.yx, o = mat2(.94, .34, -.34, .94) * y; float low = (textureLod(uNoise, y / vec2(210., 104.), 0.).r - .5) * .74 + (textureLod(uNoise, o / vec2(150., 70.) + .3, 0.).g - .5) * .50 + (textureLod(uNoise, o / vec2(230., 118.) + .6, 0.).b - .5) * .26 + (textureLod(uNoise, y / vec2(150., 86.) + .1, 0.).a - .5) * .085;
+    float torn = textureLod(uNoise, y / 74., 0.).b * .65 + textureLod(uNoise, y / 52., 0.).a * .35 - .5; return crest * w.z * uSurfAt.x * (1. + torn * 1.1 * smoothstep(.45, .8, w.z)) + low * smoothstep(-2., 24., q.x); }
+  /** The sea near the visitor: where the ray meets it, its slope, and how much foam lies there. */
+  vec4 surfAt(inout vec2 m, vec3 rel, float d, out float fine) {
+    vec2 back = vec2(-rel.x, rel.z) * 100.; float eye = max(-rel.y * 100. / uEx, .5), top = min(uSurfAt.x + .35, eye * .9), low = -.45, z0 = top; vec2 at = m + back * (top / eye);
+    for (int i = 1; i <= 26; i++) { float z = mix(top, low, float(i) / 26.); vec2 p = m + back * (z / eye); float h = swell(p);
+      if (h >= z) { float up = z0, down = z; for (int j = 0; j < 5; j++) { float mid = (up + down) * .5; if (swell(m + back * (mid / eye)) >= mid) down = mid; else up = mid; } at = m + back * (down / eye); break; } z0 = z; at = p; }
+    fine = smoothstep(520., 160., d); m = mix(m, at, fine);
+    float e = .16 + d * .005; vec2 g = vec2(swell(m + vec2(e, 0.)) - swell(m - vec2(e, 0.)), swell(m + vec2(0., e)) - swell(m - vec2(0., e))) / (2. * e) * fine;
+    vec2 q = onBeach(m); vec3 w = breaker(q); float x = w.y - 6., broke = smoothstep(.42, .78, w.z);
+    float up = swell(m); vec2 y = vec2(q.y, q.x * .8 + up * 1.5); float a = texture(uNoise, y / 61.).b, b = texture(uNoise, mat2(.8, .6, -.6, .8) * y / 47.).a, c = texture(uNoise, mat2(.6, .8, -.8, .6) * y / 17.).a, lump = clamp((a * .40 + b * .36 + c * .24 - .5) * 1.9 + .5, 0., 1.);
+    float run = (a - .5) * 6. + (b - .5) * 3.2, roll = smoothstep(-4.2, -2.2, x + run * .55) * smoothstep(2.6, .3, x + run * .5), white = smoothstep(.34, .62, roll * (.35 + .65 * broke) * (.62 + .62 * lump)) * smoothstep(.18, .42, w.z);      // the crest that spills down its front
+    float cells = abs(texture(uNoise, m / 88. + .2).b - .5) + abs(texture(uNoise, m.yx / 64.).a - .5) * .55, net = smoothstep(.13, .015, cells) * (.35 + 1.1 * b);      // the thin net of old foam that a wave leaves behind it
+    float left = smoothstep(.25, .75, w.z) * smoothstep(-1., 1.5, x) * smoothstep(17., 3., x), ahead = smoothstep(1.6, .2, w.x) * step(-.5, w.x) * .5 * smoothstep(70., 40., q.y) * smoothstep(-900., -600., q.y);
+    white = max(white, net * clamp(max(left, ahead), 0., 1.) * .85); return vec4(g, clamp(white, 0., 1.), lump); }`;
+export const water = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMask; uniform vec2 uMirrorOn; uniform float uEx; ${WATER} ${SURF}
   void main() { vec2 m = vec2(vM.x, -vM.z); float s = (texture(uMask, m / uSize + .5).r * 255. - 128.) / 2.2 + (texture(uNoise, m / 9.).a - .5) * .9; if (s < -2.) discard;
-    vec3 c = waterAt(m, vRel, s, uMirrorOn.x);
+    float d = length(vRel) * 100.; vec3 c;
+    if (uSurfAt.x > 0. && d < 1500.) {
+      float fine; vec2 p = m; vec4 f = surfAt(p, vRel, d, fine); vec3 n = normalize(vec3(-f.x, 1., f.y)), v = normalize(vRel);
+      c = waterAt(p, vRel, s, uMirrorOn.x); float near_ = 1.7 * smoothstep(260., 20., d); vec3 r = waves(p, d); r = normalize(vec3(n.x + r.x * near_, 1., n.z + r.z * near_)); float facing = clamp(dot(-v, r), 0., 1.), fr = .02 + .98 * pow(1. - facing, 5.); vec3 R = reflect(v, r); R.y = abs(R.y) + .09;
+      vec3 deep = mix(uDeep, uDeep2, .5) * (.75 + .5 * smoothstep(-.3, 1.2, swell(p))), open_ = mix(deep, cloudy(R, 3.) * mix(uWater, vec3(1.), .35), min(1., fr * .95)); c = mix(c, open_, fine * .94);
+      float bump = texture(uNoise, p / 30. + vec2(.004, 0.)).a - texture(uNoise, p / 30. - vec2(.004, 0.)).a; vec3 L = normalize(uLight + vec3(0., .25, 0.)), N = normalize(n + vec3(bump * 1.6, 0., (f.w - .5) * 1.4)); float lit = clamp(dot(N, L), 0., 1.) * .8 + .2 * clamp(dot(v, L), 0., 1.);
+      vec3 foam = vec3(.82, .87, .90) * (uAmbC * 1.55 + uSunC * lit * .55) * (.30 + 1.25 * f.w);
+      float edge = smoothstep(3.2, .4, abs(s - .4 - (f.w - .5) * 3.)) * smoothstep(900., 200., d); c = mix(c, foam, max(f.z, edge * smoothstep(.40, .62, f.w)) * smoothstep(1500., 500., d) * .94);
+    } else c = waterAt(m, vRel, s, uMirrorOn.x);
     outC = vec4(haze(c, vRel), smoothstep(-.8, .4, s) * mix(.62, 1., smoothstep(0., 9., s))); }`;
 export const pools = /* glsl */`in vec3 vM; in vec3 vRel; uniform vec2 uMirrorOn; ${WATER}
   void main() { vec3 c = waterAt(vec2(vM.x, -vM.z), vRel, 14., uMirrorOn.x * smoothstep(1.2, .4, abs(vM.y - uMirrorOn.y))); outC = vec4(haze(c, vRel), 1.); }`;

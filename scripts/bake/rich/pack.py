@@ -22,7 +22,7 @@ def graded(im, n):      # `grade` in the settings: [red, green, blue, how vivid,
     c = np.asarray(im).astype("f4") / 255; l = (c @ np.array([.3, .6, .1], "f4"))[..., None]; c = (l + (c - l) * g[3]) * np.array(g[:3], "f4"); m = c.mean(); c = m + (c - m) * g[4]; return Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype("u1"))
 
 
-out = {n: get(src + n) for n in os.listdir(src)}; photo = lambda n, size=None: (lambda im: im.resize((size, size), Image.LANCZOS) if size else im)(graded(Image.open(f"{W}/own-{n}" if have(f"own-{n}") else src + n).convert("RGB"), n))
+out = {n: get(f"{W}/own-{n}" if n == "water.png" and have("own-water.png") else src + n) for n in os.listdir(src)}; photo = lambda n, size=None: (lambda im: im.resize((size, size), Image.LANCZOS) if size else im)(graded(Image.open(f"{W}/own-{n}" if have(f"own-{n}") else src + n).convert("RGB"), n))
 out["paths.webp"], out["paths-hd.webp"], out["kind.png"] = get(W + "/paths-phone.webp"), get(W + "/paths-hd.webp"), get(W + "/kind.png"); dome = have("sky.webp")
 if dome: out["sky.webp"], out["sky-hd.webp"] = get(W + "/sky.webp"), get(W + "/sky-hd.webp")      # from site/shared/scene/dev/skies.py
 DOMES = 1 + len(CFG.get("skies", [])) if dome else 0

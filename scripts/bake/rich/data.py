@@ -46,6 +46,12 @@ if CFG.get("shore"):                                                   # [x1, y1
     from PIL import Image
     x0, y0, x1, y1 = CFG["shore"]; M_ = np.asarray(Image.open(S + "water.png").convert("L"), float); inside = lambda x, y: (M_[np.clip(((.5 - y / P["size_m"]) * M_.shape[0]).astype(int), 0, M_.shape[0] - 1), np.clip(((x / P["size_m"] + .5) * M_.shape[1]).astype(int), 0, M_.shape[1] - 1)] - 128) / 2.2      # metres into the water
     q = (X_ > x0) & (X_ < x1) & (Y_ > y0) & (Y_ < y1); s_ = inside(X_, Y_); H = np.where(q & (s_ < 0), np.maximum(H, P["base_m"] + .15 - np.maximum(s_, -60) * .045), np.where(q & (s_ > 2), np.minimum(H, P["base_m"] - .10 - s_ * .06), H))
+for x0, y0, x1, y1, rise, top in CFG.get("bank", []):                   # a box where the survey is too coarse for the bank: from the edge of the water on the map the ground climbs `rise` metres per metre up to `top` above the water, and falls as fast below it
+    river = shapely.union_all([a["g"].buffer(0) for a in load("water") if a["g"].area > 4000 and a["g"].intersects(shapely.box(x0, y0, x1, y1))]).intersection(shapely.box(x0 - 400, y0 - 400, x1 + 400, y1 + 400)); near_ = [(j, i) for j in np.flatnonzero((ys > y0) & (ys < y1)) for i in np.flatnonzero((xs > x0) & (xs < x1))]
+    for j, i in near_:
+        p = shapely.Point(xs[i], ys[j]); s_ = river.distance(p) or -river.boundary.distance(p)      # metres away from the water, on land
+        if s_ > 0: H[j, i] = max(H[j, i], P["base_m"] + min(s_ * rise, top))
+        elif s_ > -30: H[j, i] = P["base_m"] + s_ * rise
 H = np.round(H * 8) / 8
 
 
