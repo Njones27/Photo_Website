@@ -55,6 +55,7 @@ export function createStage(canvas, box) {
     uGrow: num(), uOpen: num(), uLow01: num(), uCrown: num(), uEdge: num(), uBox: vec(), uNear: val(blank), uKind: val(blank), uPaths: val(blank), uWays: val(new T.Vector4()), uSharp: val([0, 1, 2, 3].map(() => new T.Vector4())), uSharpAt: val([0, 1, 2, 3].map(() => new T.Vector2())), uSheet: val(new T.Vector2()), uMural: val(new T.Vector4()), uField: val(new T.Vector4()), uRun: val([0, 1, 2].map(() => new T.Vector4())), uRich: num(), uWild: num(), uShore: num(), uDetail: val(flatStack), uScan: val(flatStack), uHero: val(new T.Vector4()), uHeroWay: val(new T.Vector2()), uTrees: val(blank), uReach: val(new T.Vector2(...LOOK.detail)), uFine: num(1), uGrade: vec(), uPhoto: vec(), uScale: num(1), uFarSize: num(1), uLeaf: vec(), uWindows: num(), uWall: val(new T.Vector4()),
     uMask: val(blank), uDeep: vec(), uDeep2: vec(), uBank: vec(), uShallow: vec(), uGlint: vec(), uA: num(1), uPx: num(1), uMirror: val(mirror.texture), uMirrorOn: val(new T.Vector2()), uRes: val(new T.Vector2()), uZoom: val(new T.Vector2()), uTrailA: num(), uJet: num(),
   };
+  Object.assign(own, { uNight: val(flatStack), uNightBox: val(new T.Vector4(0, 0, 0, 0)), uShineAt: val(Array.from({ length: 6 }, () => new T.Vector4())), uShine: val(Array.from({ length: 6 }, () => new T.Vector3())), uFlood: val(Array.from({ length: 6 }, () => new T.Vector4())), uFloodLow: val(Array.from({ length: 6 }, () => new T.Vector4())), uFloodHigh: val(Array.from({ length: 6 }, () => new T.Vector3())) }); // see night.js
   const groundMap = val(blank), farMap = val(blank), scene = new T.Scene(), meshes = {}, empty = new T.BufferGeometry();
   const surface = (name, order, Kind, { uMap, ...o }) => {
     const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: S.VERT, ...o, uniforms: { ...shared, ...own, ...(uMap && { uMap }) }, fragmentShader: S.COMMON + 'out vec4 outC;\n' + o.fragmentShader });
@@ -70,6 +71,7 @@ export function createStage(canvas, box) {
   surface('grass', 0, T.Mesh, { ...S.grass, side: T.DoubleSide });
   surface('water', 1, T.Mesh, { fragmentShader: S.water, transparent: true });
   surface('pools', 1, T.Mesh, { fragmentShader: S.pools, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  surface('bulbs', 3, T.Points, { ...S.bulbs, transparent: true, depthWrite: false, blending: 2 }); // light is added to what is behind it
   surface('trail', 4, T.Mesh, { ...S.trail, side: T.DoubleSide, transparent: true, depthWrite: false });
   surface('stems', 5, T.LineSegments, { fragmentShader: S.stems, transparent: true, depthWrite: false });
   surface('dots', 5, T.Points, { ...S.dots, transparent: true, depthWrite: false });
@@ -122,7 +124,7 @@ export function createStage(canvas, box) {
       for (const [k, g] of Object.entries(p.geo)) if (k !== 'groundLow') geo[k] = mesh(g); geo.groundLow = mesh({ index: p.geo.groundLow.index, attributes: {} }); geo.groundLow.setAttribute('position', geo.ground.attributes.position); // the same corners
       if (meta.water) { geo.water = new T.PlaneGeometry(meta.size_m, meta.size_m); geo.water.rotateX(-Math.PI / 2); }
       const { near, all } = p.trees ?? {}, share = p.solid?.share; await nextFrame(); check(signal); const path = cameraPath({ meta, buildings: { length: p.blocks }, ...landOf(p.land) });
-      return Object.assign(made, { meta, path, geo, home: new URL(meta.files, new URL(url, location.href)), reach: p.reach, tex, pictures, kind: p.kind, paths: p.paths, trees: p.trees && { near, all }, solid: share && { upTo: part => share[Math.round(clamp(part) * (share.length - 1))] }, highest: p.highest, city: p.blocks > 2000, openWater: p.openWater, free });
+      return Object.assign(made, { meta, path, geo, home: new URL(meta.files, new URL(url, location.href)), reach: p.reach, night: p.night, feet: p.feet, tex, pictures, kind: p.kind, paths: p.paths, trees: p.trees && { near, all }, solid: share && { upTo: part => share[Math.round(clamp(part) * (share.length - 1))] }, highest: p.highest, city: p.blocks > 2000, openWater: p.openWater, free });
     } catch (e) { free(); throw e; }
   }
 
@@ -148,6 +150,7 @@ export function createStage(canvas, box) {
       own.uTrees.value = meta.rich ? grove : drawnTrees;
       if (p.kind) { const { data, w, h } = p.kind, t = tex.kind = new T.DataTexture(data, w, h, T.RedFormat); t.unpackAlignment = 1; t.needsUpdate = true; renderer.initTexture(t); await pause(signal); } // read exactly, never blended
       if (p.paths) { const { data, w, h } = p.paths, t = tex.paths = new T.DataTexture(null, w, h, 1030 /* RGFormat, which the trimmed three.js does not name */); t.magFilter = t.minFilter = T.LinearFilter; t.unpackAlignment = 1; await putNumbers(t, data, signal, 2); p.paths = null; }
+      if (p.night?.data) { const { data, w, h } = p.night, t = tex.night = new T.DataArrayTexture(null, w, h, 2); t.magFilter = t.minFilter = T.LinearFilter; await putNumbers(t, data, signal); p.night.data = null; }
       for (const k in p.pictures) { tex[k] = picture(p.pictures[k]); if (k.startsWith('dome')) tex[k].wrapS = T.RepeatWrapping; await putTiles(tex[k], p.pictures[k], signal); }
       await built; check(signal);
 
@@ -158,7 +161,9 @@ export function createStage(canvas, box) {
       p.moods = meta.spots.some(s => s.mood) ? meta.spots.map(s => moodOf({ ...sky, ...s.mood?.sky }, { ...l, ...s.mood?.light }, s.mood?.dome ?? 0)) : null; p.mood = p.moods?.[0] ?? moodOf(sky, l, 0); wear(p.mood);
       own.uOpen.value = p.openWater ? 1 : 0; own.uCrown.value = p.trees && !p.city ? 1 : 0; own.uEdge.value = meta.far ? 0 : 1; own.uScale.value = p.path.scale; own.uFarSize.value = meta.far?.size_m ?? 1;
       own.uBox.value.set(meta.near?.x ?? 0, meta.near?.y ?? 0, meta.near?.size_m ?? 0); own.uWays.value.set(...meta.rich?.ways ?? [meta.near?.x ?? 0, meta.near?.y ?? 0, meta.near?.size_m ?? 1, meta.near?.size_m ?? 1]); { const q = meta.rich?.sharp; own.uSheet.value.set(q?.total ?? own.uWays.value.w, q?.zoom ?? 0); for (let i = 0; i < 4; i++) { const a = q?.at[i] ?? [0, 0, 0, 0, 0, 0]; own.uSharp.value[i].set(a[0], a[1], a[2], a[3]); own.uSharpAt.value[i].set(a[4], a[5]); } } own.uField.value.set(...meta.rich?.airfield ?? [0, 0, 0, 0]); { const [x, y, top, slope] = meta.rich?.mural ?? [0, 0, 0, 0]; own.uMural.value.set(x, y, top - meta.base_m, slope); } own.uRun.value.forEach((v, i) => v.set(...meta.rich?.runways?.[i] ?? [0, 0, 0, 0])); own.uJet.value = meta.trail?.kind === 'exhaust' ? 1 : 0;
-      groundMap.value = p.tex.ground; farMap.value = p.tex.far ?? blank; own.uNear.value = p.tex.near ?? blank; own.uMask.value = p.tex.water ?? blank; own.uKind.value = p.tex.kind ?? blank; own.uPaths.value = p.tex.paths ?? blank; own.uRich.value = meta.rich ? 1 : 0; own.uShore.value = meta.rich && meta.water ? 1 : 0; own.uWild.value = meta.rich?.wild ?? 0;
+      groundMap.value = p.tex.ground; farMap.value = p.tex.far ?? blank; own.uNear.value = p.tex.near ?? blank; own.uMask.value = p.tex.water ?? blank; own.uKind.value = p.tex.kind ?? blank; own.uPaths.value = p.tex.paths ?? blank; own.uRich.value = meta.rich ? 1 : 0; own.uWild.value = meta.rich?.wild ?? 0; own.uNight.value = p.tex.night ?? flatStack; own.uNightBox.value.set(...p.night?.box ?? [0, 0, 0, 0]); shone = '';
+      for (let i = 0; i < 6; i++) { const f = meta.rich?.floods?.[i]; own.uShine.value[i].set(0, 0, 0); own.uFlood.value[i].set(f?.[0] ?? 0, -(f?.[1] ?? 0), f?.[2] ?? 0, f?.[3] ?? 0); own.uFloodLow.value[i].set(...(f?.slice(4, 7) ?? [0, 0, 0]), p.feet?.[i] ?? 0); own.uFloodHigh.value[i].set(...f?.slice(7, 10) ?? [0, 0, 0]); }
+      own.uShore.value = meta.rich && meta.water ? 1 : 0;
       for (const [k, m] of Object.entries(meshes)) m.geometry = k === 'sky' ? skyBall : p.geo[k] ?? empty; postU.uFilm.value = shared.uCam.value = p.tex.dome ? 1 : 0; overU.value = p.tex.dome ? 1.3 : bright ? 1 : .93; shared.uCloudMap.value = p.tex.dome ?? cloudMap.texture; p.domes = [p.tex.dome, p.tex.dome2, p.tex.dome3, p.tex.dome4]; if (p.tex.dome) underSky(p, p.mood.dome, p.mood.dome, 0);
       for (const [k, m] of Object.entries(casting)) { m.geometry = p.geo[k] ?? empty; m.visible = !!p.geo[k]; }
       now = p; await paintSky(sky, signal);
@@ -266,9 +271,10 @@ export function createStage(canvas, box) {
     shared.uSky.value = pose.sky; shared.uEx.value = pose.ex; own.uGrow.value = pose.trees; own.uLow01.value = clamp((25 - above) / 15); // near the ground, below any drone
     own.uA.value = pose.mark; own.uPx.value = dpr * (vw < 700 ? .6 : 1); own.uTrailA.value = pose.trail ?? 0; own.uZoom.value.set(cam.projectionMatrix.elements[0], cam.projectionMatrix.elements[5]);
     const spot = path.spots[pose.spot ?? 0]; if (shadedFor !== spot && pose.sky > .3) shadeSpot(spot);
+    if (now.night?.lamps.length) shine(now.night.lamps, pose);
     const { geo } = now, around = pose.spot ?? 0, away = Math.hypot(pose.pos.x - spot.pos.x * U, pose.pos.z - spot.pos.z * U, pose.pos.y - spot.pos.y * U) / U, by = can.near && pose.trees > .5 ? 1 - smooth(LOOK.heroReach * .45, LOOK.heroReach, away) : 0; own.uHero.value.set(spot.pos.x, spot.pos.z, now.reach?.[around] ?? 0, geo['hero' + around] ? by : 0); postU.uExpose.value = mix(1, spot.expose ?? 1, pose.sky > .9 && meta.rich ? 1 - smooth(4, 70, away) : 0); own.uHeroWay.value.set(Math.sin(spot.yaw / 180 * Math.PI), -Math.cos(spot.yaw / 180 * Math.PI));
     for (const k of ['grass', 'hero']) meshes[k].geometry = geo[k + around] ?? empty;
-    const on = { sky: true, ground: true, cut: pose.sky < .5, water: meta.water, pools: geo.pools, solid: geo.solid, trees: geo.trees && pose.trees > .01, grass: by > .01 && geo['grass' + around], hero: by > .01 && geo['hero' + around], far: geo.far && pose.sky > .34, trail: geo.trail && pose.trail > .01, dots: pose.mark > .01, stems: pose.mark > .01 }; if (only && only !== 'mirror') for (const k in meshes) on[k] = k === only && (on[k] || !/grass|hero/.test(k));
+    const on = { sky: true, ground: true, cut: pose.sky < .5, water: meta.water, pools: geo.pools, solid: geo.solid, trees: geo.trees && pose.trees > .01, bulbs: geo.bulbs && pose.sky > .3, grass: by > .01 && geo['grass' + around], hero: by > .01 && geo['hero' + around], far: geo.far && pose.sky > .34, trail: geo.trail && pose.trail > .01, dots: pose.mark > .01, stems: pose.mark > .01 }; if (only && only !== 'mirror') for (const k in meshes) on[k] = k === only && (on[k] || !/grass|hero/.test(k));
     const level = spot.mirror === undefined ? 0 : spot.mirror - meta.base_m, high = pose.pos.y / U / pose.ex - level, wet = (meta.water || geo.pools) && pose.sky > .5 && can.mirror ? (1 - smooth(...LOOK.mirrorBelow, high)) * (high > .1 ? 1 : 0) * (pose.level ?? 1) : 0; own.uMirrorOn.value.set(0, level);
     if (flash) shared.uAmbC.value.add(flash); // bursts light the ground and what stands on it
     const walls = pose.sky > .9 && geo.solid && can.mirror ? (pose.ends ?? []).flatMap(i => { const q = path.spots[i], w = q.wall; return w ? (w[0].length ? w : [w]).map(l => [q, toWall(l, pose.pos.x / U, -pose.pos.z / U), l]) : []; }).sort((p, q) => p[1] - q[1]) : [], [walled, off, line] = walls[0] ?? []; // one mirror at a time: the nearest wall, softly handed over where two meet
@@ -294,6 +300,13 @@ export function createStage(canvas, box) {
     if (query) { if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) cost = gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(query); }
     gl.beginQuery(timer.TIME_ELAPSED_EXT, query = gl.createQuery()); return true;
   }
+  /** The nearest lamps before the camera also shine back from the street. Each fades out before another takes its place. */
+  let shone = ''; const ahead = new T.Vector3();
+  function shine(lamps, { pos, quat }) {
+    const key = [pos.x, pos.y, pos.z, quat.x, quat.y].map(v => v.toFixed(4)).join(); if (key === shone) return; shone = key; const n = phone ? 3 : 6, best = []; ahead.set(0, 0, -1).applyQuaternion(quat); const x = pos.x / U, y = pos.y / U, z = pos.z / U;
+    for (let i = 0; i < lamps.length; i += 6) { const dx = lamps[i] - x, dz = lamps[i + 2] - z, d = Math.hypot(dx, dz), off = d - (dx * ahead.x + dz * ahead.z), far = d + off * 1.5; if (d < 160 && (best.length <= n || far < best[n][0])) { best.push([far, i]); best.sort((a, b) => a[0] - b[0]); if (best.length > n + 1) best.pop(); } }
+    const last = best[n]?.[0] ?? 1e9; for (let k = 0; k < 6; k++) { const [far, i] = (k < n && best[k]) || [], on = far === undefined ? 0 : (1 - smooth(last * .8, last, far)) * (1 - smooth(110, 160, far)); own.uShineAt.value[k].set(lamps[i] ?? 0, lamps[i + 1] ?? 0, lamps[i + 2] ?? 0, on); own.uShine.value[k].set(lamps[i + 3] ?? 0, lamps[i + 4] ?? 0, lamps[i + 5] ?? 0); }
+  }
   /** Metres on the map from a point to an upright wall. */
   const toWall = ([x0, y0, x1, y1], x, y) => { const u = x1 - x0, v = y1 - y0, t = clamp(((x - x0) * u + (y - y0) * v) / (u * u + v * v)); return Math.hypot(x - x0 - u * t, y - y0 - v * t); };
   /** Call after each frame with the seconds it took. Lightens the scene when frames keep running slow. Returns true: fine, 'lighter': the canvas needs drawing again, false: nothing left to give up. */
@@ -312,7 +325,7 @@ export function createStage(canvas, box) {
     plane.set(n.x, n.y, n.z, -h + (wall ? -.0004 : .002)).applyMatrix4(m4.copy(low.matrixWorld).transpose());
     corner.set((Math.sign(plane.x) + p[8]) / p[0], (Math.sign(plane.y) + p[9]) / p[5], -1, (1 + p[10]) / p[14]); plane.multiplyScalar(2 / plane.dot(corner)); p[2] = plane.x; p[6] = plane.y; p[10] = plane.z + 1; p[14] = plane.w;
     low.projectionMatrixInverse.copy(low.projectionMatrix).invert();
-    const { geo } = now, some = now.meta.rich ? Math.max(q.trees, .35) : q.trees, show = { sky: true, ground: true, far: on.far, solid: on.solid && q.buildings, trees: on.trees && some }; for (const name in meshes) meshes[name].visible = !!show[name];
+    const { geo } = now, some = now.meta.rich ? Math.max(q.trees, .35) : q.trees, show = { sky: true, ground: true, far: on.far, solid: on.solid && q.buildings, trees: on.trees && some, bulbs: on.bulbs }; for (const name in meshes) meshes[name].visible = !!show[name];
     if (!wall) meshes.ground.geometry = geo.groundLow; if (show.solid) geo.solid.setDrawRange(0, wall ? Infinity : now.solid.upTo(q.buildings)); if (wall && geo.trees) meshes.trees.visible = true; if (geo.trees) geo.trees.instanceCount = wall ? now.trees.near : Math.round(now.trees.all * some); own.uReach.value.set(0, .001); // no close-up ground
     const rest = renderer.getClearAlpha(); if (now.meta.rich) renderer.setClearColor(0x4a4a34, 1); // a bank seen from under its edge is grass, not a black hole
     own.uMirror.value = blank; renderer.setRenderTarget(mirror); renderer.clear(); renderer.render(scene, low); own.uMirror.value = mirror.texture; renderer.setClearColor(0, rest); meshes.ground.geometry = geo.ground; own.uReach.value.set(...LOOK.detail);

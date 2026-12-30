@@ -5,6 +5,7 @@ import mapbox_earcut as cutter, numpy as np
 import shapely, shapely.ops
 from shapely import Polygon
 from models import *
+from cars import car
 from data import CFG, P, PLACE, WORK, blocks, dem, load, name
 
 rnd = random.Random(7); z = lambda x, y: float(np.ravel(dem(x, y))[0]); SPOTS = [(s["x"], s["y"]) for s in P["spots"]]; near = lambda x, y: min(math.hypot(x - a, y - b) for a, b in SPOTS)
