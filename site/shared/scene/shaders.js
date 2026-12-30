@@ -217,7 +217,7 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
     float seam = max(smoothstep(thin.x + .015, 0., -gap.x) * min(1., .05 / thin.x), smoothstep(thin.y + .015, 0., -gap.y) * min(1., .05 / thin.y)), one = texture(uNoise, (slab + .5) * vec2(.137, .291)).a;
     stone *= (1. - .50 * seam * mix(.5, 1., wide)) * (1. + (one - .5) * .55 * smoothstep(size, size * .2, max(thin.x, thin.y)) * wide);                                                     // slabs, each a little different, and the joints between them
     vec3 cool = field ? mix(vec3(1.), vec3(.70, 1.00, 1.50), smoothstep(.4, .6, uLight.y)) : vec3(1.); // by day the concrete and asphalt of an airfield are gray
-    if (field) { stone *= .74 * cool; stone *= 1. - .24 * smoothstep(.42, .80, texture(uNoise, m / vec2(37., 11.)).b * .75 + small * .25); }                                                    // fuel and rubber on an apron
+    if (field) { stone *= .74 * cool; stone *= 1. - mix(.45, .24, uCrisp) * smoothstep(mix(.50, .42, uCrisp), mix(.74, .80, uCrisp), mix(texture(uNoise, m / vec2(37., 11.)).b * .55 + small * .45, texture(uNoise, m / vec2(37., 11.)).b * .75 + small * .25, uCrisp)); }                                                    // fuel and rubber on an apron
     stone *= 1. + (grit.r - .5) * .55 + (grit2.r - .5) * .45; stone *= mix(1., .80, band(w.y, .16, .16, aa) * float(!field));                                                              // the darker border course
     if (uForest.z > .5) stone = mix(vec3(.235, .195, .145), vec3(.36, .31, .24), mid * .6 + small * .4) * (.62 + .5 * grit.r + .35 * grit2.r); // gravel and dirt
     if (uForest.z > .5 && (k == 3 || k == 6)) walk = 0.;
