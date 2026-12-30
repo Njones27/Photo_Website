@@ -154,7 +154,7 @@ export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; 
     outC = vec4(haze(c, vRel), smoothstep(.35, .9, uSky)); }`;
 
 /** Light after dark, see night.js. uNightBox: where its map lies; no width, no such light. */
-const NIGHT = /* glsl */`uniform sampler2DArray uNight; uniform vec4 uNightBox; uniform float uDusk; // uDusk: how many windows are lit, so lamps go on with them
+const NIGHT = /* glsl */`uniform sampler2DArray uNight; uniform vec4 uNightBox; uniform float uDusk; // uDusk: the dusk of the hour, or how many windows are lit when it names none, so lamps go on with them
   vec3 nightAt(vec2 m) { return vec3((m - uNightBox.xy) / max(uNightBox.zw, vec2(1.)), 0.); }
   float inNight(vec2 u) { vec2 e = min(u, 1. - u); return step(.001, min(e.x, e.y)); }
   /** Lamp light on a surface that faces N, a height above the ground. */

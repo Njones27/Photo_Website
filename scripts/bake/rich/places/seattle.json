@@ -7,12 +7,19 @@
  ],
  "skies": [
   [
-   "qwantani_dusk_2_puresky",
-   325,
-   0.2
+   "photo:seattle-lake-union-2024",
+   0,
+   0,
+   1.0,
+   1.1
   ]
  ],
  "sky": {
   "hazeKm": 26
- }
+ },
+ "sky_dark": 0.05,
+ "sky_clear": 0.3,
+ "sky_smooth": 25,
+ "mute": 0.05,
+ "lightness": 0.7
 }
