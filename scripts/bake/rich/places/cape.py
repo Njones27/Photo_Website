@@ -5,6 +5,7 @@ from places.airshow import *
 from places.spacecoast import *
 from places.spacecoast import PAINTS      # the longer list
 from data import S as S_
+from places.stones import boulder, riprap
 
 r = random.Random(11); I = load("infrastructure"); B = load("building"); SEG = [a for a in load("segment") if a["subtype"] == "road"]; PH = {s["id"]: s["photos"] for s in P["spots"]}; base = P["base_m"]
 def head(a, b): return math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])) % 360
@@ -25,17 +26,15 @@ def scrubland():
     Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype("u1")).save(WORK + "/own-ground-hd.webp", quality=96)
 
 
+def open_sea():
+    """The survey has a bank of sand off the end of the pier where the sea is open: taken out of the water's outline."""
+    from PIL import Image; q = np.asarray(Image.open(S_ + "water.png").convert("L")).copy(); n = q.shape[0]; col = lambda x: int((x / P["size_m"] + .5) * n); row = lambda y: int((.5 - y / P["size_m"]) * n); w = q[row(-11050):row(-11170) + 1, col(3645):col(3810) + 1]; w[:] = np.maximum(w, 236); Image.fromarray(q).save(WORK + "/own-water.png", optimize=True)
+
+
 if __name__ == "__main__":
-    scrubland()
+    scrubland(); open_sea()
     # ---- 1. the beach at Jetty Park: the pier on the stones of the jetty, the surf, foam on the wet sand
-    shore = shapely.LineString([(3531, -11106), (3512, -11140), (3490, -11190), (3462, -11240), (3430, -11300), (3398, -11362), (3362, -11440)]); IN = np.array((-.885, .465)); OFF = -IN; sea = base + .02
-    m = Mesh()
-    for d, tall, part, k in ((9, .55, .0, 0), (24, 1.05, .03, 1), (52, 1.35, .10, 2), (96, 1.1, .0, 3)):
-        line = shapely.affinity.translate(shore, *(OFF * d)); L = line.length; t = part * L
-        while t < min(L, 260) - 20: l = r.uniform(26, 110); breaker(m, shapely.ops.substring(line, t, min(L, t + l)), IN, r, tall * r.uniform(.75, 1.1), 3.4 + 2.2 * tall, d < 60, sea); t += l + r.uniform(4, 16)
-    world("surf", m, soft=0, longest=0, reach=4, n=10)
-    m = Mesh(); ground_ = lambda x, y: max(z(x, y), sea); near_ = shapely.ops.substring(shore, 0, 190)
-    lace(m, near_, OFF, r, 26, .06, lambda x, y: sea, .24); world("foam", m, reach=1, n=6)
+    sea = base + .02
     m = Mesh(); zp = 3.1; a, b = (3290., -11094.5), (3719., -11076.); K = shapely.LineString([a, (3578, -11093), b])
     for p, q in zip(K.coords, K.coords[1:]):
         rail(m, p, q, zp - .3, zp, 5.4, PALE); d = np.subtract(q, p); L = np.hypot(*d); d /= L; o = np.array((-d[1], d[0]))
@@ -44,9 +43,11 @@ if __name__ == "__main__":
             for t in np.arange(0, L, 2.4): e = p + d * t + o * s; bar(m, (*e, zp), (*e, zp + 1.12), .08, BRIGHT)
         for t in np.arange(4, L, 9.5):
             for s in (-1.9, 1.9): e = p + d * t + o * s; tube(m, (*e, -4), (*e, zp - .3), .5, .5, PALE)
-    for k in range(560):
-        t = r.random(); x = 3300 + 275 * t; s = 1 if k % 2 else -1; y = -11094.4 - (x - 3578) * -.005 + s * r.uniform(3.2, 7.4); rock(m, x, y, sea + r.uniform(-.1, 1.4) * (1 - abs(abs(y + 11094) - 3) / 6), r.uniform(.6, 1.35), r)
-    world("pier", m, longest=6, reach=4, n=14); many("pier-lamp", [(3300 + 29 * k, -11091.4, 180, 1, zp - z(3300 + 29 * k, -11091.4)) for k in range(14)], road_lamp(), road_lamp(False))
+    for h in (.45, .8, 1.1): rail(m, tuple(b + o * -2.6), tuple(b + o * 2.6), zp + h - .045, zp + h + .045, .07, BRIGHT)      # the rail across its end
+    for t in np.linspace(-2.6, 2.6, 4)[1:-1]: bar(m, (*(b + o * t), zp), (*(b + o * t), zp + 1.12), .08, BRIGHT)
+    world("pier", m, longest=6, reach=4, n=14); LAMPS = [K.interpolate(12 + 29 * k) for k in range(14) if 12 + 29 * k < K.length - 14]; many("pier-lamp", [(p.x - .3, p.y + 2.35, 180, 1, zp - z(p.x - .3, p.y + 2.35)) for p in LAMPS], road_lamp(), road_lamp(False))
+    WAY = shapely.LineString([(3288, -11096.5), (3450, -11095.5), (3640, -11088)]); L_ = riprap(random.Random(4), (3465., -11094.), 190, dry=3.2, wet=7., deep=1.6, keep=WAY.buffer(13), sizes=((2.3, .03), (1.8, .06), (1.4, .10), (1.0, .2), (.7, .3))); print("stones", len(L_)); JETTY = PAINT(len(PAINTS)); PAINTS.append([.30, .275, .25, .05])
+    [OUT.append(dict(file=finish(boulder(k, 4, JETTY), f"boulder-{k}", reach=1, n=24), lite=finish(boulder(k, 3, JETTY), f"boulder-{k}-lite", reach=1, n=24), at=[[round(float(v), 2) for v in q] for q in L_[k::5]], level=True)) for k in range(5)]
     many("guard-chair", [(3478, -11186, 118, 1.15, 0), (3428, -11276, 118, 1.15, 0)], guard_chair(), reach=2)
 
     # ---- 2. the visitor complex: the tank and boosters, the rocket garden, the Saturn IB, the halls
@@ -129,14 +130,15 @@ if __name__ == "__main__":
     for x, y in [(-5505 + 9 * k, 1772 - 2 * k) for k in range(-1, 3)] + [(-5452, 1846), (-5414, 1808), (-5474, 1826)]: grove.append((x, y, r.uniform(6, 8), 4.2, z(x, y)))
     street_life(330, lamps=False, benches=False, traffic=True, off=None)
 
-    # ---- the four stops
-    e1 = (3506., -11128.); lev = lambda x, y, h=1.75: round(max(z(x, y), base) + h, 2); est = ["x", "y", "yaw", "pitch", "hfov"]
+    # ---- the five stops
+    first = next(k for k in PH if any("6000" in p for p in PH[k])); lev = lambda x, y, h=1.75: round(max(z(x, y), base) + h, 2); est = ["x", "y", "yaw", "pitch", "hfov"]
     HAZE = dict(low=[.70, .70, .72], mid=[.62, .64, .68], high=[.46, .50, .57], glow=[1, .88, .76], glowAmount=.35, tint=[.90, .92, .96], hazeKm=16, photo=[1.35, 1.45, 1.35], land=[1, 1, 1], deep=[.06, .085, .10], deep2=[.085, .115, .13], leaf=[.86, 1.05, .66], windows=.05)
-    DAY = dict(low=[.74, .83, .91], mid=[.50, .68, .89], high=[.18, .38, .72], glow=[1, .97, .90], glowAmount=.3, tint=[.90, .95, 1], hazeKm=26, photo=[1.6, 1.75, 1.55], land=[1, 1, 1], leaf=[1, 1.04, .80], windows=0, deep=[.03, .09, .15], deep2=[.045, .13, .21])
+    DAY = dict(low=[.74, .83, .91], mid=[.50, .68, .89], high=[.18, .38, .72], glow=[1, .97, .90], glowAmount=.3, tint=[.90, .95, 1], hazeKm=26, photo=[1.6, 1.75, 1.55], land=[.98, .84, .84], leaf=[1, 1.0, .80], windows=0, deep=[.03, .09, .15], deep2=[.045, .13, .21])
     noon = dict(sky={**DAY, "mid": [.60, .69, .80]}, light=dict(sun=[1.95, 1.86, 1.72], sky=[.62, .52, .40]), dome=2)
     gray = dict(sky=HAZE, light=dict(sun=[.55, .50, .45], sky=[.42, .44, .48]), dome=1); day = dict(sky=DAY, light=dict(sun=[1.95, 1.86, 1.72], sky=[.36, .38, .43]), dome=2)
-    dawn = dict(sky=dict(glowAmount=.25, glow=[1, .66, .50], low=[.70, .52, .50], deep=[.13, .115, .15], deep2=[.19, .15, .17], shallow=[.30, .26, .24], hazeKm=13, leaf=[.80, 1.04, .62]), light=dict(sun=[1.35, .92, .74], sky=[.36, .35, .46]))
-    SP = [dict(id="cape-beach", photos=PH["cape-beach"], x=e1[0], y=e1[1], z=lev(*e1), yaw=99, pitch=3, hfov=56, estimated=est, mood=dawn),
+    dawn = dict(sky=dict(glowAmount=.25, glow=[1, .66, .50], low=[.70, .52, .50], deep=[.055, .085, .125], deep2=[.08, .11, .15], shallow=[.30, .26, .24], hazeKm=13, leaf=[.80, 1.04, .62]), light=dict(sun=[1.35, .92, .74], sky=[.36, .35, .46]))
+    SP = [dict(id="cape-pier", photos=[p for p in PH[first] if "6000" in p], x=3715.2, y=-11077.5, z=zp + 1.7, deck=1, yaw=107, pitch=5, hfov=52, estimated=est[2:], mood=dawn),      # Nathan: he stood at the end of the pier. The sun comes up a little to the left of the clouds and the moon
+          dict(id="cape-pier-rail", photos=[p for p in PH[first] if "6000" not in p], x=3717.9, y=-11077.7, z=zp + 1.7, deck=1, yaw=122, pitch=-7, hfov=17, minLens=17, estimated=est[2:], mood=dawn),      # and at its rail, down at the pelicans over the breaking waves
           dict(id="cape-launch", photos=PH["cape-launch"], x=eye2[0], y=eye2[1], z=lev(*eye2), yaw=58, pitch=17, hfov=56, estimated=est, mood=gray, early=.34, via=[[2300, -7400, 230, 322, -4, 60], [-3700, -300, 170, 314, -7, 60], [-5470, 1560, 34, 6, 0, 60]]),
           dict(id="cape-vab", photos=PH["cape-vab"], x=E[0], y=E[1], z=H + 1.75, yaw=head(E, (-2500, 8600)), pitch=1.9, hfov=14, minLens=14, estimated=est, mood=day, early=.34, via=[[-3300, 6900, 150, 24, -3, 60], [-1900, 8280, 120, 330, -2, 60], [-1150, 9260, 90, 40, -8, 60], [300, 9560, 42, 48, -3, 56]]),
           dict(id="cape-pads", photos=PH["cape-pads"], x=E[0], y=E[1], z=H + 1.75, yaw=45.4, pitch=1.4, hfov=12.5, minLens=12.5, estimated=est, mood=noon)]
