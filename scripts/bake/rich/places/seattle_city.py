@@ -18,7 +18,8 @@ def lake_union():
     for x in (373, 386, 399.5, 410.5, 421): GONE.append([x, 1687, 17])        # the ships are drawn, not blocks
     h = LAKE + .1; ships = [("steamer", 372.6, 1686), ("tug", 387, 1687), ("lightship", 400.5, 1687.5), ("fireboat", 412.3, 1688)]
     for name_, x, y in ships: OUT.append(dict(file=finish(getattr(S, name_)(), name_, reach=6, n=24), lite=finish(getattr(S, name_)(False), name_ + "-lite", reach=6, n=16), x=x, y=y, z=h, yaw=0))
-    wharf(h)
+    wharf(h); far_shore()
+    OUT.append(dict(file=finish(S.pontoon(), "pontoon", reach=3, n=24), lite=finish(S.pontoon(False), "pontoon-lite", reach=3, n=16), x=313.4, y=1670.2, z=h, yaw=-14))
     r = random.Random(11); spots = []                                          # at anchor, thickest around the barge, with an open lane in front of the picture
     while len(spots) < 120:
         a, d = r.uniform(0, TAU), 130 + 520 * r.random() ** .8; x, y = 395 + d * math.sin(a) * .8, 2560 + d * math.cos(a)
@@ -43,11 +44,27 @@ def wharf(h):
         m.box(x0 + .1, x1 - .1, y0, y1, top - .6, top - .13, WEATHERED)
         for i in range(int(max(y1 - y0, x1 - x0) / 6) + 1):
             for e in (0, 1): px, py = ((x0, x1)[e], y0 + 6 * i) if across else (x0 + 6 * i, (y0, y1)[e]); m.lathe([(.2, h - 2), (.2, top + .5), (0, top + .55)], 7, WEATHERED, px, min(py, y1))
+    for (x0, y0, z0), (x1, y1) in (((371.2, 1671, h + 2.0), (366.4, 1664)), ((370.2, 1680, h + 1.3), (366.4, 1688)), ((370.6, 1694, h + 1.6), (366.4, 1701)), ((388.6, 1674, h + 1.7), (393.4, 1668)), ((384, 1698, h + 2), (380.6, 1689))):   # mooring lines, a little slack
+        P = [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (top + .4 - z0) * t - 1.0 * t * (1 - t)) for t in np.linspace(0, 1, 7)]; [S.bar(m, a, b, .07, WARM) for a, b in zip(P, P[1:])]
     world("wharf", m, reach=3, n=20); m = Mesh(); edge = shore(); tops = np.convolve(np.pad([z(*p) for p in edge], 4, mode='edge'), np.ones(9) / 9, 'valid') + .10
     for (x0, y0), (x1, y1), top in zip(edge, edge[1:], tops):
         if math.hypot(x1 - x0, y1 - y0) > 14: continue
         rail(m, (x0, y0), (x1, y1), h - 1.5, top, .9, PALE)
     if m.v: world("shore", m, reach=3, n=16)
+
+
+def far_shore():
+    """What a summer night shows across the lake: the gas plant in its park, and street lamps and porches climbing the hills."""
+    one("gasworks", 575, 3632, z(575, 3632) + 1, 20, S.gasworks(), S.gasworks(False), reach=6, n=12)
+    r = random.Random(5); far = []; near = []
+    while len(far) < 900:
+        a, d = math.radians(r.uniform(-62, 72)), 900 + 3600 * r.random() ** .7; x, y = 335 + d * math.sin(a), 1655 + d * math.cos(a)
+        if not (-3900 < x < 3900 and y < 3950) or wet_at(x, y): continue
+        x = round(x / 82) * 82 + r.uniform(-7, 7) if r.random() < .7 else x                                # most of them stand along the streets
+        if wet_at(x, y): continue
+        far.append((x, y, z(x, y) + r.choice((6, 8, 9, 14)), (.30 + d / 5200) * r.choice((.6, .8, 1.15))))
+    mast = [(x, y, z(x, y) + h, .9) for x, y, h in ((-1055, 1650, 178), (-1075, 1655, 120), (-1090, 1640, 165), (1360, 1300, 60), (1210, 3300, 45))]
+    OUT.append(dict(file=finish(S.lights(far + mast), "hill-lights", reach=.1, n=4), lite=finish(S.lights(far[::3] + mast), "hill-lights-lite", reach=.1, n=4), x=0, y=0, z=0, yaw=0))
 
 
 def shore():
