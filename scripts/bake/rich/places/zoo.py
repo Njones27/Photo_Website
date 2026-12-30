@@ -5,8 +5,9 @@ from places.indy import *
 def zoo(LAMPS, string):
     x, y = -1026.2, -34.8; g = z(x, y); m = Mesh(); r = random.Random(5)
     def grow(p, d, l, w, k):                                                    # one great tree, every limb wound with amber bulbs
-        q = p + d * l; n = 3 if k < 2 else 2; mid = (p + q) / 2 + np.array([r.uniform(-1, 1) for _ in range(3)]) * l * .10*0
+        q = p + d * l; n = 3 if k < 2 else 2; mid = (p + q) / 2 + np.array([r.uniform(-1, 1) for _ in range(3)]) * l * .0
         for a, b, u, v in ((p, mid, w, w * .85), (mid, q, w * .85, w * .7)): limb(m, a, b, u * .5, v * .5, PAINT(8), 9 if k < 3 else 5)
+        if k < 4: b = w * .355; m.lathe([(0, q[2] - b), (b * .8, q[2] - b * .6), (b, q[2]), (b * .8, q[2] + b * .6), (0, q[2] + b)], 7, PAINT(8), q[0], q[1])                # a knot where the limbs part
         turns = {0: 34, 1: 15, 2: 8, 3: 4, 4: 2}.get(k, 1)
         for j in range(turns if k < 5 else 0):
             t = TAU * j / turns + r.random(); s = np.cross(d, (.3, .2, 1)); s /= np.linalg.norm(s); c = np.cross(d, s); o = (s * math.cos(t) + c * math.sin(t)); o2 = (s * math.cos(t + .5) + c * math.sin(t + .5)); string(p + o * (w * .62 + .03), q + o2 * (w * .47 + .03), 0, .15 if k < 3 else .19, "aaoaaya", .62)
