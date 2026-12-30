@@ -2,7 +2,7 @@
 on the field. Nose to the north, wheels at height 0, the main rotor over the middle. OLIVE and the paints come from meshes.py."""
 import math
 import numpy as np, shapely
-from meshes import *
+from uk_paints import *
 from landmarks import tube
 from fighter import curve
 from decals import Skin, words, bar

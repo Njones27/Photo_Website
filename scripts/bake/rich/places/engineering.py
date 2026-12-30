@@ -42,7 +42,7 @@ def brick_hall(ring, z0, H, storeys, fine=True, doors=(), arcade=(), sill=PALE, 
             for k in range(n):
                 g = arched((k + .5) * bay, 0, r * 2, spring, r, 14 if fine else 7); holes.append(g); w.reveal(g, 1.0, UK_BRICK); w.ring(g, .42, .07, PALE, spring - .5)
                 if fine: w.block((k + .5) * bay + r + .02, (k + 1.5) * bay - r - .02 if k < n - 1 else w.L, 1.05, 1.17, .05, DARK_METAL, -1.); w.block((k + .5) * bay + r - .07, (k + 1.5) * bay - r + .07 if k < n - 1 else w.L, -DEEP, 1.05, .09, UK_BRICK, -1.05)
-            w.quad(0, w.L, -2, st * 1.25, DARK_BRICK, -3.6); [w.shape(shapely.box((k + .5) * bay - 1.0, 0, (k + .5) * bay + 1.0, 2.7), GLASS, -3.55) for k in range(0, n, 2)]; w.m.face([w.at(0, spring + r + .15, -3.6), w.at(w.L, spring + r + .15, -3.6), w.at(w.L, spring + r + .15, -1), w.at(0, spring + r + .15, -1)][::-1], PALE); w.m.face([w.at(0, .03, -3.6), w.at(0, .03, 0), w.at(w.L, .03, 0), w.at(w.L, .03, -3.6)], RED_WALK)
+            w.quad(0, w.L, -2, st * 1.25, UK_BRICK, -3.6); [w.shape(shapely.box((k + .5) * bay - 1.0, 0, (k + .5) * bay + 1.0, 2.7), GLASS, -3.55) for k in range(0, n, 2)]; w.m.face([w.at(0, spring + r + .15, -3.6), w.at(w.L, spring + r + .15, -3.6), w.at(w.L, spring + r + .15, -1), w.at(0, spring + r + .15, -1)][::-1], PALE); w.m.face([w.at(0, .03, -3.6), w.at(0, .03, 0), w.at(w.L, .03, 0), w.at(w.L, .03, -3.6)], RED_WALK)
             w.pierced([], spring + r + .15, spring + r + .16, UK_BRICK, out=-1); first = 1
         elif i in doors:                                # a row of dark doors as tall as the floor
             bay = w.L / max(1, round(w.L / 3.0)); n = round(w.L / bay); first = 1

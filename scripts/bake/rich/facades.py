@@ -1,5 +1,6 @@
 """Walls for the brick buildings of Lexington: real openings with sills and reveals, arches, cornices. A wall runs from a to b with its outside on the right."""
 from models import *
+from uk_paints import *
 from decals import triangles, words
 
 

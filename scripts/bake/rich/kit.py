@@ -172,7 +172,7 @@ def street_life(reach=420, lamps=True, benches=True, traffic=True, off=None):
     if benches and foot: many("bench", [(x, y, face_path(foot, x, y), 1, 0) for x, y, _ in spread([(*pt(a), 0.) for a in I if a["class"] == "bench" and near(*pt(a)) < reach], 3, 240)], bench(), few=60)
     if traffic:
         S = [(x, y, w, .06) for x, y, w in spread([p for p in along([a for a in road if a["class"] != "residential"], 13, 1.9, reach * 3) if rnd.random() < .45 and free(p) and near(*p[:2]) > 8], 9, 420)]; rnd.shuffle(S); rnd.shuffle(cars); i = j = 0; r1 = lambda v: [round(q, 2) for q in v]
-        for n, (c, share) in enumerate(((WHITE, .3), (DARK, .3), (SILVER, .25), (RED, .15))):
+        for n, (c, share) in enumerate(((WHITE, .3), (DARK, .3), (BRIGHT, .25), (RED, .15))):
             n1, n2 = int(len(S) * share), int(len(cars) * share); at = sorted(S[i:i + n1], key=lambda p: near(*p[:2])); up = cars[j:j + n2]; i += n1; j += n2; few = len(at) // 4
             if not at and not up: continue
             plain, best = finish(car(c, False), f"car-{n}", ground=0), finish(car(c), f"car-{n}-near", ground=0); put = lambda L: [r1((x, y, w % 360, 1, h)) for x, y, w, h in L]

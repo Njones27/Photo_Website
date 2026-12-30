@@ -5,7 +5,7 @@ COLORS = {}
 
 
 def look(meshes, path, eye, at, wide=40, size=(1100, 700), sun=(-.5, -.6, .7), ground=True, samples=24, power=3.2, sky=(.55, .68, .9), glow={}):
-    from meshes import PAINTS
+    from uk_paints import PAINTS
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.samples = samples; s.cycles.use_denoising = False; s.render.resolution_x, s.render.resolution_y = size; s.view_settings.view_transform = "AgX"
     for m in meshes if isinstance(meshes, list) else [meshes]:
         V = np.array(m.v, float); T = np.array(m.i).reshape(-1, 3); me = bpy.data.meshes.new("m"); me.from_pydata(V[:, :3].tolist(), [], T.tolist()); used = sorted({int(k) for k in V[:, 6]})
