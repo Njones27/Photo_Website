@@ -172,6 +172,9 @@ Each place has up to three files, and `make.py` works without them:
 | `models` | a name for the folder of models. Places that use the same models give the same name and draw the same set, so that they are downloaded and kept once |
 | `sky_from` | `[a pure sky on polyhaven.com, heading of the sun, how much evening color from 0 to 1, gain, vividness, degrees above the horizon where the source is clean, WebP quality]`, the last five optional. Dark skies need a quality of about 94, or squares show. When left out one that fits the hour. `false`: the drawn sky |
 | `skies` | more photographed skies, for `spots[].mood` |
+| `palette` | the seven colors of its trees, where the survey from the air saw winter or shade |
+| `paths`, `paths_phone` | width of the picture of roads for a computer and a phone, 3072 and 1792 when left out |
+| `laid` | boxes `[x1, y1, x2, y2]` whose roads and lots the place script lays as models, so that they stay whole on a phone |
 | `sky_from` or `skies` from his own photos | `["places/<name>.json", heading of the sun, thin clouds 0 to 1, gain, vividness]` is a clear sky measured in the photos of a story (`clearsky.py`), and `["photo:<spot id>,<spot id>", 0, 0, gain, vividness]` is the sky of those photos themselves (`photosky.py`, with the photos in `$RICH_WORK/<album id>/photos`) |
 | `sky`, `light` | values that replace those of the named sky, and the strength of `sun` and `sky` |
 | `phone` | how many `trees` and `buildings` a phone gets |
