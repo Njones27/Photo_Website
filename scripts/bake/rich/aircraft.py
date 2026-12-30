@@ -134,6 +134,24 @@ class Paint:
         from PIL import Image
         a = im.resize((round(im.width * tall * self.k / im.height), round(tall * self.k)), Image.LANCZOS).rotate(turn, expand=True, resample=Image.BICUBIC); x, y = self.px(view, s, v); self.im.paste(a, (round(x - a.width / 2), round(y - a.height / 2)), a)
 
+    def saw(self, view, ps, wide, color, tooth=.13, step=.34):
+        """A seam with the teeth that stealthy panels have."""
+        for a, b in zip(ps, ps[1:]):
+            a, b = np.array(a, float), np.array(b, float); u = b - a; l = np.hypot(*u); n = max(1, round(l / step)); o = np.array([-u[1], u[0]]) / l * tooth; self.line(view, [tuple(a + u * i / (n * 2) + (o if i % 2 else 0)) for i in range(n * 2 + 1)], wide, color)
+
+    def wear(self, seed=1, grain=.05, streaks=.10, patches=.0, count=500):
+        """Uneven paint: soft blotches, a fine grain, and dirt that runs back along the airflow."""
+        from PIL import Image, ImageDraw, ImageFilter
+        r = np.random.default_rng(seed); w, h = self.im.size; soft = lambda a, b: np.asarray(Image.fromarray(r.integers(0, 255, (b, a), "u1")).resize((w, h), Image.BICUBIC), float) / 127.5 - 1
+        t = Image.new("L", (w, h), 0); d = ImageDraw.Draw(t)
+        for _ in range(count): x, y, l = r.uniform(0, w), r.uniform(0, h), r.uniform(.2, 2.2) * self.k; d.line([(x, y), (x + l, y + r.normal(0, .02) * self.k)], fill=int(r.uniform(20, 120)), width=max(1, int(r.uniform(.01, .09) * self.k)))
+        g = 1 + soft(w // 6, h // 6) * grain * .5 + soft(40, 80) * grain - np.asarray(t.filter(ImageFilter.GaussianBlur(self.over * 1.5)), float) / 255 * streaks
+        if patches:
+            q = Image.new("L", (w, h), 128); d = ImageDraw.Draw(q)
+            for _ in range(420): x, y = r.uniform(0, w), r.uniform(0, h); d.rectangle([x, y, x + r.uniform(.2, 1.3) * self.k, y + r.uniform(.12, .7) * self.k], fill=int(128 + r.normal(0, 40)))
+            g += (np.asarray(q, float) / 128 - 1) * patches
+        a = np.asarray(self.im, float); y1 = round((4 * self.half + 2 * self.tall) * self.k); a[:y1] *= g[:y1, :, None]; self.im = Image.fromarray(np.clip(a, 0, 255).astype("u1")); self.d = ImageDraw.Draw(self.im)
+
     def save(self, path, q=82):
         from PIL import Image
         im = self.im.resize((self.wide, round(self.im.height / self.over)), Image.LANCZOS); im.save(path, "webp", quality=q, method=6); print(os.path.basename(path), im.size, os.path.getsize(path) // 1000, "KB")
