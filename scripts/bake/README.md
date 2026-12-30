@@ -174,6 +174,9 @@ What `rich` adds to format 2:
 | `rich.dome` | true when the place has `sky.webp` and `sky-hd.webp` |
 | `spots[].wall` | `[x1, y1, x2, y2]`, a polished upright wall by the spot that mirrors the scene |
 | `spots[].via` | places the camera passes on its way here from the spot before, each `[x, y, metres above the ground, heading, pitch, degrees across the lens]`. A smooth line runs through them |
+| `spots[].early` | how much of the way to this spot is left when the camera arrives, 0 to 1, so that the page can show something pass by |
+| `rich.flights` | aircraft that pass as the page scrolls: `file` and `lite` (models with the nose to the north), `skin` (a picture from `fighter.py`), `path`, `group` (one offset for each aircraft: right, ahead, up), `nose` (degrees it is raised), `lights` (each `[right, ahead, up, size, kind, strength]`, kinds in `plumes` of `shaders.js`) and `trails` (`tip` of the right wing, `engine`: where the fire comes out) |
+| `rich.flights[].path` | points, each `[leg, ahead, right, up, bank]` in metres from where the camera is at that leg, or `[leg, x, y, height above sea level, bank, 1]` on the map. Leg 13.8 is most of the way from spot 13 to spot 14 |
 | `rich.mural` | `[x, y, height of the top there, how much the top rises per metre east]`, the east end of the wall with etched faces |
 | `rich.beds` | outlines of beds with low bushes, each a list of `[x, y]` |
 | `light.sun`, `light.sky` | how strong the light of the sun and of the sky is, red, green and blue |

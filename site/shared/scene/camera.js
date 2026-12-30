@@ -64,6 +64,7 @@ export function cameraPath(place) {
   }
   /** On from spot i to spot j, straight there. t has its own easing already. In a wide turn the lens opens up, so that the scene never sweeps past. */
   function travel(i, j, t, size) {
+    if (j === i + 1 && spots[j].early) t = clamp(t / (1 - spots[j].early)); // there before the page is, to watch something pass
     const a = spots[i], b = spots[j], { vw, vh, photo } = size, hop = way(i, j), mid = Math.sin(clamp(t) * PI), k0 = lens(a, size), k1 = lens(b, size);
     pose.pos.lerpVectors(a.pos, b.pos, t).multiplyScalar(U); if (!hop.via) pose.pos.y += mid ** hop.p * hop.h * U;
     if (t <= 0 || t >= 1) pose.quat.copy(t > 0 ? b.quat : a.quat); else pose.quat.copy(look(v(), dirOf(a.yaw + (hop.turn ?? 0) * t, mix(a.pitch, b.pitch, t)))); // turning about the upright, so the horizon stays level

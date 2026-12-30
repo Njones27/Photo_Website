@@ -38,7 +38,7 @@ function readTrees(view, meta, into) {
 
 /** A landmark modeled on its own: quarter-turn-free metres from the center of its base, x east, y north, z up, before its yaw.
     Models made in Blender carry one more byte a corner at the end: how much open sky it sees, baked with soft shadows. */
-function readModel(buf) {
+export function readModel(buf) {
   const v = new DataView(buf), nv = v.getUint32(0, true), ni = v.getUint32(4, true), size = v.getFloat32(8, true) / 32767, at = 12 + nv * 10;
   const baked = buf.byteLength === at + ni * 2 + nv;
   if (nv > 65535 || ni > (baked ? 240000 : 36000) || ni % 3 || !baked && buf.byteLength !== at + ni * 2) throw new Error('a landmark file is damaged');

@@ -13,6 +13,7 @@ import { fetchAhead, landOf } from './place.js';
 import { nextFrame, work } from './work.js';
 import { cameraPath } from './camera.js';
 import * as S from './shaders.js';
+import { hangar } from './jets.js';
 T.ColorManagement.enabled = false;
 const { U } = S, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const SPHERE = { center: new T.Vector3(), radius: 1 }; // nothing here is culled or sorted by size, so three.js need not measure every mesh
@@ -114,13 +115,13 @@ export function createStage(canvas, box) {
   /* ---------- places ---------- */
   /** Download a place and build its meshes. Nothing is on the graphics card until show(). Pass a signal to give up early. */
   async function load(url, signal) {
-    shareds().catch(() => {}); const p = await work('place', { url: new URL(url, location.href).href, quality }, signal), { meta, pictures } = p, geo = {}, tex = {}; await shareds(); await (meta.rich ? scans(quality.hd) : sketches());
-    const free = () => { for (const g of Object.values(geo)) g.dispose(); for (const t of Object.values(tex)) t.dispose(); for (const x of Object.values(pictures)) for (const { p } of x.list) p.close(); };
+    shareds().catch(() => {}); const p = await work('place', { url: new URL(url, location.href).href, quality }, signal), { meta, pictures } = p, geo = {}, tex = {}, made = {}; await shareds(); await (meta.rich ? scans(quality.hd) : sketches());
+    const free = () => { made.jets?.dispose(); for (const g of Object.values(geo)) g.dispose(); for (const t of Object.values(tex)) t.dispose(); for (const x of Object.values(pictures)) for (const { p } of x.list) p.close(); };
     try {
       for (const [k, g] of Object.entries(p.geo)) if (k !== 'groundLow') geo[k] = mesh(g); geo.groundLow = mesh({ index: p.geo.groundLow.index, attributes: {} }); geo.groundLow.setAttribute('position', geo.ground.attributes.position); // the same corners
       if (meta.water) { geo.water = new T.PlaneGeometry(meta.size_m, meta.size_m); geo.water.rotateX(-Math.PI / 2); }
       const { near, all } = p.trees ?? {}, share = p.solid?.share; await nextFrame(); check(signal); const path = cameraPath({ meta, buildings: { length: p.blocks }, ...landOf(p.land) });
-      return { meta, path, geo, reach: p.reach, tex, pictures, kind: p.kind, paths: p.paths, trees: p.trees && { near, all }, solid: share && { upTo: part => share[Math.round(clamp(part) * (share.length - 1))] }, highest: p.highest, city: p.blocks > 2000, openWater: p.openWater, free };
+      return Object.assign(made, { meta, path, geo, home: new URL(meta.files, new URL(url, location.href)), reach: p.reach, tex, pictures, kind: p.kind, paths: p.paths, trees: p.trees && { near, all }, solid: share && { upTo: part => share[Math.round(clamp(part) * (share.length - 1))] }, highest: p.highest, city: p.blocks > 2000, openWater: p.openWater, free });
     } catch (e) { free(); throw e; }
   }
 
@@ -171,6 +172,10 @@ export function createStage(canvas, box) {
     const p = now; if (!p?.meta.rich) return; const spots = p.meta.spots.map((s, i) => i), mine = () => { check(signal); return now === p; };
     const calm = async () => { for (let i = 0; i < 24 && performance.now() - movedAt < 150; i++) await nextFrame(); await pause(signal); return mine(); }, nearest = list => list.splice(list.reduce((a, s, i) => Math.abs(s - spotNow + .1) < Math.abs(list[a] - spotNow + .1) ? i : a, 0), 1)[0];
     for (const left = spots.slice(1); left.length;) { const i = nearest(left); for (const k of ['grass', 'hero']) if (p.geo[k + i]) { if (!await calm()) return; warm(k, p.geo[k + i]); } }
+    if (p.meta.rich.flights?.length) {
+      const jets = p.jets = hangar({ scene, shared, own, place: p, isPhone: phone, seen: leg => { const { pos, quat } = p.path.at({ dive: 1, leg, lift: 0, hold: 0 }, 0, size), d = new T.Vector3(0, 0, -1).applyQuaternion(quat); return { x: pos.x / U, y: -pos.z / U, z: pos.y / U, yaw: Math.atan2(d.x, -d.z) }; }, get: async (at, as, signal) => { const r = await fetch(new URL(at, p.home), { signal, priority: 'low' }); if (!r.ok) throw new Error(`${at}: ${r.status}`); return r[as](); } });
+      for (const f of p.meta.rich.flights) { if (!await calm()) return; const made = await jets.board(f, signal); if (!await calm()) return; await Promise.all(made.map(m => renderer.compileAsync(m, cam, scene))); if (!await calm()) return; for (const name in meshes) meshes[name].visible = false; for (const m of made) m.visible = true; faces.viewport.set(0, 0, 1, 1); faces.scissor.set(0, 0, 1, 1); faces.scissorTest = true; renderer.setRenderTarget(faces); renderer.render(scene, cam); renderer.setRenderTarget(null); jets.hide(); drawn = ''; }
+    }
     if (p.tex.dome) for (const left = spots.filter(i => !p.meta.spots[i].sky); left.length;) if (!await lookAround(nearest(left), calm)) return;
   }
   /** Put a mesh on the graphics card by drawing it where nobody looks. */
@@ -231,7 +236,8 @@ export function createStage(canvas, box) {
   function draw(s, turn, dt, only) {
     if (!now) return false;
     const { path, meta } = now, fade = s.fade ?? 1, spins = s.lift > 0 || !(s.leg > 0) && s.dive < 1, key = [s.dive, s.leg, s.hop, s.lift, s.hold, fade, spins ? turn : 0].join();
-    if (key === drawn && !blur && !only) return false; drawn = key; const timed = startTimer();
+    const flying = !only && !(s.lift > 0) && s.dive >= 1 && !!now.jets?.near(s.leg) && s.hold < .9;
+    if (key === drawn && !blur && !only && !flying) return false; drawn = key; const timed = startTimer();
     renderer.info.reset(); const pose = path.at(s, turn, size), scale = path.scale;
     cam.position.copy(pose.pos); cam.quaternion.copy(pose.quat); cam.updateMatrixWorld();
     // an off-center lens, so the picture lines up with where the photo sits on screen. At street level it also has to focus closer
@@ -258,12 +264,14 @@ export function createStage(canvas, box) {
     for (const name in meshes) meshes[name].visible = !!on[name];
     if (geo.trees) geo.trees.instanceCount = can.farTrees ? now.trees.all : now.trees.near; if (geo.solid) geo.solid.setDrawRange(0, Infinity);
     const glow = can.glow && LOOK.glow > 0 && pose.sky > .3 && s.hold < .5;
+    if (flying) now.jets.fly(s.leg, s.hold, dt, cam, performance.now() / 1000); else now.jets?.hide();
     postU.uBlur.value = blur; postU.uSoft.value = s.hold * LOOK.holdBlur; postU.uDim.value = mix(1, LOOK.holdLight, s.hold); postU.uFade.value = fade; postU.uGlowOn.value = glow ? LOOK.glow * pose.sky * (1 - s.hold * 2) : 0;
     const nooks = can.nooks && meta.rich && pose.sky > .6 && s.hold < .9; postU.uNooks.value = nooks ? smooth(.6, .9, pose.sky) * (1 - s.hold) : 0;
     renderer.setRenderTarget(rt); renderer.render(scene, cam);
     if (nooks) { nookU.uBack.value.copy(cam.projectionMatrixInverse); const e = cam.projectionMatrix.elements; nookU.uView.value.set(e[0], e[5], e[8], e[9]); nookU.uPart.value.set(nookMap.width, nookMap.height); renderer.setRenderTarget(nookMap); renderer.render(nookScene, flat); }
     if (glow) { renderer.setRenderTarget(glowMap); renderer.render(brightScene, flat); } renderer.setRenderTarget(null); renderer.render(post, flat); if (timed) gl.endQuery(timer.TIME_ELAPSED_EXT);
-    return blur > 0;
+    now.jets?.hide(); // the mirrors and the shadows do not see them
+    return blur > 0 || flying && s.hold < .5;
   }
   let query = null, cost = 0, slow = 0; // cost: milliseconds the graphics card spent on a recent frame, where the browser tells
   function startTimer() {

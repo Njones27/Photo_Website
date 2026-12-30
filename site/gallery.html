@@ -1031,7 +1031,7 @@ let scene = null, sceneCode = null, flight = null, flying = null; // scene: flig
 const places = {}, placeJobs = {};
 const getPlace = k => placeJobs[k] ??= fetch(`loc/${k}/place.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(p => {
   places[k] = { credit: p.credit, spotOf: Object.fromEntries(p.spots.flatMap((spot, i) => spot.photos.map(id => [id, i]))),
-    turn: (a, b) => +(Math.max(0, Math.abs((p.spots[b].yaw - p.spots[a].yaw + 540) % 360 - 180) - 30) / 150 + (b === a + 1 && p.spots[b].via ? .8 : 0)).toFixed(2) }; // how far the view turns between two spots: 0 for up to 30 degrees, 1 for right around, and more for a way with places to pass
+    turn: (a, b) => +(Math.max(0, Math.abs((p.spots[b].yaw - p.spots[a].yaw + 540) % 360 - 180) - 30) / 150 + (b === a + 1 ? (p.spots[b].via ? .8 : 0) + (p.spots[b].early ? 1 : 0) : 0)).toFixed(2) }; // how far the view turns between two spots: 0 for up to 30 degrees, 1 for right around, and more for a way with places to pass or something to watch
 }).catch(e => { delete placeJobs[k]; console.warn(`no 3D place for ${k}:`, e); });
 const getScene = () => sceneCode ??= import('./shared/scene/flight.js').then(m => { code = m; decide(flags.has('still') ? 'still' : m.whyStill({ force: flags.has('force') })); }).catch(e => { console.warn('3D scene off:', e); $('#cine').setAttribute('aria-checked', false); });
 
