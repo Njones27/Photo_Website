@@ -260,7 +260,8 @@ export function createStage(canvas, box) {
     renderer.info.reset(); const pose = path.at(s, turn, size), scale = path.scale;
     cam.position.copy(pose.pos); cam.quaternion.copy(pose.quat); cam.updateMatrixWorld();
     // an off-center lens, so the picture lines up with where the photo sits on screen. At street level it also has to focus closer, and from high up it must start farther out, or depth is too coarse to keep the sea bed under the water
-    const { vw, ch } = size, above = path.clearance(), n = Math.max(clamp(above * .4 * U, .006, .04), (above - 150) * .1 * U), k = pose.k * n;
+    const here = path.spots[pose.spot ?? 0], deck = here.deck ? Math.hypot(pose.pos.x - here.pos.x * U, pose.pos.y - here.pos.y * U, pose.pos.z - here.pos.z * U) / U : 1e9; // deck: he stands on something built high above the ground or the sea bed
+    const { vw, ch } = size, above = Math.min(path.clearance(), 1.6 + Math.max(0, deck - 4) * .5), n = Math.max(clamp(above * .4 * U, .006, .04), (above - 150) * .1 * U), k = pose.k * n;
     cam.projectionMatrix.makePerspective(-pose.cx * k, (vw - pose.cx) * k, pose.cy * k, -(ch - pose.cy) * k, n, Math.max(700, own.uFarSize.value * U * 1.5), cam.coordinateSystem);
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 

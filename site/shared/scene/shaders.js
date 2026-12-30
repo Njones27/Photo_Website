@@ -165,7 +165,7 @@ const SURF = /* glsl */`uniform vec4 uSurf, uSurfAt; const float ROW = 31.;
 export const water = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMask; uniform vec2 uMirrorOn; uniform float uEx; ${WATER} ${SURF}
   void main() { vec2 m = vec2(vM.x, -vM.z); float s = (texture(uMask, m / uSize + .5).r * 255. - 128.) / 2.2 + (texture(uNoise, m / 9.).a - .5) * .9; if (s < -2.) discard;
     float d = length(vRel) * 100.; vec3 c;
-    if (uSurfAt.x > 0. && d < 1500.) {
+    if (uSurfAt.x > 0. && d < 1500. && distance(m, uSurf.xy) < 2600.) { // the lagoons behind the beach stay calm
       float fine; vec2 p = m; vec4 f = surfAt(p, vRel, d, fine); vec3 n = normalize(vec3(-f.x, 1., f.y)), v = normalize(vRel);
       c = waterAt(p, vRel, s, uMirrorOn.x); float near_ = 1.7 * smoothstep(260., 20., d); vec3 r = waves(p, d); r = normalize(vec3(n.x + r.x * near_, 1., n.z + r.z * near_)); float facing = clamp(dot(-v, r), 0., 1.), fr = .02 + .98 * pow(1. - facing, 5.); vec3 R = reflect(v, r); R.y = abs(R.y) + .09;
       vec3 deep = mix(uDeep, uDeep2, .5) * (.75 + .5 * smoothstep(-.3, 1.2, swell(p))), open_ = mix(deep, cloudy(R, 3.) * mix(uWater, vec3(1.), .35), min(1., fr * .95)); c = mix(c, open_, fine * .94);
@@ -666,7 +666,7 @@ export const post = {
       if (uGlowOn > 0.) { vec3 g = vec3(0.); for (int l = 0; l < 5; l++) { float r = exp2(float(l)) * 4. * .8; for (int i = 0; i < 4; i++) { float a = (float(i) + j) * 1.5708; g += textureLod(uB, vU + vec2(cos(a), sin(a)) * r / uRes, float(l)).rgb * .25; } } c += g * uGlowOn; }
       if (uFilm > .5) { c = develop(pow(max(c, 0.), vec3(2.2)) * uExpose * 2.05); // then the last step of a film: strong greens and oranges calmed, the shadows lifted a little and cooled
         float s = dot(c, vec3(.2126, .7152, .0722)), strong = smoothstep(.08, .55, max(c.r, c.g) - c.b); c = mix(c, vec3(s), (.10 + .26 * strong) * (1. - .55 * uPunch)); c += vec3(.020, .026, .034) * (1. - s) * (1. - s) * (1. - .75 * uPunch);
-        if (uPunch > 0.) { vec3 k = clamp(c, 0., 1.), deep = k * k * (3. - 2. * k); k = mix(k, deep, .34); float t = dot(k, vec3(.2126, .7152, .0722)), blue = smoothstep(.0, .25, k.b - max(k.r, k.g)); k = max(t + (k - t) * (1.05 + .30 * blue), 0.); c = mix(c, k, uPunch); } } // the edit the photos got: firm blacks, clean whites, colors that carry
+        if (uPunch > 0.) { vec3 k = clamp(c, 0., 1.), deep = k * k * (3. - 2. * k); k = mix(k, deep, .34); float t = dot(k, vec3(.2126, .7152, .0722)), blue = smoothstep(.0, .25, k.b - max(k.r, k.g)); k = max(t + (k - t) * (1.05 + .30 * blue), 0.); c = mix(c, k, uPunch); } }
       else c = mix(c, 1. - exp(-(c - .8) * 5.) * .2, step(.8, c));                                  // roll off softly into white
       float l = dot(c, vec3(.3, .6, .1)); c = mix(c, vec3(l), (1. - uDim) * .25) * uDim;
       vec2 q = vU - .5; c *= 1. - dot(q, q) * mix(.55, .24, uPunch); c = mix(vec3(.035, .043, .055), c, uFade); outC = vec4(c + (j - .5) / 255., 1.); }`,
