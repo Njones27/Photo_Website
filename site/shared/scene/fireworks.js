@@ -31,10 +31,10 @@ const puffs = {
 
 /** The long shimmering path of their light over the water, from under the burst to the viewer: every ripple that leans the right way flashes. */
 const sheen = {
-  vertexShader: /* glsl */`uniform vec4 uPath; uniform float uLevel; out vec3 vRel; out vec2 vS; void main() { vec2 a = uPath.xy, e = cameraPosition.xz / ${U}, d = e - a; float l = length(d); d /= l; float t = position.y, left = l * (1. - t) + 14. * t; vec2 m = a + d * (l - left) + vec2(-d.y, d.x) * position.x * left * uPath.z; vS = vec2(position.x, left); vRel = vec3(m.x, uLevel, m.y) * ${U} - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(vec3(m.x, uLevel, m.y) * ${U}, 1.); }`,
-  fragmentShader: /* glsl */`in vec3 vRel; in vec2 vS; uniform vec3 uShine; uniform float uBeat; uniform vec4 uPath; void main() { float far = vS.y, x = vS.x * uPath.z * 1.6, y = log(far) * 9.;
-      float n = texture(uNoise, vec2(x * .55 + uBeat * .013, y * .21 - uBeat * .02)).a * .5 + texture(uNoise, vec2(x * 1.7 - uBeat * .02, y * .83 + uBeat * .03)).a * .3 + texture(uNoise, vec2(x * 4.1, y * 2.3 + uBeat * .05)).a * .2;
-      float e = max(1. - vS.x * vS.x, 0.), flat_ = smoothstep(25., 160., far); vec3 c = uShine * (smoothstep(.36, .62, n) + .12) * e * (.45 + .55 * flat_) * smoothstep(14., 60., far); outC = vec4(c, 0.); }`,
+  vertexShader: /* glsl */`uniform vec4 uPath; uniform float uLevel; out vec3 vRel; out vec2 vS; void main() { vec2 a = uPath.xy, e = cameraPosition.xz / ${U}, d = e - a; float l = length(d); d /= l; float t = 1. - pow(1. - position.y, 3.), left = l * (1. - t) + 5. * t; vec2 m = a + d * (l - left) + vec2(-d.y, d.x) * position.x * left * uPath.z; vS = vec2(position.x, left); vRel = vec3(m.x, uLevel, m.y) * ${U} - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + vRel, 1.); if (cameraPosition.y < uLevel * ${U}) gl_Position = vec4(2., 2., 2., 1.); }`,
+  fragmentShader: /* glsl */`in vec3 vRel; in vec2 vS; uniform vec3 uShine; uniform float uBeat; uniform vec4 uPath; void main() { float far = vS.y; vec2 w = vec2(vS.x * uPath.z, log(far) * .8);
+      float n = texture(uNoise, w * vec2(3.1, 5.3) + uBeat * vec2(.011, -.02)).a * .45 + texture(uNoise, w * vec2(9.7, 13.1) + uBeat * vec2(-.02, .03)).a * .35 + texture(uNoise, w * vec2(27., 31.) + uBeat * vec2(.03, .05)).a * .20;
+      float e = exp(-vS.x * vS.x * 4.) * max(1. - vS.x * vS.x, 0.), calm = smoothstep(25., 160., far); vec3 c = uShine * mix(smoothstep(.44, .66, n), .45 + .5 * n, calm * .7) * e * (.55 + .45 * calm) * smoothstep(5., 24., far); outC = vec4(c, 0.); }`,
 };
 
 export function fireworks({ scene, shared, own, place, isPhone }) {
@@ -63,7 +63,7 @@ export function fireworks({ scene, shared, own, place, isPhone }) {
   const most = shells.length * 3, quad = new T.InstancedBufferGeometry(), puff = new Float32Array(most * 4), tint = new Float32Array(most * 4); quad.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3)); quad.setIndex([0, 1, 2, 2, 1, 3]);
   quad.setAttribute('aPuff', new T.InstancedBufferAttribute(puff, 4)); quad.setAttribute('aTint', new T.InstancedBufferAttribute(tint, 4)); owned.push(quad); const air = put(new T.Mesh(quad, material(puffs, {}))); air.renderOrder = 6;
 
-  const strip = new T.PlaneGeometry(2, 1, 1, 60); strip.translate(0, .5, 0); owned.push(strip); const path = put(new T.Mesh(strip, material(sheen, { uPath: { value: new T.Vector4(f.at[0], -f.at[1], f.wide ?? .24, 0) }, uLevel: { value: (f.water ?? f.z ?? 0) - base + .25 }, uShine: { value: new T.Vector3() }, uBeat: { value: 0 } }))); path.renderOrder = 5;
+  const strip = new T.PlaneGeometry(2, 1, 16, 40); strip.translate(0, .5, 0); owned.push(strip); const path = put(new T.Mesh(strip, material(sheen, { uPath: { value: new T.Vector4(f.at[0], -f.at[1], f.wide ?? .42, 0) }, uLevel: { value: (f.water ?? f.z ?? 0) - base + .25 }, uShine: { value: new T.Vector3() }, uBeat: { value: 0 } }))); path.renderOrder = 5; path.material.depthTest = false; // only boats stand in it, and the water itself would hide it far out
 
   let clock = f.start ?? 0, still = 0, last = '';
   /** Moves the show on by dt seconds. Returns whether it is running. key: what the page shows; the show rests once that has not changed for a while. */
@@ -76,7 +76,7 @@ export function fireworks({ scene, shared, own, place, isPhone }) {
       else if (age < 0 && age > -1.6 && s.k !== 3) { const t = 1 + age / 1.6, p = tmp.copy(s.rise).lerp(s.from, 1 - (1 - t) ** 1.8); spot(p, 3.5, ember, .9, 2); }          // on its way up
       if (age >= .5 && age < 9) { const p = tmp.copy(s.from); p.y -= age * 1.5; p.x += age * 3.2; spot(p, s.reach * (.7 + age * .07), s.shade, .10 * Math.exp(-age * .30) * Math.min(1, (age - .5) * 1.4) + .012, .12 + .30 * (1 - age / 9) * Math.min(1, age - .5)); }
     }
-    quad.instanceCount = n; quad.attributes.aPuff.needsUpdate = quad.attributes.aTint.needsUpdate = true; air.visible = n > 0; const g = path.material.uniforms; g.uShine.value.copy(light).multiplyScalar(f.shine ?? 1.1); g.uBeat.value = clock; path.visible = light.lengthSq() > 1e-4; return running;
+    quad.instanceCount = n; quad.attributes.aPuff.needsUpdate = quad.attributes.aTint.needsUpdate = true; air.visible = n > 0; const g = path.material.uniforms; g.uShine.value.copy(light).multiplyScalar(f.shine ?? .8); g.uBeat.value = clock; path.visible = light.lengthSq() > 1e-4; return running;
   }
   const tmp = new T.Vector3(), ember = new T.Vector3(1.2, .75, .35);
   const lamp = new T.Vector3();
