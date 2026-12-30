@@ -260,6 +260,9 @@ def lexington():
         d = unit(a, b); o = np.array((d[1], -d[0])); h = math.degrees(math.atan2(*d)); r = random.Random(seed); return [(*(np.array(a) + d * (s + r.uniform(-2, 2)) + o * side_), h % 360, 1, .06) for s in np.arange(start, math.dist(a, b), gap)]
     warm(266.5, 1758.5, 5.2, 1.9, 17); up, down = (198, 1704), (-60, 1472)
     A = drive((268, 1762), (198, 1704), 2., 9, 1, 14) + drive(up, down, 2., 9, 2) + drive(up, down, 5.2, 11, 3); B = drive(down, up, 2., 13, 4) + drive(down, up, 5.2, 17, 5); C_ = drive((447, 1572), (285, 1757), 4.6, 21, 6) + drive((275, 1768), (213, 1838), 4., 14, 7)
+    # The dark red saloon car of his photo, driving to the right. A computer shows it just past the photo's right edge, a phone, where the photo is as wide as the screen, right where it was.
+    f, r = (np.array((math.sin(math.radians(a)), math.cos(math.radians(a)))) for a in (230, 320)); red = P_[0] + f * 8.6 + r * 6.6; full, plain = tail(square_car(PAINT(12), glint=PAINT(9), lens=PAINT(11))), tail(square_car(PAINT(12), glint=PAINT(9), lens=PAINT(11))); plain.v = [(x, y - 5.6, *q) for x, y, *q in plain.v]
+    many("red-sedan", [(red[0], red[1], 319, 1, .02)], full, plain, reach=5); C_ = [p for p in C_ if math.dist(p[:2], red) > 20]
     many("going", [p for p in A if math.dist(p[:2], (281, 1770)) > 9][::2], tail(car(DARK)), tail(car(DARK, False)), few=8); many("going-b", [p for p in A if math.dist(p[:2], (281, 1770)) > 9][1::2], tail(car(WHITE)), tail(car(WHITE, False)), few=8); many("coming", B[::2] + C_[::2], car(BRIGHT, True, True), car(BRIGHT, False, True), few=8); many("coming-b", B[1::2] + C_[1::2], car(DARK, True, True), car(DARK, False, True), few=8)
     # the railroad
     world("walking-bridge", walking_bridge(), n=12, reach=3); m, st = tracks(P_[3]); world("rails", m, n=6, reach=1); world("ballast", st, n=4, reach=1); railside(P_[3]); AREAS.append([[-630, 753], [-608, 753], [-608, 776], [-630, 776]]); AREAS.append([[-672, 764], [-648, 764], [-648, 784], [-672, 784]]); world("pylons", pylons(), n=2, reach=1); near_ = Mesh(); r = random.Random(2)
@@ -298,4 +301,4 @@ def blade(text, at, turn, z0):
     t = -math.radians(turn); c, s = math.cos(t), math.sin(t); m.v = [(x * c - y * s + at[0], x * s + y * c + at[1], zz + z0, nx * c - ny * s, nx * s + ny * c, nz, q) for x, y, zz, nx, ny, nz, q in m.v]; return m
 
 
-LEX_PAINTS = [*turf.FIELD_PAINTS]; LEX_PAINTS[1] = [.40, .22, .03, .1]; LEX_PAINTS[4] = [.135, .118, .100, .1, 3]; LEX_PAINTS[13] = [.030, .013, .009, 0, 1]; LEX_PAINTS[5] = [.02, .085, .045, .3]; LEX_PAINTS[6] = [.02, .06, .15, .5]; LEX_PAINTS[7] = [.125, .100, .080, .1, 3]; LEX_PAINTS[2] = [.115, .098, .040, .02]; LEX_PAINTS[8] = [.215, .195, .172, .05, 42]
+LEX_PAINTS = [*turf.FIELD_PAINTS]; LEX_PAINTS[12] = [.165, .006, .010, 1]; LEX_PAINTS[1] = [.40, .22, .03, .1]; LEX_PAINTS[4] = [.135, .118, .100, .1, 3]; LEX_PAINTS[13] = [.030, .013, .009, 0, 1]; LEX_PAINTS[5] = [.02, .085, .045, .3]; LEX_PAINTS[6] = [.02, .06, .15, .5]; LEX_PAINTS[7] = [.125, .100, .080, .1, 3]; LEX_PAINTS[2] = [.115, .098, .040, .02]; LEX_PAINTS[8] = [.215, .195, .172, .05, 42]
