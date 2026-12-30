@@ -184,6 +184,11 @@
   "bytes": 8401920,
   "sha256": "cc96c850a5d7f71bcec72fac47511d6cfe344c9a41fecd134e85c72d5928dbdf"
  },
+ "july-4th-2025-seattle-wa/38ec7159": {
+  "file": "july-4th-2025-seattle-wa-38ec7159.tar",
+  "bytes": 6635520,
+  "sha256": "ef7765528172ef6f536bded04fe12258b247fe633a0304adf9bf78f691848d63"
+ },
  "july-4th-2025-seattle-wa/d6551f89": {
   "file": "july-4th-2025-seattle-wa-d6551f89.tar",
   "bytes": 7833088,
@@ -469,10 +474,35 @@
   "bytes": 8752640,
   "sha256": "aea09a0b1366712090bf294f6be61189528ce32eeb1cf95038267b39a880b74e"
  },
+ "seattle-city-models/1b65387d": {
+  "file": "seattle-city-models-1b65387d.tar",
+  "bytes": 4014080,
+  "sha256": "96b61abe25eb59641835b16b1f7ae055d6bde98b1be63585c9ad1ad767252762"
+ },
+ "seattle-lake-models/a94e4c92": {
+  "file": "seattle-lake-models-a94e4c92.tar",
+  "bytes": 2867200,
+  "sha256": "a65e0a01bb543a3b39c9626c93bda1d9b5e87f0cf0ca2daad4ba0dcf4238999d"
+ },
+ "seattle-summer-models/95781f1e": {
+  "file": "seattle-summer-models-95781f1e.tar",
+  "bytes": 3450880,
+  "sha256": "57bfd12aa411bc740f0671d8ddaa07ba810021f495fd718b2e568045e1703e36"
+ },
+ "seattle-wa-summer-2025/d0036ff9": {
+  "file": "seattle-wa-summer-2025-d0036ff9.tar",
+  "bytes": 7178240,
+  "sha256": "1afd090259917ce3dcbf733f2e31f255b88be69f3b77b8cc19e0956d1cc86d6f"
+ },
  "seattle-wa-summer-2025/f9de7cb3": {
   "file": "seattle-wa-summer-2025-f9de7cb3.tar",
   "bytes": 8084992,
   "sha256": "d0b3501325f0b85aabac68bd779112da03a39bce70ace2eb397959366a0f4a46"
+ },
+ "seattle/3afcd656": {
+  "file": "seattle-3afcd656.tar",
+  "bytes": 7198720,
+  "sha256": "ada26826adefaf434e821986c510a84b1f67e9a4bcb57c24b311337292a7b566"
  },
  "seattle/be5c4820": {
   "file": "seattle-be5c4820.tar",
