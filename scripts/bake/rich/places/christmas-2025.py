@@ -4,4 +4,4 @@ from places.indy import *
 from places.zoo import *
 
 downtown(); zoo(LAMPS, string)
-done(keep=[], stand={"christmas-2025-statehouse": dict(x=641.7, y=63.6, pitch=8), "christmas-2025-theatre": dict(x=879.6, y=-6.2, z=round(z(879.6, -6.2) + 1.65, 2), yaw=57, pitch=11), "christmas-2025-circle": dict(z=round(z(806.9, 3.1) + 1.65, 2))}, plants={"rich": night()})
+done(keep=[], stand={"christmas-2025-statehouse": dict(via=WEST, x=641.7, y=63.6, pitch=8), "christmas-2025-theatre": dict(x=879.6, y=-6.2, z=round(z(879.6, -6.2) + 1.65, 2), yaw=57, pitch=11), "christmas-2025-circle": dict(via=[ALONG(48)], z=round(z(806.9, 3.1) + 1.65, 2))}, plants={"rich": night(foot=(.62, .42, 1.0))})

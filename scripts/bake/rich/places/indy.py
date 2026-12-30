@@ -444,9 +444,14 @@ def paved():
     im.save(f, optimize=True)
 
 
-def night(more=(), floods=()):
+def night(more=(), floods=(), foot=(1.5, .34, 2.7)):
     """The part of place.json for the light after dark."""
     ring = [[round(v, 1) for v in polar(r, TAU * k / 48)] for r, K in ((80, range(49)), (47, range(48, -1, -1))) for k in K]; street = [[505, round(MARKET(505) - 13.5, 1)], [1040, round(MARKET(1040) - 13.5, 1)], [1040, round(MARKET(1040) + 13.5, 1)], [505, round(MARKET(505) + 13.5, 1)]]
-    F = [[C[0], C[1], 78, 19, 1.5, .34, 2.7, 1.25, 1.15, 1.5], [885, 146, 44, 34, .55, .28, 1.3, .30, .25, .75], [462, 72, 78, 88, 1.05, .92, .70, .75, .72, .66], [933, 178, 190, 48, .16, .06, .24, .06, .04, .045], *floods]
+    F = [[C[0], C[1], 78, 19, *foot, 1.25, 1.15, 1.5], [885, 146, 44, 34, .55, .28, 1.3, .30, .25, .75], [462, 72, 78, 88, 1.05, .92, .70, .75, .72, .66], [933, 178, 190, 48, .16, .06, .24, .06, .04, .045], *floods]
     plain = lambda v: [plain(q) for q in v] if isinstance(v, list) else v if isinstance(v, str) else round(float(v), 2)
     return dict(lamps=plain(LAMPS), strings=plain(STRINGS), brick=[ring, street, *more], floods=F)
+
+
+# Camera ways on foot around the Circle and down Market Street, always looking at something lit.
+ALONG = lambda yaw: [846, -9.5, 2.3, yaw, 17, 60]
+WEST = [[798, 22, 3, 356, 10, 58], [789, 52, 3.4, 304, 6, 56], [735, round(MARKET(735), 1), 3.6, 274, 7, 50]]
