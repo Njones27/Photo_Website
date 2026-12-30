@@ -255,6 +255,25 @@ def stadium(m, ring_, low, H=42., deep=44.):
         for k in (0, 1): P, Q = q(a, .4 if k else -8.5, 0), q(a, 1.2, H - 3.6) if k == 0 else q(a, .4, H - 3.8); tube(m, P, Q, 1., .8, CONCRETE)
 
 
+def belt(K, off):
+    """Trees behind the fences for woods.grow: a thick row behind the houses' wall in the southeast and around the west, and loose groups elsewhere. (x, y, height, width, form, color, light)"""
+    r = random.Random(9); z, load = K["z"], K["load"]; pitch = shapely.Polygon(box_(-8, LONG + 9, -9, 129)); near_ = pitch.buffer(75); own = shapely.union_all([shapely.Polygon(a).buffer(0) for a in K["AREAS"] if len(a) > 2] or [shapely.Point(0, 0)]).buffer(3); out = []
+    houses = shapely.union_all([a["g"].buffer(0) for a in load("building") if a["g"].area < 480]); own = own.difference(houses.buffer(3.2)); ways = shapely.union_all([a["g"].buffer(5.5) for a in load("segment") if a["g"].distance(pitch) < 90]); lot = shapely.Polygon([(297.6, -660.1), (277, -697), (398.6, -774), (424, -756.5), (429, -738), (357.9, -690.6), (312.5, -662.4)]).buffer(3); no = shapely.union_all([own, ways, lot, off, pitch.buffer(1.5)]); shapely.prepare(no); c = np.array(at(LONG / 2, 60))
+    for o_, gap, lo, hi in ((5, 5.2, 7, 11), (11, 5.4, 9, 14), (18, 6, 11, 16), (27, 7, 12, 17), (38, 8, 12, 17), (50, 9, 12, 18)):
+        ring_ = pitch.buffer(o_).exterior
+        for s in np.arange(0, ring_.length, gap):
+            p = np.array(ring_.interpolate(s + r.uniform(-1.5, 1.5)).coords[0]) + (r.uniform(-1.8, 1.8), r.uniform(-1.8, 1.8)); b = math.degrees(math.atan2(*(p - c))) % 360; thick = 1. if 70 < b < 175 else .62 if 200 < b < 330 else .22
+            if r.random() > thick or no.intersects(shapely.Point(p)): continue
+            h = r.uniform(lo, hi); out.append((float(p[0]), float(p[1]), h, h * r.uniform(.68, .92), 0 if r.random() < .75 else 1, r.choice(("moss", "moss", "olive", "olive", "moss", "moss", "gold")), r.randrange(8, 24)))
+    print("trees around the field", len(out)); return out
+
+
+def grown(K, F):
+    """The trees of the town in the kinds and colors of early October."""
+    import woods
+    woods.grow(clear=F["plants"]["clear"], extra=belt(K, shapely.union_all([F["off"].buffer(3)] + [shapely.Polygon(q).buffer(2.5) for q in F["plants"]["clear"]]))); woods.save()
+
+
 def lit(power, z, sodium=6.):
     """The light of the masts on the field, and of the lamps along the lot and the street behind it."""
     big = [[round(x, 1), round(y, 1), 24, power, power, round(power * .92, 2), 82] for x, y, e in MASTS]; aimed = [[round(float(p[0]), 1), round(float(p[1]), 1), 22, round(power * w, 2), round(power * w, 2), round(power * w * .92, 2), 40] for u, v, w in ((14, 18, .62), (LONG - 14, 18, .62), (LONG / 2, 60, .34), (12, 100, .5), (LONG - 12, 100, .5)) for p in [at(u, v)]]
@@ -286,11 +305,11 @@ def turf(kit, lights=True):
         elif n == "Nutter Training Center": q = brick_hall(R, low, 11, 2, None); big.i += [i + len(big.v) for i in q.i]; big.v += q.v
         elif n == "Nutter Field House": shed(far_, R, low, 13, 9, fine=False)
         elif d < 130 and g.area < 480 and x > 300 and g.area > 60 and not n and y > -740: shed(big, R, low, 4.2, 1.4, mat=UK_BRICK)
-        elif d < 130 and g.area < 480 and x > 300 and g.area > 60 and not n: [house(near_ if d < 62 else far_, q, low, r, d < 62) for q in parts(R)]
+        elif d < 130 and g.area < 480 and x > 300 and g.area > 60 and not n: pass      # the houses behind the wall stand among trees and hardly show
         else: continue
         out(g)
     k_ = next(a["g"] for a in load("land_use") if name(a) == "Kroger Field"); stadium(far_, list(k_.simplify(3).exterior.coords)[:-1], float(z(-60, -1100))); K["AREAS"].append([[round(v, 1) for v in p] for p in k_.buffer(4).simplify(2).exterior.coords])
-    world("field-halls", big, n=8, reach=6, longest=14); world("houses-near", near_, n=12, reach=4); world("houses-far", far_, n=6, reach=6); many("dish", [(186, -893, 215, 1, 0)], dish(), n=16, reach=3)
+    world("field-halls", big, n=8, reach=6, longest=14); near_.v and world("houses-near", near_, n=12, reach=4); far_.v and world("houses-far", far_, n=6, reach=6); many("dish", [(186, -893, 215, 1, 0)], dish(), n=16, reach=3)
     for v, w in ((140, 180), (146.5, 0), (157, 180), (163.5, 0), (174, 180), (180.5, 0)):                       # cars in the lot behind the fence
         for k in range(44):
             p = at(-6 + k * 2.75, v); p = (p[0] - 0, p[1])

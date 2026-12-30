@@ -1,9 +1,9 @@
-"""UK Engineering Takes Flight, 2026: PLACE=uk-engineering-takes-flight-2026 python3 places/uk-engineering-takes-flight-2026.py"""
+"""UK Engineering Takes Flight, 2026: PLACE=uk-engineering-takes-flight-2026 python3 places/uk-engineering-takes-flight-2026.py
+The field, the wall of fall trees behind it and the sky. By Nathan's choice no aircraft is drawn, only the photos show the helicopter."""
 import os, sys; sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."), os.path.dirname(os.path.abspath(__file__))]
 from landing import *
 from kit import *
+from places.nightsky import painted
 
-F = landing(globals(), "644"); street_life(reach=260, benches=False, lamps=False); g = F["ground"]; last = len(CFG.get("spots") or P["spots"]) - 1
-way = lambda pts, at: [[leg + at, x, y, round(g + up, 1), bank, 1] for leg, x, y, up, bank in pts]
-done(flights=[dict(F["up"], nose=4, path=way([(-1.2, 340, -1990, 70, 0), (-.45, 392, -1890, 28, 4), (0, 431, -1822, 13, 3), (.25, 452, -1818, 14, 0), (.5, 478, -1806, 18, -3), (.75, 505, -1770, 26, -3), (.95, 520, -1720, 36, 0)], 0)),
-              dict(F["up"], nose=-4, path=way([(-.6, 448, -1778, 6, 0), (-.45, 440, -1790, 8, 2), (-.2, 432, -1802, 11, 4), (0, 425, -1814, 15, 5), (.4, 396, -1880, 32, 0), (.9, 350, -1980, 64, 0)], last))], plants=F["plants"])
+painted(1, [(0, 222, 228, 232), (6, 212, 224, 234), (14, 184, 208, 230), (24, 150, 184, 218), (36, 118, 160, 206), (55, 86, 132, 188), (90, 64, 108, 168)], 90, side=.92, streaks=1.1, seed=3)
+F = field(globals()); street_life(reach=260, benches=False, lamps=False); done(plants=F)

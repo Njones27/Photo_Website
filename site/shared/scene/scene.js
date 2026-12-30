@@ -56,7 +56,7 @@ export function createStage(canvas, box) {
     uGrow: num(), uOpen: num(), uLow01: num(), uCrown: num(), uEdge: num(), uBox: vec(), uNear: val(blank), uKind: val(blank), uPaths: val(blank), uWays: val(new T.Vector4()), uSharp: val([0, 1, 2, 3].map(() => new T.Vector4())), uSharpAt: val([0, 1, 2, 3].map(() => new T.Vector2())), uSheet: val(new T.Vector2()), uMural: val(new T.Vector4()), uField: val(new T.Vector4()), uRun: val([0, 1, 2].map(() => new T.Vector4())), uRich: num(), uWild: num(), uScrub: num(), uShore: num(), uDetail: val(flatStack), uScan: val(flatStack), uHero: val(new T.Vector4()), uHeroWay: val(new T.Vector2()), uTrees: val(blank), uForest: val(new T.Vector4()), uRock: vec(), uFall: vec(), uReach: val(new T.Vector2(...LOOK.detail)), uFine: num(1), uGrade: vec(), uPhoto: vec(), uScale: num(1), uFarSize: num(1), uLeaf: vec(), uWindows: num(), uWall: val(new T.Vector4()),
     uMask: val(blank), uDeep: vec(), uDeep2: vec(), uBank: vec(), uShallow: vec(), uGlint: vec(), uA: num(1), uPx: num(1), uMirror: val(mirror.texture), uMirrorOn: val(new T.Vector2()), uRes: val(new T.Vector2()), uZoom: val(new T.Vector2()), uTrailA: num(), uJet: num(),
   };
-  Object.assign(own, { uNight: val(flatStack), uNightBox: val(new T.Vector4(0, 0, 0, 0)), uShineAt: val(Array.from({ length: 6 }, () => new T.Vector4())), uShine: val(Array.from({ length: 6 }, () => new T.Vector3())), uFlood: val(Array.from({ length: 6 }, () => new T.Vector4())), uFloodLow: val(Array.from({ length: 6 }, () => new T.Vector4())), uFloodHigh: val(Array.from({ length: 6 }, () => new T.Vector3())) }); Object.assign(own, { uPitch: val(Array.from({ length: 4 }, () => new T.Vector4())), uPitchSize: val(Array.from({ length: 4 }, () => new T.Vector4())) }); own.uDusk = own.uWindows; own.uStreak = num(); // see night.js
+  Object.assign(own, { uNight: val(flatStack), uNightBox: val(new T.Vector4(0, 0, 0, 0)), uShineAt: val(Array.from({ length: 6 }, () => new T.Vector4())), uShine: val(Array.from({ length: 6 }, () => new T.Vector3())), uFlood: val(Array.from({ length: 6 }, () => new T.Vector4())), uFloodLow: val(Array.from({ length: 6 }, () => new T.Vector4())), uFloodHigh: val(Array.from({ length: 6 }, () => new T.Vector3())) }); Object.assign(own, { uPitch: val(Array.from({ length: 4 }, () => new T.Vector4())), uPitchSize: val(Array.from({ length: 4 }, () => new T.Vector4())) }); own.uWet = val(new T.Vector3()); own.uDusk = own.uWindows; own.uStreak = num(); // see night.js
   const groundMap = val(blank), farMap = val(blank), scene = new T.Scene(), meshes = {}, empty = new T.BufferGeometry();
   const surface = (name, order, Kind, { uMap, ...o }) => {
     const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: S.VERT, ...o, uniforms: { ...shared, ...own, ...(uMap && { uMap }) }, fragmentShader: S.COMMON + 'out vec4 outC;\n' + o.fragmentShader });
@@ -176,7 +176,7 @@ export function createStage(canvas, box) {
       // draw everything once, a surface at a time, so that nothing is left to do on the way down
       const close = { dive: 1, leg: 0, lift: 0, hold: 0 }; for (const k in meshes) if (meshes[k].geometry !== empty) { draw(close, 0, .016, k); await pace(signal); }
       if (meta.rich) for (const k of ['grass', 'hero']) if (p.geo[k + 0]) { draw(close, 0, .016, k); await pace(signal); } // what stands around the first spot; finish() sees to the others
-      if (meta.water || p.geo.pools) { draw(close, 0, .016, 'mirror'); await pause(signal); }
+      if (meta.water || p.geo.pools || meta.spots?.some(q => q.wet)) { draw(close, 0, .016, 'mirror'); await pause(signal); }
       await settle(close, signal); fresh = true; blur = 0; drawn = '';
     } catch (e) { if (now === p) now = null; p.free(); throw e; }
   }
@@ -281,9 +281,11 @@ export function createStage(canvas, box) {
     const level = spot.mirror === undefined ? 0 : spot.mirror - meta.base_m, high = pose.pos.y / U / pose.ex - level, wet = (meta.water || geo.pools) && pose.sky > .5 && can.mirror ? (1 - smooth(...spot.mirrorBelow ?? LOOK.mirrorBelow, high)) * (high > .1 ? 1 : 0) * (pose.level ?? 1) : 0; own.uMirrorOn.value.set(0, level); own.uStreak.value = spot.streaks ?? 0;
     if (flash) shared.uAmbC.value.add(flash); // bursts light the ground and what stands on it
     const walls = pose.sky > .9 && geo.solid && can.mirror ? (pose.ends ?? []).flatMap(i => { const q = path.spots[i], w = q.wall; return w ? (w[0].length ? w : [w]).map(l => [q, toWall(l, pose.pos.x / U, -pose.pos.z / U), l]) : []; }).sort((p, q) => p[1] - q[1]) : [], [walled, off, line] = walls[0] ?? []; // one mirror at a time: the nearest wall, softly handed over where two meet
-    const wall = walled && (wet < .01 || spot === walled || walled.via) ? (1 - smooth(14, 30, off)) * (walls[1] ? smooth(0, 1, walls[1][1] - off) : 1) : 0; own.uWall.value.w = 0; if (now.tex.dome) shared.uEnv.value = (now.tex['around' + around] ?? envMap).texture; // a polished wall takes the place of the water at its spot
+    const wall = walled && (wet < .01 || spot === walled || walled.via) ? (1 - smooth(14, 30, off)) * (walls[1] ? smooth(0, 1, walls[1][1] - off) : 1) : 0; own.uWall.value.w = 0; own.uWet.value.x = 0; if (now.tex.dome) shared.uEnv.value = (now.tex['around' + around] ?? envMap).texture; // a polished wall takes the place of the water at its spot
     if (wall > .01 && s.hold < .98 && !only) { const [x0, y0, x1, y1] = line, l = Math.hypot(x1 - x0, y1 - y0), nx = (y1 - y0) / l, nz = (x1 - x0) / l; side.set(nx, 0, nz); reflect(x0 * nx - y0 * nz, on, side); own.uWall.value.set(nx, nz, x0 * nx - y0 * nz, wall); }
-    else if (only ? only === 'mirror' : wet > .01 && s.hold < .98) { reflect(level, on); own.uMirrorOn.value.x = wet; }
+    else if (only ? only === 'mirror' && (meta.water || geo.pools) : wet > .01 && s.hold < .98) { reflect(level, on); own.uMirrorOn.value.x = wet; }
+    else if (pose.sky > .9 && can.mirror && (only ? only === 'mirror' : s.hold < .98)) { // a street that is wet, or worn smooth, mirrors what stands on it
+      const [q, k] = streets(pose, only ? spot : null); if (k > .01) { const h = q.wet[0] - meta.base_m; reflect(h, on, up, true); own.uWet.value.set(q.wet[1] * k, h, q.wet[2] ?? 1); } }
     for (const name in meshes) meshes[name].visible = !!on[name];
     if (geo.trees) geo.trees.instanceCount = can.farTrees ? now.trees.all : now.trees.near; if (geo.solid) geo.solid.setDrawRange(0, Infinity);
     const glow = can.glow && LOOK.glow > 0 && pose.sky > .3 && s.hold < .5;
@@ -318,7 +320,9 @@ export function createStage(canvas, box) {
     slow = 0; return lighten() ? 'lighter' : false;
   }
   /** Draw the scene as a mirror sees it: water at height h from below, upside down, with everything under the water cut off, or an upright wall from behind, h metres along its direction n. */
-  function reflect(h, on, n = up) {
+  /** The wet street the camera stands on, and how strongly it shows. */
+  const streets = (pose, sure) => (sure ? [sure] : (pose.ends ?? [pose.spot ?? 0]).map(i => now.path.spots[i])).reduce((best, q) => { if (!q?.wet) return best; const h = pose.pos.y / U - (q.wet[0] - now.meta.base_m), k = h < .2 ? 0 : (1 - smooth(8, 20, h)) * (1 - smooth(60, 130, Math.hypot(pose.pos.x - q.pos.x * U, pose.pos.z - q.pos.z * U) / U)); return k > best[1] ? [q, k] : best; }, [null, 0]);
+  function reflect(h, on, n = up, street = false) {
     h *= U; const wall = n !== up;
     const { mirror: q } = quality, e = low.matrixWorld.copy(cam.matrixWorld).elements; // reflected left to right as it was, with up turned over, so that it is still an ordinary camera
     if (wall) for (let c = 0; c < 4; c++) { const o = c * 4, t = 2 * (e[o] * n.x + e[o + 2] * n.z - (c === 3 ? h : 0)); e[o] -= t * n.x; e[o + 2] -= t * n.z; if (!c) { e[0] = -e[0]; e[1] = -e[1]; e[2] = -e[2]; } } // the same for a wall, with left turned to right
@@ -328,8 +332,8 @@ export function createStage(canvas, box) {
     plane.set(n.x, n.y, n.z, -h + (wall ? -.0004 : .002)).applyMatrix4(m4.copy(low.matrixWorld).transpose());
     corner.set((Math.sign(plane.x) + p[8]) / p[0], (Math.sign(plane.y) + p[9]) / p[5], -1, (1 + p[10]) / p[14]); plane.multiplyScalar(2 / plane.dot(corner)); p[2] = plane.x; p[6] = plane.y; p[10] = plane.z + 1; p[14] = plane.w;
     low.projectionMatrixInverse.copy(low.projectionMatrix).invert();
-    const { geo } = now, some = now.meta.rich ? Math.max(q.trees, .35) : q.trees, show = { sky: true, ground: true, far: on.far, solid: on.solid && q.buildings, trees: on.trees && some, bulbs: on.bulbs }; for (const name in meshes) meshes[name].visible = !!show[name];
-    if (!wall) meshes.ground.geometry = geo.groundLow; if (show.solid) geo.solid.setDrawRange(0, wall ? Infinity : now.solid.upTo(q.buildings)); if (wall && geo.trees) meshes.trees.visible = true; if (geo.trees) geo.trees.instanceCount = wall ? now.trees.near : Math.round(now.trees.all * some); own.uReach.value.set(0, .001); // no close-up ground
+    const { geo } = now, some = street ? 1 : now.meta.rich ? Math.max(q.trees, .35) : q.trees, show = { sky: true, ground: true, far: on.far, solid: on.solid && q.buildings, trees: on.trees && some, bulbs: on.bulbs }; for (const name in meshes) meshes[name].visible = !!show[name];
+    if (!wall) meshes.ground.geometry = geo.groundLow; if (show.solid) geo.solid.setDrawRange(0, wall || street ? Infinity : now.solid.upTo(q.buildings)); if (wall && geo.trees) meshes.trees.visible = true; if (geo.trees) geo.trees.instanceCount = wall ? now.trees.near : Math.round(now.trees.all * some); own.uReach.value.set(0, .001); // no close-up ground
     const rest = renderer.getClearAlpha(); if (now.meta.rich) renderer.setClearColor(0x4a4a34, 1); // a bank seen from under its edge is grass, not a black hole
     own.uMirror.value = blank; renderer.setRenderTarget(mirror); renderer.clear(); renderer.render(scene, low); own.uMirror.value = mirror.texture; renderer.setClearColor(0, rest); meshes.ground.geometry = geo.ground; own.uReach.value.set(...LOOK.detail);
   }
@@ -339,7 +343,7 @@ export function createStage(canvas, box) {
   }
   /** Called when frames run slow. Gives up the least missed thing first; returns false when there is nothing left. */
   function lighten() {
-    drawn = ''; const next = ['nooks', 'glow', 'mirror', 'near', 'farTrees'].find(k => can[k] && (k !== 'near' && k !== 'nooks' || now?.meta.rich) && (k !== 'mirror' || now?.meta.water || now?.geo.pools) && (k !== 'farTrees' || now?.trees && now.trees.near < now.trees.all));
+    drawn = ''; const next = ['nooks', 'glow', 'mirror', 'near', 'farTrees'].find(k => can[k] && (k !== 'near' && k !== 'nooks' || now?.meta.rich) && (k !== 'mirror' || now?.meta.water || now?.geo.pools || now?.meta.spots?.some(q => q.wet)) && (k !== 'farTrees' || now?.trees && now.trees.near < now.trees.all));
     if (next) { can[next] = false; return true; }
     if (dprCap <= SLOW.dprFloor) return false;
     dprCap = Math.max(SLOW.dprFloor, dprCap * SLOW.dprStep); resize(size); return true;
