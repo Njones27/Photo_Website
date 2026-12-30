@@ -113,11 +113,18 @@ for k, a in AT.items():      # phones get every tree, those farther than 34 m wi
     if n: many("tree-" + k, a[:n], WOOD[k], n=10)
     if a[n:]: many("tree-far-" + k, a[n:], WOOD[k], trees3d.broad(Mesh(), 9, BARK, c, **{**dict(size=.36, wide=5.6, lean=2.9), **o, "twigs": 200, "per": 8}), n=10)
 RV = S["smokies-ridge-spot"]; view = shapely.Polygon([(RV["x"], RV["y"])] + [(RV["x"] + math.sin(math.radians(139 + a)) * 130, RV["y"] + math.cos(math.radians(139 + a)) * 130) for a in range(-52, 53, 8)]).union(shapely.Point(RV["x"], RV["y"]).buffer(24)); shapely.prepare(view)
-stand["smokies-spruce"] = dict(x=round(EX, 1), y=round(EY, 1), z=round(EZ, 1), yaw=SPRUCE, pitch=-7.5, hfov=30., estimated=["x", "y", "yaw", "pitch", "hfov"], mood=dict(dome=1, sky=dict(tint=[.46, .76, .90], hazeKm=13.), light=dict(sun=[1.25, 1.05, .92], sky=[.50, .56, .62])))
+stand["smokies-spruce"] = dict(x=round(EX, 1), y=round(EY, 1), z=round(EZ, 1), yaw=SPRUCE, pitch=-7.5, hfov=30., estimated=["x", "y", "yaw", "pitch", "hfov"], mood=dict(dome=1, sky=dict(tint=[.58, .70, .77], hazeKm=13.), light=dict(sun=[1.25, 1.05, .92], sky=[.50, .56, .62])))
 stand["smokies-valley"] = dict(mood=dict(dome=2, sky=dict(tint=[.40, .60, .76], hazeKm=4.2), light=dict(sun=[1.05, .96, .86], sky=[.52, .57, .63])))
-stand["smokies-ridge-spot"].update(pitch=-2., mood=dict(sky=dict(tint=[.15, .40, .55], hazeKm=4.2, leaf=[.72, .66, .62]), light=dict(sun=[.95, .80, .66], sky=[.40, .43, .47])))
+stand["smokies-ridge-spot"].update(pitch=-2., mood=dict(sky=dict(tint=[.19, .33, .41], hazeKm=4.8, land=[.5, .46, .46], leaf=[.72, .66, .62]), light=dict(sun=[.95, .80, .66], sky=[.40, .43, .47])))
 edge_ = lambda a: (-6975 - EY) / min(-.2, math.cos(a)); rim = lambda a: min((P["far"]["size_m"] / 2 - 160 - side * at) / side_ for side_, side, at in ((abs(math.sin(a)) + 1e-6, math.copysign(1, math.sin(a)), EX), (abs(math.cos(a)) + 1e-6, math.copysign(1, math.cos(a)), EY)))
 OUT.append(dict(file=finish(hills(Mesh(), 0, 0, EZ, 170., 88, 230, 72, lambda D, H, q: np.full(D.shape, LITTER), start=rim, end=42000., past=40000., lift=2., rough=0., at=(EX, EY)), "hills", n=4), at=[[round(EX, 2), round(EY, 2), 0, 1, 0]], level=True))      # the last ridges, from where the land around the block ends
+
+# where the drawn square meets the land around it the two are not equally fine: a dark hem closes the cracks
+from hills import coarse
+m = Mesh(); R_ = P["size_m"] / 2 - 1; q_ = np.arange(-R_, R_ + 1, 2 * R_ / 480)
+for side in range(4):
+    X_, Y_ = [(q_, q_ * 0 + R_), (q_, q_ * 0 - R_), (q_ * 0 + R_, q_), (q_ * 0 - R_, q_)][side]; top_ = np.maximum(dem(X_, Y_), coarse(X_, Y_)) + 2; loft(m, [[(x, y, h), (x, y, h - 90)] for x, y, h in zip(X_.tolist(), Y_.tolist(), top_.tolist())], LITTER)
+world("hem", m, n=4)
 
 # the woods behind them, and along the road farther on
 for t in np.arange(-34, 260, 3.4):
@@ -135,14 +142,22 @@ for a in np.arange(-22, 107, 1.0):
         w = math.radians(a + r.uniform(-.6, .6)); d_ = d + r.uniform(-2.5, 2.5); x, y = gx + math.sin(w) * d_, gy + math.cos(w) * d_; h = r.uniform(12, 21); most = gz + math.tan(math.radians(-15 + min(d_, 90) * .16)) * d_ - ground(x, y)      # the first rows stay low, so that the wall behind them shows
         if d_ < 90: h = max(min(h, most), 3 + d_ * .10 if d_ > 26 else 0)
         if h > 2.5: plant(x, y, h, h * r.uniform(.6, .9), pick(**{"0": .5, "1": .40, "7": .06, "2": .04}) if h > 5 else 6, pick(gold=16, amber=5, olive=4, rust=.6, brown=.8, red=.12), r.integers(18, 32))
+# the woods right below the ridge stop, crown to crown
+vx, vy = stand["smokies-ridge-spot"]["x"], stand["smokies-ridge-spot"]["y"]; vz = S["smokies-ridge-spot"]["z"]
+for a in np.arange(-36, 37, .95):
+    for d in np.arange(34, 640, 7.):
+        if r.random() > (d / 150 + .3) * min(1, (38 - abs(a)) / 10) * min(1, (700 - d) / 260): continue
+        w = math.radians(139 + a + r.uniform(-.5, .5)); d_ = d + r.uniform(-3, 3); x, y = vx + math.sin(w) * d_, vy + math.cos(w) * d_; h = min(r.uniform(11, 19), max(3., vz + math.tan(math.radians(-7.5 - max(0, 75 - d_) * .32 + r.uniform(-1.5, 1))) * d_ - ground(x, y)))
+        if free(x, y): plant(x, y, h, h * r.uniform(.6, .85), pick(**{"0": .5, "1": .3, "7": .1, "5": .1}), pick(rust=6, olive=5, amber=2.4, brown=3, pine=2, gold=1), r.integers(6, 20))
 # the dark spruces that stand up into the picture, and the ones below them: degrees from the middle, metres away, degrees of their tops
 for a in np.arange(-62, 63, 1.1):      # the slope below him: low enough that the ridges stay free
     for d in np.arange(30, 500, 6.5):
-        if r.random() > d / 160 + .1: continue
+        if r.random() > (d / 160 + .1) * min(1, (64 - abs(a)) / 34) * min(1, (560 - d) / 220 + .35): continue
         w = math.radians(SPRUCE + a + r.uniform(-.5, .5)); d_ = d + r.uniform(-3, 3); x, y = EX + math.sin(w) * d_, EY + math.cos(w) * d_; b = ground(x, y); h = min(r.uniform(12, 20), EZ + math.tan(math.radians(-13.5 + r.uniform(-2, 1.5))) * d_ - b); h = max(h, 3.5 if d < 150 else 9.) if d > 60 else h
         if h > 2.2 and y > 8 - P["size_m"] / 2: plant(x, y, h, h * r.uniform(.6, .85), pick(**{"5": .34, "0": .3, "1": .16, "2": .2}) if h > 5 else 6, pick(brown=6, rust=1.6, night=3) if d > 130 else "night", r.integers(1, 9))
 for a in np.arange(-60, 61, 2.2):
     for d in np.arange(9, 46, 2.6):
+        if r.random() > (62 - abs(a)) / 26: continue
         w = math.radians(SPRUCE + a + r.uniform(-1, 1)); x, y = EX + math.sin(w) * d, EY + math.cos(w) * d; h = min(9., EZ + math.tan(math.radians(-22 - 6 * (a < -4) + 5 * (a > 12) + r.uniform(-3, 2.5))) * d - ground(x, y))
         if h > 1.2: plant(x, y, h, h * r.uniform(.6, .9), 2 if h > 3 else 6, "night", 0)
 near_ = []
@@ -153,9 +168,10 @@ for a, d, up in ((0, 18, -7.9), (10.6, 21, -12.2), (15.5, 22, -11), (20.5, 23, -
 for x in np.arange(EX - 300, P["size_m"] / 2 - 40, 4.5):
     for y in (9 - P["size_m"] / 2, 17 - P["size_m"] / 2, 26 - P["size_m"] / 2):
         h = r.uniform(26, 34); plant(x + r.normal(0, 1), y + r.normal(0, 1), h, h * r.uniform(.7, .95), pick(**{"0": .5, "1": .3, "2": .2}), pick(brown=6, rust=2, amber=1, pine=2), r.integers(12, 26))
-many("spruce", near_, trees3d.spruce(Mesh(), 5, BARK, NEEDLE, fine=2.2), trees3d.spruce(Mesh(), 5, BARK, NEEDLE), n=10)
+many("spruce", near_, trees3d.spruce(Mesh(), 5, BARK, BARK, fine=2.2), trees3d.spruce(Mesh(), 5, BARK, BARK), n=10, dim=.05)      # all in the bark's paint, the only one without a sheen
 clear = [view.exterior.coords] + [k.buffer(7).exterior.coords for k in K] + [shapely.Polygon([(EX, EY)] + [(EX + math.sin(math.radians(SPRUCE + a)) * 560, EY + math.cos(math.radians(SPRUCE + a)) * 560) for a in range(-64, 65, 8)]).exterior.coords, shapely.Polygon([beside(t, -18)[:2] for t in range(-30, 104, 4)] + [beside(t, 18)[:2] for t in range(102, -31, -4)]).buffer(0).exterior.coords, shapely.Point(S["smokies-ridge-spot"]["x"], S["smokies-ridge-spot"]["y"]).buffer(16).exterior.coords, shapely.Point(gx, gy).buffer(120).exterior.coords]
 from PIL import Image
 f = WORK + "/kind.png"; M = np.asarray(Image.open(f)).copy(); M[M == 1] = 2; u = P["near"]["size_m"] / len(M); town = shapely.union_all([shapely.Polygon(p).buffer(22) for _, p in blocks() if len(p) > 2]); X, Y = np.meshgrid(P["near"]["x"] + (np.arange(len(M)) + .5) * u, P["near"]["y"] - (np.arange(len(M)) + .5) * u); M[np.isin(M, (4, 5, 6)) & ~shapely.contains_xy(town, X, Y)] = 2; Image.fromarray(M).save(f, optimize=True)      # no lawns in these woods
 [q.update({k: v for k, v in stand.get(q['id'], {}).items() if k in 'xyz'}) for q in P['spots']]      # the woods are planted for where the page stands now
-woods.LOOK.update({k: v["yaw"] for k, v in stand.items() if "yaw" in v}); woods.grow(clear=clear, extra=T); woods.reach_out(clear=clear, reach=8200, dark=135); woods.beyond(EX, EY, EZ, SPRUCE, 27, lambda d, q: (("brown" if q < .64 else "rust" if q < .80 else "night" if q < .90 else "pine" if q < .97 else "amber", r.integers(2, 12)) if d < 1700 else ("brown" if q < .38 else "rust" if q < .74 else "amber" if q < .87 else "pine" if q < .97 else "gold", r.integers(19, 32))), start=edge_); woods.save(); done(keep=[], stand=stand)
+woods.LOOK.update({k: v["yaw"] for k, v in stand.items() if "yaw" in v}); woods.grow(clear=clear, extra=T); woods.reach_out(clear=clear, reach=8200, dark=135); woods.beyond(EX, EY, EZ, SPRUCE, 30, lambda d, q: (("brown" if q < .64 else "rust" if q < .80 else "night" if q < .90 else "pine" if q < .97 else "amber", r.integers(2, 12)) if d < 1700 else ("brown" if q < .38 else "rust" if q < .74 else "amber" if q < .87 else "pine" if q < .97 else "gold", r.integers(19, 32))), start=edge_); V_ = S["smokies-valley"]; t_ = woods.T; k_ = (np.hypot(t_["x"] - V_["x"], t_["y"] - V_["y"]) < 90) & np.isin(t_["color"], [woods.NAMES.index(q) for q in ("gold", "amber", "olive")]); t_["color"][k_] = woods.NAMES.index("brown"); t_["form"][k_] = 5      # nothing bright right beside the valley stop
+woods.save(); done(keep=[], stand=stand)

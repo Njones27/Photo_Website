@@ -519,20 +519,20 @@
   "bytes": 3461120,
   "sha256": "16e650593afb29f7da6b56291f232183b83cfcf70b50fb141adbc414e563f915"
  },
- "smokies-models/cc19ddb1": {
-  "file": "smokies-models-cc19ddb1.tar",
-  "bytes": 4106240,
-  "sha256": "d30176b764f60ca6b5acab99ba7a96c3f79b6d77c1c02b9e9270ccbb1083fb82"
+ "smokies-models/37309a44": {
+  "file": "smokies-models-37309a44.tar",
+  "bytes": 4177920,
+  "sha256": "b88fa3aa255af26d44853cdce0f8c7443c7c6d0f57182f33a31365c251518f87"
  },
  "smokies/3cc3a03b": {
   "file": "smokies-3cc3a03b.tar",
   "bytes": 7545344,
   "sha256": "bd059da734981cc78459cbe6b69809e3ccf7cf05ba507c7452cf6c0a0c73d7bf"
  },
- "smokies/67c254ae": {
-  "file": "smokies-67c254ae.tar",
-  "bytes": 5253120,
-  "sha256": "ae13a6f3f133514ab64285858d3715903aeacf2911e2522d0fbe725afa3d8cea"
+ "smokies/bd0d17fb": {
+  "file": "smokies-bd0d17fb.tar",
+  "bytes": 5242880,
+  "sha256": "297180ba32f5851ab243c1f584a17ddfe5eedf2b9aaabec8ca867ec1b0486af8"
  },
  "uk-engineering-headshots-2025/14ced22d": {
   "file": "uk-engineering-headshots-2025-14ced22d.tar",

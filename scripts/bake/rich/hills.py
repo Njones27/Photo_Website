@@ -34,6 +34,8 @@ def hills(m, x0, y0, z0, yaw, wide, cols, rows, colors, start=lambda a: 500., en
     used = np.zeros(X.size, bool); used[np.array(F).ravel()] = True; at = np.cumsum(used) - 1; k = len(m.v); V = np.stack([X, Y, Z, nx * n, ny * n, n], -1).reshape(-1, 6)[used].tolist(); m.v += [(*v, int(c)) for v, c in zip(V, C.ravel()[used])]; m.i += (at[np.array(F)] + k).ravel().tolist(); print("hills:", int(used.sum()), "points,", len(F), "triangles"); return m
 
 
-def coarse(x, y, every=125.):
-    """How high the land around the block is drawn at x, y: it knows a height only every so many metres."""
-    x, y = np.asarray(x, float) / every, np.asarray(y, float) / every; i, j = np.floor(x), np.floor(y); u, v = x - i, y - j; h = lambda a, b: height((i + a) * every, (j + b) * every); return (h(0, 0) * (1 - u) + h(1, 0) * u) * (1 - v) + (h(0, 1) * (1 - u) + h(1, 1) * u) * v
+def coarse(x, y):
+    """How high the land around the block is drawn at x, y, the higher of its fine and its phone lines."""
+    from data import b, gw, gh, P
+    n = P["far"]["n"]; o = (gw + gh) * 4 + gw * gh * 2 + n * 4; k = n * n; z = np.frombuffer(b, "u1", k, o).astype(int) | np.frombuffer(b, "u1", k, o + k).astype(int) << 8; d = ((z >> 1) ^ -(z & 1)).reshape(n, n); d[:, 0] = np.cumsum(d[:, 0]); F = np.cumsum(d, 1) / 8 + 100; g = np.linspace(-.5, .5, n) * P["far"]["size_m"]
+    at = lambda t: map_coordinates(F[::t, ::t], [np.interp(y, g[::t], np.arange(len(g[::t]))), np.interp(x, g[::t], np.arange(len(g[::t])))], order=1); return np.maximum(at(1), at(2)) - 3
