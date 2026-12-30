@@ -23,7 +23,7 @@ function mesh({ index, instances, attributes }) {
   for (const [k, a] of Object.entries(attributes)) g.setAttribute(k, new (a.each ? T.InstancedBufferAttribute : T.BufferAttribute)(a.array, a.size, a.normalized)); return g;
 }
 /** The materials, trees and noise every place shares. Fetched once, however many places are shown. */
-let packed = null, scanned = null, sketched = null, wooded = null; const crowns = hd => wooded ??= work('crowns', { hd }).catch(e => { wooded = null; throw e; }); const shareds = () => packed ??= work('shared').catch(e => { packed = null; throw e; }), scans = hd => scanned ??= work('scans', { hd }).catch(e => { scanned = null; throw e; }), sketches = () => sketched ??= work('drawn').catch(e => { sketched = null; throw e; });
+let packed = null, scanned = null, sketched = null, wooded = null; const crowns = hd => wooded ??= work('crowns', { hd }).catch(e => { wooded = null; throw e; }); const shareds = hd => packed ??= work('shared', { hd }).catch(e => { packed = null; throw e; }), scans = hd => scanned ??= work('scans', { hd }).catch(e => { scanned = null; throw e; }), sketches = () => sketched ??= work('drawn').catch(e => { sketched = null; throw e; });
 
 /** Can this device draw, smoothed, into numbers above 1? Then lamps and glints can glow. */
 function halfFloats(gl) {
@@ -118,7 +118,7 @@ export function createStage(canvas, box) {
   /* ---------- places ---------- */
   /** Download a place and build its meshes. Nothing is on the graphics card until show(). Pass a signal to give up early. */
   async function load(url, signal) {
-    shareds().catch(() => {}); const p = await work('place', { url: new URL(url, location.href).href, quality }, signal), { meta, pictures } = p, geo = {}, tex = {}, made = {}; await shareds(); await (meta.rich ? scans(quality.hd) : sketches()); if (meta.rich?.forest) await crowns(quality.hd);
+    shareds(quality.hd).catch(() => {}); const p = await work('place', { url: new URL(url, location.href).href, quality }, signal), { meta, pictures } = p, geo = {}, tex = {}, made = {}; await shareds(quality.hd); await (meta.rich ? scans(quality.hd) : sketches()); if (meta.rich?.forest) await crowns(quality.hd);
     const free = () => { made.jets?.dispose(); made.sparks?.dispose(); for (const g of Object.values(geo)) g.dispose(); for (const t of Object.values(tex)) t.dispose(); for (const x of Object.values(pictures)) for (const { p } of x.list) p.close(); };
     try {
       for (const [k, g] of Object.entries(p.geo)) if (k !== 'groundLow') geo[k] = mesh(g); geo.groundLow = mesh({ index: p.geo.groundLow.index, attributes: {} }); geo.groundLow.setAttribute('position', geo.ground.attributes.position); // the same corners
@@ -140,7 +140,7 @@ export function createStage(canvas, box) {
     try {
       check(signal); const full = t => { t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; return t; };
       if (own.uDetail.value === flatStack) {
-        const { stones: a, noise: c } = await shareds(); check(signal);
+        const { stones: a, noise: c } = await shareds(quality.hd); check(signal);
         const d = full(new T.DataArrayTexture(null, a.w, a.h, a.n)), n = full(new T.DataTexture(null, c.w, c.h)); d.wrapS = d.wrapT = n.wrapS = n.wrapT = T.RepeatWrapping; d.anisotropy = aniso;
         try { await putNumbers(n, c.data, signal); await putNumbers(d, a.data, signal); } catch (e) { for (const t of [d, n]) t.dispose(); throw e; }
         own.uDetail.value = d; shared.uNoise.value = n;
