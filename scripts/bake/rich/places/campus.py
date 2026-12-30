@@ -545,6 +545,17 @@ def campus(kit):
             q = shapely.LineString(line).offset_curve(s_ * (2.05 + row * .62)); n_ = int(q.length / .62)
             for i in range(n_): p = q.interpolate((i + r.random() * .5) * .62); H_[i % 2].append((p.x + r.uniform(-.1, .1), p.y, r.uniform(0, 360), r.uniform(.8, 1.35), .02))
     for i in (0, 1): many(f"hosta-{i}", H_[i], hosta(i), hosta(i, False), n=16, reach=1.2)
+    # the drive at Maxwell Place and its loop, on a smooth line through the points of the map, with a low curb
+    from data import CFG
+    def smooth(q):
+        for _ in range(4): q = [q[0], *[tuple(np.array(a) * (1 - s) + np.array(b) * s) for a, b in zip(q, q[1:]) for s in (.25, .75)], q[-1]]
+        return shapely.LineString(q)
+    drive = shapely.union_all([smooth(list(a["g"].coords)).buffer(2.75, cap_style=2, quad_segs=12) for a in load("segment") if a.get("id") in CFG["without"]]).buffer(3, quad_segs=12).buffer(-3, quad_segs=12).buffer(-1.5, quad_segs=12).buffer(1.5, quad_segs=12).simplify(.012); m = paved_(drive, z, .13, ASPHALT, 2.); edge = drive.buffer(.17, quad_segs=6).difference(drive); c = paved_(edge, z, .22, CONCRETE, 2.); m.i += [i + len(m.v) for i in c.i]; m.v += c.v
+    for g_, s_ in ((drive, 1), (drive.buffer(.17, quad_segs=6), -1)):
+        for r_ in [*[g_.exterior], *g_.interiors]:
+            L_ = r_.segmentize(1.); q = list(L_.coords); q = q if L_.is_ccw == (r_ is g_.exterior or r_.equals(g_.exterior)) else q[::-1]
+            for a, b in zip(q, q[1:]): f = [(*a, z(*a) - .1), (*b, z(*b) - .1), (*b, z(*b) + .22), (*a, z(*a) + .22)]; m.face(f[::-1] if s_ > 0 else f, CONCRETE)
+    world("drive", m, n=10, reach=1.5); clear.extend(p for s_ in (shapely.box(-99, 300, 26, 450), shapely.box(26, 300, 150, 450)) for p in getattr(drive.buffer(.3).intersection(s_), "geoms", [drive.buffer(.3).intersection(s_)]))
     # trees where his photos have them
     T = []; tree = lambda p, h, w: T.append([round(float(p[0]), 2), round(float(p[1]), 2), h, w, round(z(*p), 2)]); L_ = lambda x, y: out(LIB_AT, LIB_U, [(x, y)])[0]
     for x, y, h, w in ((-24, -11, 8.5, 6.5), (-33, -7, 10, 8), (-41, 3, 12, 10), (24, -10, 7.5, 6), (30, -16, 8, 6.5), (37, -6, 10, 8), (45, 6, 12, 10), (-29, -20, 7.5, 6)): tree(L_(x, y), h, w)

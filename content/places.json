@@ -429,10 +429,20 @@
   "bytes": 5694976,
   "sha256": "8571e6c71ddcda4888c5948ad29066c77f711459cefda57cafdd3a0cc31b3969"
  },
+ "rocco-models/1ac3ec0c": {
+  "file": "rocco-models-1ac3ec0c.tar",
+  "bytes": 9758720,
+  "sha256": "610ad3e52a7b05bb8e778b303213b4cfa52a88a6fc3c101686a3e01bfd4facd6"
+ },
  "rocco/d10d6871": {
   "file": "rocco-d10d6871.tar",
   "bytes": 9555456,
   "sha256": "a42e1773e0e1baf3892feca61a29e5e60090a2a99a68e1417a2e34ff7082ee56"
+ },
+ "rocco/da3a7a32": {
+  "file": "rocco-da3a7a32.tar",
+  "bytes": 7014400,
+  "sha256": "88e86482f1c7c554cc4fdb9636e63d536d3259b395915d647bddec026292a3e8"
  },
  "seafair/a2663215": {
   "file": "seafair-a2663215.tar",
