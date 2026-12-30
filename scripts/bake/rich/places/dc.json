@@ -3,7 +3,7 @@
  "mx": 86772.61968122293,
  "my4": 1.175,
  "map": [-77.085, 38.842, -76.99, 38.918],
- "sky_from": ["kloppenheim_06_puresky", 301.9, 1],
+ "sky_from": ["kloppenheim_06_puresky", 238.1, 1],
  "phone": {
   "trees": 26000,
   "buildings": 6800

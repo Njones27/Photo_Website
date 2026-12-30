@@ -1,5 +1,5 @@
 """Make a photographed sky for a rich place: python3 skies.py <a pure sky from Poly Haven, .hdr, 4k> <heading of the sun, degrees from north> <output folder> [how much evening color, 0 to 1] [gain] [vividness] [degrees above the horizon where the source is clean, 13 when left out] [WebP quality, 84 when left out] [how much of the light is left overhead, 1 when left out, for a night that is darker toward the top]
-Writes sky-hd.webp and sky.webp: the upper half of the sky, north in the middle, and its height drawn out near the horizon (v squared), as the clouds of the other places are. Values are (light / 6) ^ (1 / 2.4).
+Writes sky-hd.webp and sky.webp: the upper half of the sky, south in the middle and east on the right, and its height drawn out near the horizon (v squared), as the clouds of the other places are. Values are (light / 6) ^ (1 / 2.4).
 The disc of the sun is taken out, the scene has its own. Prints the light the sky gives, for `light` in the settings of the place."""
 import sys, os, math, numpy as np
 from PIL import Image
@@ -17,7 +17,8 @@ def read(f):
                 else: out[y, x:x + n, c] = d[p:p + n]; p += n; x += n
     return out[..., :3].astype('f4') * np.exp2(out[..., 3:].astype('f4') - 136)
 
-src, heading, to = sys.argv[1], float(sys.argv[2]), sys.argv[3]; a = read(src); h, w = a.shape[:2]; lum = a @ np.array([.2, .7, .1], 'f4'); y, x = np.unravel_index(lum[:h // 2].argmax(), (h // 2, w)); print('sun at', 90 - y / h * 180, 'degrees up')
+src, heading, to = sys.argv[1], 180 - float(sys.argv[2]), sys.argv[3];      # the scene has south in the middle and headings running to the left
+a = read(src); h, w = a.shape[:2]; lum = a @ np.array([.2, .7, .1], 'f4'); y, x = np.unravel_index(lum[:h // 2].argmax(), (h // 2, w)); print('sun at', 90 - y / h * 180, 'degrees up')
 a = np.roll(a, int(round(w / 2 + heading / 360 * w - x)), 1); up = a[:h // 2]; up = up / np.median(up @ np.array([.2, .7, .1], 'f4')) * .25
 el = (90 - (np.arange(h // 2) + .5) / h * 180); cosw = np.cos(np.radians(el))[:, None, None] * np.sin(np.radians(el))[:, None, None]; print('light of the sky', (np.minimum(up, 6) * cosw).sum((0, 1)) / cosw.sum() / w)
 # near the horizon the source has streaks where its maker took the land out, so there it is drawn out sideways until only soft color is left
