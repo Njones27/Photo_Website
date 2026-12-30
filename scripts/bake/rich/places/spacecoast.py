@@ -1,6 +1,5 @@
 """What stands at Cape Canaveral: launch towers, the Vehicle Assembly Building, rockets, a crane, the fishing pier and the surf. Sizes are the published ones, looks come from Nathan's photos."""
 from places.airshow import *
-from aircraft import Plane
 
 # colors of this place, after those of the air shows
 VW, VG, TANK, INK, STEELY, CRANE, SEA = (PAINT(k) for k in range(7, 14))
@@ -189,31 +188,13 @@ def saturn(fine=True):
     return m
 
 
-def hercules(fine=True):
-    """A dark gray C-130 with its gunship look: 29.8 m long, 40.4 m across, four engines and a tall fin."""
-    p = Plane(29.8, fine); G = VG; n = 28 if fine else 14
-    p.hull([(0, 0, -.55, .05, .05, .05, 2), (.5, 0, -.5, .72, .62, .62, 2), (1.6, 0, -.38, 1.30, 1.10, 1.12, 2.1), (2.6, 0, -.1, 1.72, 1.62, 1.55, 2.2), (4.2, 0, .05, 2.05, 2.10, 1.95, 2.3), (6, 0, .1, 2.15, 2.18, 2.05, 2.4), (18.6, 0, .1, 2.15, 2.18, 2.05, 2.4), (22, 0, .5, 1.95, 1.80, 1.50, 2.3), (26, 0, 1.15, 1.25, 1.10, .85, 2.1), (29.4, 0, 1.6, .45, .45, .30, 2), (29.8, 0, 1.62, .06, .06, .06, 2)], G, n, 34 if fine else 13)
-    if fine: p.hull([(1.95, 0, .72, .9, .30, .30, 2.6), (2.35, 0, .95, 1.36, .42, .36, 2.8), (2.95, 0, 1.25, 1.62, .42, .30, 2.8), (3.3, 0, 1.45, 1.5, .30, .2, 2.4)], INK, 20, 8)
-    p.right(); p.blade([(1.2, 2.05, 9.6, 14.5), (6.2, 2.1, 9.7, 14.4), (20.0, 2.35, 11.0, 13.4), (20.2, 2.36, 11.4, 13.1)], (.17, .16, .12, .08), G)
-    for x in (4.95, 10.2):
-        h = 1.62; p.hull([(6.9, x, h, .10, .10, .10, 2), (7.2, x, h, .42, .42, .42, 2), (8.0, x, h - .05, .58, .55, .75, 2.2), (10.5, x, h, .60, .55, .78, 2.2), (13.5, x, h + .1, .42, .40, .45, 2), (14.6, x, h + .2, .2, .2, .2, 2)], G, 16 if fine else 8, 14 if fine else 6)
-    p.hull([(8.4, 8.3 if False else 7.6, 1.1, .05, .05, .05, 2), (9.6, 7.6, 1.0, .42, .42, .42, 2), (14, 7.6, 1.0, .42, .42, .42, 2), (16, 7.6, 1.1, .05, .05, .05, 2)], G, 12 if fine else 7, 10 if fine else 4)
-    p.hull([(9.6, 2.1, -1.4, .1, .1, .1, 2), (10.8, 2.25, -1.35, .55, .75, .75, 2.4), (15.6, 2.25, -1.35, .55, .75, .75, 2.4), (17.4, 2.1, -1.3, .1, .1, .1, 2)], G, 14 if fine else 7, 10 if fine else 4)
-    p.blade([(.3, 2.15, 24.6, 29.2), (7.9, 2.15, 26.0, 28.4), (8.1, 2.15, 26.4, 28.1)], (.11, .10, .07), G); p.both()
-    m = p.m; top = 9.0; y = lambda s: 29.8 / 2 - s
-    for s in (-1, 1): e = s * .22; f = [(e, y(22.2), 2.2), (e, y(28.6), 2.3), (e * .4, y(29.6), top), (e * .4, y(26.6), top)]; m.face(f if s < 0 else f[::-1], G); g = [(0, y(21.0), 2.1), (e, y(22.2), 2.2), (e * .4, y(26.6), top), (0, y(26.2), top)]; m.face(g if s < 0 else g[::-1], G); h = [(e, y(28.6), 2.3), (0, y(29.5), 2.3), (0, y(29.9), top), (e * .4, y(29.6), top)]; m.face(h if s < 0 else h[::-1], G)
-    m.face([(-.1, y(26.2), top), (-.1, y(29.8), top), (.1, y(29.8), top), (.1, y(26.2), top)], G)
-    for s_, z_ in ((8.2, -.6), (19.5, -.5), (20.6, -.4)): bar(m, (-1.9, y(s_), z_), (-3.6, y(s_) + .2, z_ - .3), .22, INK)      # the guns look out on the left
-    return m
-
-
 def breaker(m, line, away, r, tall=1.0, deep=5.5, fine=True, level=0.):
     """A wave that breaks along a line. away: the way it runs, toward the beach. Its back is smooth water, from the crest down lies white water that comes and goes along the wave, and a thin apron of foam runs ahead."""
-    L = line.length; n = int(L / (.45 if fine else 1.2)); a = np.array(away, float); q = [r.uniform(0, 6) for _ in range(8)]; w = lambda t, k, f: math.sin(t * f + q[k])
+    L = line.length; n = int(L / (.4 if fine else 1.1)); a = np.array(away, float); q = [r.uniform(0, 6) for _ in range(8)]; w = lambda t, k, f: math.sin(t * f + q[k])
     BACK = [(-deep, 0.), (-deep * .74, .10), (-deep * .5, .32), (-deep * .28, .64), (-deep * .12, .88), (0, 1.0)]; C, K = [], []
     for k in range(n + 1):
         t = L * k / n; p = line.interpolate(t); o = np.array((p.x, p.y)); env = max(0, math.sin(math.pi * k / n)) ** .95 * (.74 + .16 * w(t, 0, .19) + .10 * w(t, 1, .47)); wob = .6 * w(t, 2, .11) + .22 * w(t, 3, .53) + .10 * w(t, 4, 1.9)
-        up = level + .02; h = tall * env; rough = .12 * w(t, 5, 1.3) + .08 * w(t, 6, 2.9) + r.uniform(-.03, .03); foam = max(.22, min(1., .45 + .75 * w(t, 7, .13) + .25 * w(t, 1, .41))) * min(1, env * 2)
+        up = level + .02; h = tall * env; rough = .13 * w(t, 5, .62) + .07 * w(t, 6, 1.3); foam = max(.22, min(1., .45 + .75 * w(t, 7, .13) + .25 * w(t, 1, .41))) * min(1, env * 2)
         P_ = lambda d, z_: (*(o + a * (d + wob)), up + z_); B_ = [P_(d * (.6 + .4 * env), h * z_) for d, z_ in BACK]
         front = [P_(.0, h), P_(.16 + .05 * rough, h * .90), P_(.30, h * .62), P_(.42, h * .30), P_(.62, h * .08), P_(1.0, .0)]
         lip = -deep * .22 * foam * (.7 + 2 * abs(rough)); white = [P_(lip, h * (.74 + .26 * (1 - foam)) + .03), P_(0, h + .05 + .10 * foam * h), P_(.26 + .5 * foam * (.8 + rough), h * (.80 + rough)), P_((.5 + 1.0 * foam) * (1 + rough), h * (.42 + rough) * foam + .03), P_((.9 + 1.9 * foam) * (1 + 1.6 * rough), .05), P_((1.0 + 2.6 * foam) * (1 + 2.2 * rough), .012)]
