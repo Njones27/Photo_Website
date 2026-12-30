@@ -7,5 +7,5 @@ from places.nightsky import painted
 from turf import at                             # places on the pitches, not on the map
 
 nightsky.PUNCH = .9; painted(1, [(0, 40, 32, 38), (4, 26, 22, 32), (12, 14, 14, 24), (30, 8, 9, 17), (90, 5, 6, 12)], 120, side=1)
-painted(2, [(0, 150, 66, 78), (3, 118, 48, 82), (7, 82, 34, 78), (13, 54, 26, 68), (22, 34, 20, 54), (40, 20, 15, 38), (90, 11, 10, 24)], 262, side=.5, bands=[(5, 1.6, 66, 30, 62, .6)], seed=24)
-F = turf(globals()); grown(globals(), F); street_life(reach=300, off=F["off"], benches=False); done(plants=F["plants"] | lit(9, z))
+painted(2, [(0, 112, 48, 62), (3, 86, 35, 62), (7, 60, 25, 57), (13, 41, 20, 50), (22, 27, 16, 41), (40, 17, 13, 30), (90, 11, 10, 24)], 262, side=.5, bands=[(5, 1.6, 48, 22, 46, .6)], seed=24)
+F = turf(globals()); grown(globals(), F); street_life(reach=300, off=F["off"], benches=False); done(plants=F["plants"] | lit(15, z))

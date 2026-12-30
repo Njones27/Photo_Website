@@ -10,7 +10,7 @@ V_, A_, W_, R_, GR, BL, MAG, ORG, FIL, SIGN = range(40, 50); LAMPS, STRINGS = []
 warm = lambda x, y, up=5., k=1., reach=26: LAMPS.append([round(float(x), 1), round(float(y), 1), up, round(5.2 * k, 2), round(3.1 * k, 2), round(1.3 * k, 2), reach])
 sodium = lambda x, y, up=8., k=1., reach=30: LAMPS.append([round(float(x), 1), round(float(y), 1), up, round(6. * k, 2), round(2.5 * k, 2), round(.5 * k, 2), reach])
 RAINBOW = (V_, BL, GR, A_, ORG, MAG)
-FRONTS = {"300 West Vine": dict(look=(DARK_METAL, DARK_METAL, 3.6, .62, .5, 3.6, .12, .3), h=84, lit=.22), "Lexington Financial": dict(look="glass", h=125, lit=.10), "Triangle Center": dict(look="modern", h=22, lit=.2), "Victorian Square": dict(look="brick", h=15, lit=.5, belts=(1, 2)), "Bluegrass Corporate": dict(look="modern", h=66), "21c": dict(look="stone", h=62, lit=.12, belts=(1, 3, -1)), "Residence Inn": dict(look="modern", h=44, lit=.3), "Marriott City": dict(look="modern", h=46, lit=.3), "Bellini": dict(look="dark", h=13.5, lit=.1), "Trust Lounge": dict(look="stone", h=14), "Sunrise": dict(look="brick", h=12), "History Museum": dict(look="stone", h=24)}
+FRONTS = {"300 West Vine": dict(look=(DARK_METAL, DARK_METAL, 3.6, .62, .5, 3.6, .12, .3), h=84, lit=.10), "Lexington Financial": dict(look="glass", h=125, lit=.10), "Triangle Center": dict(look="modern", h=22, lit=.10), "Victorian Square": dict(look="brick", h=15, lit=.26, belts=(1, 2)), "Bluegrass Corporate": dict(look="modern", h=66), "21c": dict(look="stone", h=62, lit=.07, belts=(1, 3, -1)), "Residence Inn": dict(look="modern", h=44, lit=.3), "Marriott City": dict(look="modern", h=46, lit=.3), "Bellini": dict(look="dark", h=13.5, lit=.1), "Trust Lounge": dict(look="stone", h=14), "Sunrise": dict(look="brick", h=12), "History Museum": dict(look="stone", h=24)}
 OWN = ("Hilton Lex", "Central Bank Center", (471, 1472))
 NEON = (501.6, 1515.6)                          # 1.6 m in front of the wall of number 115
 unit = lambda a, b: (np.array(b, float) - np.array(a, float)) / math.dist(a, b)
@@ -63,7 +63,7 @@ def hilton():
             for k in range(n + 1): c = x0 + (x1 - x0) * k / n; w.block(c - .05, c + .05, y0, y1, -.52, DARK_METAL, -.68)
             for y in (y0 + .05, y0 + .62, y1 - .05): w.block(x0, x1, y - .04, y + .04, -.53, DARK_METAL, -.68)
         for k in range(int(w.L / 9)): c = 6 + k * 9; w.quad(c - 2.2, c + 2.2, .2, 3.3, SIGN if r.random() < .6 else GLASS, .03); [w.block(c + e - .05, c + e + .05, .1, 3.35, .08, DARK_METAL) for e in (-2.2, -.75, .75, 2.2)]; [w.block(c - 2.2, c + 2.2, y, y + .09, .08, DARK_METAL) for y in (.12, 2.3)]; w.block(c - 2.6, c + 2.6, 3.4, 3.7, 1.5, AWNING); w.block(c - 2.6, c + 2.6, 2.95, 3.4, 1.5, AWNING, 1.4)
-    roof(m, ring, z0 + 24, ASPHALT); g = shapely.Polygon(ring); c = np.array(g.centroid.coords[0]); u = unit((198, 1704), (275, 1768)); v = np.array((u[1], -u[0])); slab_ = [tuple(c + u * p + v * q + v * 14) for p, q in ((-30, -9), (30, -9), (30, 9), (-30, 9))]; block(m, slab_, z0 + 22, 56, (TAN, TAN, 3.6, .5, .5, 2.95, .2, .6), True, shops=False, lit=.2, first=2, belts=(), seed=5)
+    roof(m, ring, z0 + 24, ASPHALT); g = shapely.Polygon(ring); c = np.array(g.centroid.coords[0]); u = unit((198, 1704), (275, 1768)); v = np.array((u[1], -u[0])); slab_ = [tuple(c + u * p + v * q + v * 14) for p, q in ((-30, -9), (30, -9), (30, 9), (-30, 9))]; block(m, slab_, z0 + 22, 56, (TAN, TAN, 3.6, .5, .5, 2.95, .2, .6), True, shops=False, lit=.10, first=2, belts=(), seed=5)
     return m, ring, z0
 
 
@@ -72,8 +72,8 @@ def hyatt():
     a = [q for q in load("building") if name(q) == "Central Bank Center"]; m = Mesh()
     for q in a:
         if q["g"].geom_type != "Polygon": continue
-        ring = outline(q["g"], 0, 1.); z0 = float(np.percentile([z(*p) for p in ring], 30)); block(m, ring, z0, 15 if q["g"].centroid.y < 1800 else 22, "modern", False, shops=False, lit=.12, belts=()); AREAS.append([[round(v, 1) for v in p] for p in ring])
-    u = unit((198, 1704), (118, 1632)); v = np.array((u[1], -u[0])); c = np.array((158., 1702.)) + v * 6; ring = [tuple(c + u * p + v * q) for p, q in ((-24, -9), (24, -9), (24, 9), (-24, 9))]; ring = ring if shapely.Polygon(ring).exterior.is_ccw else ring[::-1]; block(m, ring, z(150, 1700), 56, (DARK_BRICK, DARK_BRICK, 3.9, .42, .52, 2.9, .3, .6), True, shops=False, lit=.24, first=9, belts=(), seed=8); return m
+        ring = outline(q["g"], 0, 1.); z0 = float(np.percentile([z(*p) for p in ring], 30)); block(m, ring, z0, 15 if q["g"].centroid.y < 1800 else 22, "modern", False, shops=False, lit=.07, belts=()); AREAS.append([[round(v, 1) for v in p] for p in ring])
+    u = unit((198, 1704), (118, 1632)); v = np.array((u[1], -u[0])); c = np.array((158., 1702.)) + v * 6; ring = [tuple(c + u * p + v * q) for p, q in ((-24, -9), (24, -9), (24, 9), (-24, 9))]; ring = ring if shapely.Polygon(ring).exterior.is_ccw else ring[::-1]; block(m, ring, z(150, 1700), 56, (DARK_BRICK, DARK_BRICK, 3.9, .42, .52, 2.9, .3, .6), True, shops=False, lit=.11, first=9, belts=(), seed=8); return m
 
 
 def skyway():
@@ -240,7 +240,7 @@ def fire_station():
 def lexington():
     """Everything of the story but the tower of Memorial Hall. Returns what goes to done()."""
     SPOTS[:] = [(s["x"], s["y"]) for s in CFG["spots"]]; P_ = [np.array(s) for s in SPOTS]; m, ring, g = hilton(); AREAS.append([[round(v, 1) for v in p] for p in ring]); K = dict(longest=0, n=12, reach=6)
-    place_block("hilton", m, None, **K); place_block("hyatt", hyatt(), None, **K); world("skyway", skyway(), n=4, reach=2); place_block("city-center", city_center(), city_center(False), n=6, reach=3); fronts(105, FRONTS, OWN, spots=[tuple(p) for p in P_[:3]], far=260, lit=.16)
+    place_block("hilton", m, None, **K); place_block("hyatt", hyatt(), None, **K); world("skyway", skyway(), n=4, reach=2); place_block("city-center", city_center(), city_center(False), n=6, reach=3); fronts(105, FRONTS, OWN, spots=[tuple(p) for p in P_[:3]], far=260, lit=.08)
     world("neon", neon(NEON, 139, z(502, 1515) + 4.6), n=6, reach=2)
     world("hilton-sign", blade("Hilton", (263., 1753.6), 50, z(263, 1754) + 4.4), n=4, reach=1)
     m = Mesh()

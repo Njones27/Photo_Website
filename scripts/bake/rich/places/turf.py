@@ -258,20 +258,20 @@ def stadium(m, ring_, low, H=42., deep=44.):
 def belt(K, off):
     """Trees behind the fences for woods.grow: a thick row behind the houses' wall in the southeast and around the west, and loose groups elsewhere. (x, y, height, width, form, color, light)"""
     r = random.Random(9); z, load = K["z"], K["load"]; pitch = shapely.Polygon(box_(-8, LONG + 9, -9, 129)); near_ = pitch.buffer(75); own = shapely.union_all([shapely.Polygon(a).buffer(0) for a in K["AREAS"] if len(a) > 2] or [shapely.Point(0, 0)]).buffer(3); out = []
-    houses = shapely.union_all([a["g"].buffer(0) for a in load("building") if a["g"].area < 480]); own = own.difference(houses.buffer(3.2)); ways = shapely.union_all([a["g"].buffer(5.5) for a in load("segment") if a["g"].distance(pitch) < 90]); lot = shapely.Polygon([(297.6, -660.1), (277, -697), (398.6, -774), (424, -756.5), (429, -738), (357.9, -690.6), (312.5, -662.4)]).buffer(3); no = shapely.union_all([own, ways, lot, off.buffer(3), pitch.buffer(1.5)]); shapely.prepare(no); c = np.array(at(LONG / 2, 60))
+    houses = shapely.union_all([a["g"].buffer(0) for a in load("building") if a["g"].area < 480]); own = own.difference(houses.buffer(3.2)); ways = shapely.union_all([a["g"].buffer(5.5) for a in load("segment") if a["g"].distance(pitch) < 90]); lot = shapely.Polygon([(297.6, -660.1), (277, -697), (398.6, -774), (424, -756.5), (429, -738), (357.9, -690.6), (312.5, -662.4)]).buffer(3); no = shapely.union_all([own, ways, lot, off, pitch.buffer(1.5)]); shapely.prepare(no); c = np.array(at(LONG / 2, 60))
     for o_, gap, lo, hi in ((5, 5.2, 7, 11), (11, 5.4, 9, 14), (18, 6, 11, 16), (27, 7, 12, 17), (38, 8, 12, 17), (50, 9, 12, 18)):
         ring_ = pitch.buffer(o_).exterior
         for s in np.arange(0, ring_.length, gap):
             p = np.array(ring_.interpolate(s + r.uniform(-1.5, 1.5)).coords[0]) + (r.uniform(-1.8, 1.8), r.uniform(-1.8, 1.8)); b = math.degrees(math.atan2(*(p - c))) % 360; thick = 1. if 70 < b < 175 else .62 if 200 < b < 330 else .22
             if r.random() > thick or no.intersects(shapely.Point(p)): continue
-            h = r.uniform(lo, hi); out.append((float(p[0]), float(p[1]), h, h * r.uniform(.68, .92), 0 if r.random() < .75 else 1, r.choice(("moss", "moss", "olive", "olive", "moss", "gold")), r.randrange(8, 24)))
+            h = r.uniform(lo, hi); out.append((float(p[0]), float(p[1]), h, h * r.uniform(.68, .92), 0 if r.random() < .75 else 1, r.choice(("moss", "moss", "olive", "olive", "moss", "moss", "gold")), r.randrange(8, 24)))
     print("trees around the field", len(out)); return out
 
 
 def grown(K, F):
     """The trees of the town in the kinds and colors of early October."""
     import woods
-    woods.grow(clear=F["plants"]["clear"], extra=belt(K, F["off"])); woods.save()
+    woods.grow(clear=F["plants"]["clear"], extra=belt(K, shapely.union_all([F["off"].buffer(3)] + [shapely.Polygon(q).buffer(2.5) for q in F["plants"]["clear"]]))); woods.save()
 
 
 def lit(power, z, sodium=6.):
