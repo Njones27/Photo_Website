@@ -524,10 +524,20 @@
   "bytes": 3461120,
   "sha256": "16e650593afb29f7da6b56291f232183b83cfcf70b50fb141adbc414e563f915"
  },
+ "smokies-models/cc19ddb1": {
+  "file": "smokies-models-cc19ddb1.tar",
+  "bytes": 4106240,
+  "sha256": "d30176b764f60ca6b5acab99ba7a96c3f79b6d77c1c02b9e9270ccbb1083fb82"
+ },
  "smokies/3cc3a03b": {
   "file": "smokies-3cc3a03b.tar",
   "bytes": 7545344,
   "sha256": "bd059da734981cc78459cbe6b69809e3ccf7cf05ba507c7452cf6c0a0c73d7bf"
+ },
+ "smokies/67c254ae": {
+  "file": "smokies-67c254ae.tar",
+  "bytes": 5253120,
+  "sha256": "ae13a6f3f133514ab64285858d3715903aeacf2911e2522d0fbe725afa3d8cea"
  },
  "uk-engineering-headshots-2025/14ced22d": {
   "file": "uk-engineering-headshots-2025-14ced22d.tar",

@@ -76,6 +76,18 @@ def reach_out(clear=(), most=60000, near=420., reach=4300., gap=8.5, dark=118, s
     new = {k: v[pick].copy() for k, v in T.items()}; new["x"], new["y"] = C[:, 0], C[:, 1]; new["z"] = dem(C[:, 0], C[:, 1]); new["w"] = new["w"] * wide; new["h"] = new["h"] * (1 + (wide - 1) * .22); T = {k: np.concatenate([T[k], new[k]]) for k in T}; score = np.concatenate([score, d]); i = np.argsort(score, kind="stable")[:most]; k = int(CFG.get("phone", {}).get("trees", 26000) * .56); i = np.r_[i[:k], i[k:][r.permutation(len(i) - k)]]; print("far hills", len(C), "new trees, kept", int((i >= len(e)).sum()), "of", most, "the last one", round(float(score[i].max())), "m away"); T = {k: v[i] for k, v in T.items()}
 
 
+def beyond(x0, y0, z0, yaw, wide, colors, start, end=11000., step=.22, rise=.15, first=.35, seed=6):
+    """Trees on the hills outside the square, as one spot sees them: from x0, y0, z0 (above the sea) it plants up every slope in view, evenly over the picture, so the far ones are wide and stand for many. colors(metres away, random number): (name, light 0 to 31). They come after `first` of what a phone loads."""
+    global T
+    from hills import coarse, height
+    r = np.random.default_rng(seed); D = np.geomspace(100, end, 900); N = []; e_ = P["far"]["size_m"] / 2 - 150
+    for a in np.radians(np.arange(yaw - wide, yaw + wide, step)):
+        a += math.radians(r.uniform(-.4, .4) * step); X, Y = x0 + math.sin(a) * D, y0 + math.cos(a) * D; Z = np.maximum(height(X, Y), coarse(X, Y)) + 2; up = np.degrees(np.arctan2(Z - z0, D)); last, s0 = up[D < start(a)].max(), rise * r.random()
+        for x, y, z, u, d in zip(X, Y, Z, up, D):
+            if d > start(a) and u > last + s0 and abs(x) < e_ and abs(y) < e_: last, s0 = u, rise * r.uniform(.7, 1.3); N.append((x, y, z, max(13., min(44., d * .0062)) * r.uniform(.8, 1.2), min(31.5, max(9., d * .0085) * r.uniform(.8, 1.25)), r.choice([0, 1, 5], p=[.6, .26, .14]), *(lambda c: (NAMES.index(c[0]), c[1]))(colors(d, r.random())), r.integers(0, 32)))
+    N = np.array(N); new = dict(zip(("x", "y", "z", "h", "w", "form", "color", "light", "vary"), N.T)); k = int(CFG.get("phone", {}).get("trees", 26000) * first); T = {q: np.concatenate([T[q][:k], new[q].astype(T[q].dtype), T[q][k:]]) for q in T}; print("beyond the square", len(N), "trees")
+
+
 def save(most=60000):
-    A = {k: v[:most] for k, v in T.items()}; o = np.zeros(len(A["x"]), REC); o["x"], o["y"] = np.round((A["x"] - t_["origin"][0]) * 4), np.round((A["y"] - t_["origin"][1]) * 4); o["z"] = np.round(np.maximum(A["z"] - t_["z0"], 0) * 32); o["h"], o["w"] = np.clip(np.round(A["h"] * 4), 1, 255), np.clip(np.round(A["w"] * 8), 1, 255); o["f"], o["c"] = A["form"] << 5 | A["vary"], A["color"] << 5 | A["light"]
+    A = {k: v[:most] for k, v in T.items()}; per = 4 if max(np.abs(A["x"] - t_["origin"][0]).max(), np.abs(A["y"] - t_["origin"][1]).max()) < 8190 else 2; json.dump(per, open(WORK + "/per.json", "w")); o = np.zeros(len(A["x"]), REC); o["x"], o["y"] = np.round((A["x"] - t_["origin"][0]) * per), np.round((A["y"] - t_["origin"][1]) * per); o["z"] = np.round(np.maximum(A["z"] - t_["z0"], 0) * 32); o["h"], o["w"] = np.clip(np.round(A["h"] * 4), 1, 255), np.clip(np.round(A["w"] * 8), 1, 255); o["f"], o["c"] = A["form"] << 5 | A["vary"], A["color"] << 5 | A["light"]
     open(WORK + "/trees.bin", "wb").write(o.tobytes()); json.dump([F["palette"][k] for k in NAMES], open(WORK + "/palette.json", "w")); print("forest", len(o))
