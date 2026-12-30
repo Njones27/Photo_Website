@@ -7,7 +7,9 @@ const inside = (ring, x, y) => { let q = false; for (let a = 0, c = ring.length 
 
 /** Is there open lawn here? Also tells how far it is to the nearest road or walk. */
 function lawn({ meta: { near, pools, rich }, kind, paths, roofAt }) {
-  const box = [near.x, near.y, near.size_m, near.size_m], read = (p, each, ch, x, y) => { const [x0, y0, wide, tall] = p === paths && rich.ways || box, u = (x - x0) / wide, v = (y - (y0 - tall)) / tall; if (u <= 0 || v <= 0 || u >= 1 || v >= 1) return 0; return p.data[((v * p.h | 0) * p.w + (u * p.w | 0)) * each + ch]; };
+  const box = [near.x, near.y, near.size_m, near.size_m], get = (p, each, ch, x, y, [x0, y0, wide, tall]) => { const u = (x - x0) / wide, v = (y - (y0 - tall)) / tall; return u <= 0 || v <= 0 || u >= 1 || v >= 1 ? 0 : p.data[((v * p.h | 0) * p.w + (u * p.w | 0)) * each + ch]; };
+  const [wx, wy, ww, wh] = rich.ways || box, sharp = rich.sharp, sheet = [wx, wy, ww, sharp?.total ?? wh]; // the same larger drawings as in the ground shader
+  const read = (p, each, ch, x, y) => { if (p !== paths) return get(p, each, ch, x, y, box); const r = sharp?.at.find(([x0, y0, w, h]) => x > x0 + 1 && x < x0 + w - 1 && y < y0 - 1 && y > y0 - h + 1); return r ? get(p, each, ch, r[4] + (x - r[0]) * sharp.zoom, r[5] + (y - r[1]) * sharp.zoom, sheet) : get(p, each, ch, x, y, sheet); };
   return (x, y) => { if (read(kind, 1, 0, x, y) > 2 || roofAt(x, y) > 0) return -1; const edge = -(Math.max(read(paths, 2, 0, x, y), read(paths, 2, 1, x, y)) - 128) / 20; return edge < .12 || pools?.some(p => inside(p.ring, x, y)) ? -1 : edge; };
 }
 /** The ground as it is drawn, which on a phone skips lines of the terrain. */

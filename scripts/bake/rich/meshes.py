@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from landmarks import *            # noqa: the drawing tools and the landmarks of format 2
 from landmarks import Mesh
 
-BRONZE, GRANITE, WEATHERED, WARM, RED, BLUE, DARK_BRICK, HEDGE, PALE, ASPHALT, SILVER, SETTS, HONED, SLATE, CURTAIN, MURAL, STEEL, POLISH = range(11, 29)
+BRONZE, GRANITE, WEATHERED, WARM, RED, BLUE, DARK_BRICK, HEDGE, PALE, ASPHALT, SILVER, SETTS, HONED, SLATE, CURTAIN, MURAL, STEEL, POLISH = range(11, 29); LAMPLIT, GOLD, SPRAY, STATUE, TURF = 34, 35, 36, 37, 38
 W = os.path.join(HERE, "..", "..", "site", "w", "landmarks")
 
 

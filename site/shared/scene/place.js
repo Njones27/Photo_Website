@@ -39,6 +39,7 @@ function readTrees(view, meta, into) {
 /** A landmark modeled on its own: quarter-turn-free metres from the center of its base, x east, y north, z up, before its yaw.
     Models made in Blender carry one more byte a corner at the end: how much open sky it sees, baked with soft shadows. */
 export function readModel(buf) {
+  if (new Uint8Array(buf, 3, 1)[0] & 128) return unsqueeze(buf);
   const v = new DataView(buf), nv = v.getUint32(0, true), ni = v.getUint32(4, true), size = v.getFloat32(8, true) / 32767, at = 12 + nv * 10;
   const baked = buf.byteLength === at + ni * 2 + nv;
   if (nv > 65535 || ni > (baked ? 240000 : 36000) || ni % 3 || !baked && buf.byteLength !== at + ni * 2) throw new Error('a landmark file is damaged');
@@ -46,6 +47,19 @@ export function readModel(buf) {
   for (let i = 0, o = 12; i < nv; i++, o += 10) { for (let k = 0; k < 3; k++) { pos[i * 3 + k] = v.getInt16(o + k * 2, true) * size; nor[i * 3 + k] = v.getInt8(o + 6 + k); } mat[i] = v.getUint8(o + 9); }
   for (let i = 0; i < ni; i++) idx[i] = v.getUint16(at + i * 2, true);
   return { pos, nor, mat, idx, open: baked ? new Uint8Array(buf, at + ni * 2, nv) : null };
+}
+
+/** The same landmark written as steps from one number to the next, see scripts/bake/rich/squeeze.py. */
+function unsqueeze(buf) {
+  const v = new DataView(buf), b = new Uint8Array(buf), nv = v.getUint32(0, true) & 0x7fffffff, facts = v.getUint32(4, true), ni = facts & 0xffffff, bits = facts >>> 24 & 127, baked = facts >>> 31, size = v.getFloat32(8, true) / 32767 * 2 ** (16 - bits); let o = 12;
+  if (nv > 65535 || ni > 240000 || ni % 3 || bits > 16 || buf.byteLength !== 12 + nv * (10 + baked) + ni * 2) throw new Error('a landmark file is damaged');
+  const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 3), mat = new Uint8Array(nv), idx = new Uint16Array(ni), open = baked ? new Uint8Array(nv) : null;
+  for (let c = 0; c < 3; c++, o += nv * 2) for (let i = 0, p = 0; i < nv; i++) { const d = b[o + i] | b[o + nv + i] << 8; p = p + (d & 1 ? -(d + 1 >> 1) : d >> 1) << 16 >> 16; pos[i * 3 + c] = p * size; }
+  for (let c = 0; c < 3; c++, o += nv) for (let i = 0, n = 0; i < nv; i++) nor[i * 3 + c] = n += b[o + i];
+  for (let i = 0, m = 0; i < nv; i++) mat[i] = m += b[o + i]; o += nv;
+  for (let i = 0, top = 0; i < ni; i++) { const t = top - (b[o + i] | b[o + ni + i] << 8); idx[i] = t; if (t === top) top++; } o += ni * 2;
+  if (open) for (let i = 0, k = 0; i < nv; i++) open[i] = k += b[o + i];
+  return { pos, nor, mat, idx, open };
 }
 
 /** One number a pixel, in the order the picture is stored. */

@@ -103,6 +103,8 @@ Landmark file `<id>.bin`:
 2. vertices, 10 bytes each: int16 x, y, z (`metres / size * 32767`, x east, y north, z up, from the center of its base, with its front facing north), int8 normal x, y, z (`* 127`), uint8 material
 3. indices, uint16, counterclockwise from outside
 
+The models of rich places are written smaller by `rich/squeeze.py`, which cuts their download to about a third. Bit 31 of the vertex count is set, the index count carries the bits of precision (bits 24 to 28) and whether baked light follows (bit 31), and every column holds steps from the value before, with low and high bytes apart. `readModel` in `site/shared/scene/place.js` reads both forms.
+
 Landmark materials: 0 white marble, 1 light stone, 2 concrete, 3 glass, 4 bright metal, 5 dark metal, 6 white paint, 7 dark paint, 8 brick, 9 green copper, 10 lamp.
 
 `place.json`:
@@ -155,6 +157,8 @@ python3 pack.py                        # writes site/w/dc/<hash>/, site/w/dc-mod
 
 A bake in the cloud cannot add files to the `places` release. Its two `.tar` files wait in `content/unreleased/`, where `places.mjs fetch` takes them from. Before the pull request is merged, run `gh release upload places content/unreleased/*.tar -R Njones27/Photo_Website` on Nathan's Mac and delete that folder in the branch, so that they stay out of the history of `main` (pull requests are squashed).
 
+Heights come from `data.py`, whose `dem` follows the two triangles of a terrain cell exactly as the page draws them. It also raises the ground around the World War II Memorial, where the laser survey saw the bottom of a drained pool.
+
 `figure.py` makes the people of the statues: a posed body, dressed by Blender's cloth simulation. The first run takes several minutes a figure and keeps the result in `RICH_WORK` as `patrol0.blend` and so on. Delete those files after a change to `figure.py`.
 
 In a rich place `site/shared/scene/near.js` draws blades of grass and, on computers, whole trees around the photo spot the page is at. `mural.py` makes the etched crowd on the Korean War memorial wall from our own soldier models, never from real faces, and `site/shared/scene/dev/scans.py` packs it into `tex/scans.webp`. Walls and statues take their grain from `tex/scans.webp`, and trees are pictures of scanned trees, `tex/trees-real.webp` (made by `site/shared/scene/dev/scantrees.py`).
@@ -169,10 +173,11 @@ What `rich` adds to format 2:
 | `rich.lite` | how many trees and buildings are in `place-lite.bin` and `buildings-lite.bin`, which a phone loads instead |
 | `paths.webp`, `paths-hd.webp` | over the `rich.ways` box: left half roads, right half walks and aprons, gray = 128 + 20 for every metre inside the edge |
 | `rich.ways` | `[x, y, width, height]`, the box around its middle that those pictures cover; the `near` square when left out |
+| `rich.sharp` | the places people walk past, drawn once more under those pictures and `zoom` times as large: `at` lists `[x, y, width, height]` of each on the map and the `[x, y]` where it lies in the picture, and `total` is the height of the whole sheet. Phones also draw every line of the terrain there |
 | `rich.airfield` | `[x1, y1, x2, y2]`, where the ground between runways is mown grass |
 | `rich.runways` | up to three, each `[x1, y1, x2, y2]` from one end to the other, which get their white markings and tire marks |
 | `rich.dome` | true when the place has `sky.webp` and `sky-hd.webp` |
-| `spots[].wall` | `[x1, y1, x2, y2]`, a polished upright wall by the spot that mirrors the scene |
+| `spots[].wall` | `[x1, y1, x2, y2]`, a polished upright wall by the spot that mirrors the scene, or a list of them. The nearest one is the mirror |
 | `spots[].via` | places the camera passes on its way here from the spot before, each `[x, y, metres above the ground, heading, pitch, degrees across the lens]`. A smooth line runs through them |
 | `spots[].early` | how much of the way to this spot is left when the camera arrives, 0 to 1, so that the page can show something pass by |
 | `rich.flights` | aircraft that pass as the page scrolls: `file` and `lite` (models with the nose to the north), `skin` (a picture from `fighter.py`), `path`, `group` (one offset for each aircraft: right, ahead, up), `nose` (degrees it is raised), `lights` (each `[right, ahead, up, size, kind, strength]`, kinds in `plumes` of `shaders.js`) and `trails` (`tip` of the right wing, `engine`: where the fire comes out) |

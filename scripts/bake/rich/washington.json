@@ -1,7 +1,7 @@
 {
  "lite": {
-  "trees": 20000,
-  "buildings": 5700
+  "trees": 26000,
+  "buildings": 6800
  },
  "ground_q": 26,
  "ways": [-2477, 1528, 4000, 6000],

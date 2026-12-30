@@ -3,8 +3,8 @@ import * as T from './three.r187.min.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const f32 = (a, n) => new T.BufferAttribute(a instanceof Float32Array ? a : new Float32Array(a), n);
 
-export function gridMesh(xs, ys, h, base, step = 1, keep) {
-  const pick = a => [...a.keys()].filter(i => i % step === 0 || i === a.length - 1), X = pick(xs), Y = pick(ys), w = X.length;
+export function gridMesh(xs, ys, h, base, step = 1, keep, fine) {
+  const pick = (a, k) => linesOf(a, step, fine?.[k]), X = pick(xs, 0), Y = pick(ys, 1), w = X.length;
   const pos = new Float32Array(w * Y.length * 3), idx = [];
   Y.forEach((yi, j) => X.forEach((xi, i) => { const o = (j * w + i) * 3; pos[o] = xs[xi]; pos[o + 1] = h[yi * xs.length + xi] - base; pos[o + 2] = -ys[yi]; }));
   for (let j = 0; j < Y.length - 1; j++) for (let i = 0; i < w - 1; i++) {
@@ -55,7 +55,7 @@ export function earClip(p) {
 
 /** Paints and stones of modeled landmarks, by material number: linear color, then the surface it is drawn as (see SURFACE in shaders.js). */
 export const MATERIALS = [[.78, .75, .69, 11], [.55, .51, .43, 11], [.42, .41, .39, 3], [.10, .13, .16, 12], [.62, .63, .65, 13], [.16, .165, .18, 13], [.72, .73, .73, 14], [.045, .048, .055, 14], [.30, .13, .09, 1], [.17, .34, .28, 14], [1, .82, .55, 15],
-  [.115, .10, .070, 16], [.018, .018, .020, 17], [.30, .285, .26, 3], [.62, .59, .53, 11], [.36, .03, .035, 14], [.03, .05, .16, 14], [.10, .10, .11, 1], [.075, .105, .034, 0], [.52, .50, .46, 3], [.062, .062, .066, 0], [.21, .22, .21, 18], [.215, .208, .197, 22], [.105, .10, .092, 23], [.115, .117, .122, 10], [.10, .13, .16, 24], [.018, .018, .020, 25], [.60, .60, .585, 13], [.018, .018, .020, 26], [.135, .142, .150, 30], [.030, .024, .012, 31], [.20, .185, .17, 32], [1, .45, .12, 33], [.004, .004, .005, 34]]; // from 11: bronze, polished granite, weathered concrete, warm stone, red, blue, dark brick, hedge, pale concrete, asphalt, dull steel, a walk of granite blocks, honed dark granite, slate, a wall of windows, polished granite with etched faces, steel, polished granite without names, and for a jet its coated skin, canopy, nozzle, fire and intake
+  [.115, .10, .070, 16], [.018, .018, .020, 17], [.30, .285, .26, 3], [.62, .59, .53, 11], [.36, .03, .035, 14], [.03, .05, .16, 14], [.10, .10, .11, 1], [.075, .105, .034, 0], [.52, .50, .46, 3], [.062, .062, .066, 0], [.21, .22, .21, 18], [.215, .208, .197, 22], [.105, .10, .092, 23], [.115, .117, .122, 10], [.10, .13, .16, 24], [.018, .018, .020, 25], [.60, .60, .585, 13], [.018, .018, .020, 26], [.135, .142, .150, 30], [.030, .024, .012, 31], [.20, .185, .17, 32], [1, .45, .12, 33], [.004, .004, .005, 34], [.52, .49, .44, 35], [.62, .43, .13, 13], [.80, .83, .86, 36], [.80, .775, .73, 37], [.13, .16, .05, 38]]; // from 11: bronze, polished granite, weathered concrete, warm stone, red, blue, dark brick, hedge, pale concrete, asphalt, dull steel, a walk of granite blocks, honed dark granite, slate, a wall of windows, polished granite with etched faces, steel, polished granite without names, and for a jet its coated skin, canopy, nozzle, fire and intake; then stone in the light of lamps, gold, drops of a fountain, a statue of white marble under those lamps, and mown grass
 export const ROOF = 10;
 
 /** Everything built, in one mesh: walls that know which way they face and how long they are, roofs of every shape, and the modeled landmarks.
@@ -200,3 +200,5 @@ export function markers({ meta: { spots: known, base_m, wide }, topAt }, scale) 
   const stems = new T.BufferGeometry(); stems.setAttribute('position', f32(sv, 3));
   return { dots, stems };
 }
+/** The lines of a terrain grid that are drawn: every nth, and all of them where `fine` says that people come close. */
+export const linesOf = (a, step, fine) => [...a.keys()].filter(i => i % step === 0 || i === a.length - 1 || fine?.(a[i]));

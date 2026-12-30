@@ -55,13 +55,51 @@ for q in P["models"]:
 
 I = load("infrastructure"); B = load("building"); pt = lambda a: (a["g"].centroid.x, a["g"].centroid.y); of = lambda k: [a for a in I if a["class"] == k]
 
+# ---- clipped hedges and yews around the Lincoln Memorial, and fifty flags around the Monument
+m = Mesh()
+for a in of("hedge"):
+    if -1300 < pt(a)[0] < -1100 and 900 < pt(a)[1] < 1160 and a["g"].geom_type == "LineString": hedge(m, a["g"], 1.5, 1.25, z)
+world("lincoln-hedges", m, longest=2.5, n=24, reach=3); L0 = (-1227.8, 1029.4); m = Mesh()
+for ring_, gap, size in ((shapely.box(L0[0] - 31, L0[1] - 40, L0[0] + 25, L0[1] + 40).exterior, 3.1, 1.25), (shapely.box(L0[0] - 35, L0[1] - 44, L0[0] + 24, L0[1] + 44).exterior, 4.2, .9)):
+    for s_ in np.arange(0, ring_.length, gap):
+        p = ring_.interpolate(s_)
+        if p.x > L0[0] + 19 and abs(p.y - L0[1]) < 26: continue
+        x, y = p.x + rnd.uniform(-.7, .7), p.y + rnd.uniform(-.7, .7); bush(m, x, y, z(x, y) - .2, size * rnd.uniform(.75, 1.3), size * rnd.uniform(.7, 1.1), rnd)
+world("lincoln-yews", m, n=20, reach=3)
+many("flag-ring", [(66.2 + 39.6 * math.sin(t), 1051.9 + 39.6 * math.cos(t), math.degrees(t) + 90 + rnd.uniform(-25, 25), .72, 0) for t in np.arange(50) * TAU / 50], flag(False), n=20, reach=3)
+
 # ---- the lodge beside the Monument
 one("lodge", 226.8, 1051.7, min(z(x, y) for x in (221, 232.6) for y in (1045, 1058.4)) + .25, 0, lodge(), lodge(False), longest=3, reach=6); GONE.append([227, 1051.7, 9])
 
 # ---- World War II Memorial
 ring = [(a, pt(a)) for a in B if 0 < a["g"].area < 6 and math.hypot(pt(a)[0] + 392, pt(a)[1] - 1043) < 75]; mid = np.mean([p for _, p in ring], 0); print("pillars", len(ring))
 many("ww2-pillar", [(x, y, math.degrees(math.atan2(mid[0] - x, mid[1] - y)), 1, 0) for _, (x, y) in ring], pillar(), pillar(False)); many("ww2-arch", [(-390.8, 989, 0, 1, 0), (-393, 1098.5, 180, 1, 0)], pavilion(), pavilion(False))
-GONE += [[round(x, 1), round(y, 1), 2] for _, (x, y) in ring] + [[-390.8, 989, 9], [-393, 1098.5, 9]]
+# its sunken plaza of pale granite, the Rainbow Pool with its fountains, and the wall of gold stars
+import mapbox_earcut as cutter
+PLAZA, RAIN = .95, .74; RAINBOW = next(a for a in load("water") if name(a) == "Rainbow Pool")["g"].simplify(.15); oval = shapely.Polygon([(-391.5 + 39.5 * np.sign(math.cos(t)) * abs(math.cos(t)) ** .8, 1043.8 + 43 * np.sign(math.sin(t)) * abs(math.sin(t)) ** .8) for t in np.linspace(0, TAU, 72, endpoint=False)])
+def sheet(m, g, h, mat, down=0., cell=0):
+    """A flat floor in the shape of g, with sides."""
+    for part in getattr(g, "geoms", [g]):
+        o = shapely.geometry.polygon.orient(part); rings = [np.array(r_.coords)[:-1] for r_ in (o.exterior, *o.interiors)]; V = np.concatenate(rings); T_ = cutter.triangulate_float64(V, np.cumsum([len(r_) for r_ in rings]).astype(np.uint32)).reshape(-1, 3)
+        for t in T_: f = [(*V[k], h) for k in t]; m.face(f if np.cross(np.subtract(f[1], f[0]), np.subtract(f[2], f[0]))[2] > 0 else f[::-1], mat)
+        if down:
+            for r_ in rings:
+                for p, q in zip(r_, np.roll(r_, -1, 0)): m.face([(*p, h - down), (*q, h - down), (*q, h), (*p, h)], mat)
+m = Mesh(); sheet(m, oval.difference(RAINBOW.buffer(.9, join_style=2)), PLAZA, PALE, 1.); sheet(m, RAINBOW.buffer(.9, join_style=2).difference(RAINBOW), PLAZA + .16, WARM, 1.2)
+for k in (-1, 1): sheet(m, shapely.Point(-391.5, 1043.8 + k * 33.5).buffer(6.2).difference(shapely.Point(-391.5, 1043.8 + k * 33.5).buffer(5.6)).intersection(oval).difference(RAINBOW.buffer(1)), PLAZA + .02, HONED)
+sheet(m, shapely.box(-443.2, 1017.5, -431, 1070), 1.86, PALE, 2.); rail(m, (-431.2, 1029.5), (-431.2, 1058), 0, PLAZA + 3.1, .8, PALE); rail(m, (-430.76, 1031), (-430.76, 1056.5), PLAZA + .7, PLAZA + 2.75, .06, DARK_METAL)
+for i in range(46):                                    # a gold star for every hundred who died
+    for j in range(5 if i % 2 else 4):
+        y, h = 1031.6 + i * .54, PLAZA + 1.02 + j * .36 + (0 if i % 2 else .18); c_ = [(-430.70, y + r_ * math.sin(a), h + r_ * math.cos(a)) for k in range(10) for r_, a in ((.12 if k % 2 == 0 else .05, TAU * k / 10),)]
+        for k in range(10): m.face([(-430.69, y, h), c_[k], c_[(k + 1) % 10]][::-1], GOLD)
+world("ww2-plaza", m, longest=7, n=24, reach=6); m = Mesh(); r_ = random.Random(4)
+E_ = RAINBOW.buffer(-3.2).exterior
+for s_ in np.arange(0, E_.length, 4.4):
+    p = E_.interpolate(s_); d_ = np.array((-391.5 - p.x, 1043.8 - p.y)); d_ /= np.linalg.norm(d_); drops(m, (p.x, p.y, RAIN), (d_[0] * 3.1, d_[1] * 3.1, 6.6), r_, 44, .03)
+for k in (-1, 1):
+    for q in range(26): a = r_.random() * TAU; drops(m, (-391.5, 1043.8 + k * 15, RAIN), (math.cos(a) * .55, math.sin(a) * .55, r_.uniform(8.5, 10.6)), r_, 40, .042)
+world("ww2-fountains", m, n=4, reach=.3)
+GONE += [[-430, 1043, 12]] + [[round(x, 1), round(y, 1), 2] for _, (x, y) in ring] + [[-390.8, 989, 9], [-393, 1098.5, 9]]
 
 # ---- Korean War Veterans Memorial: nineteen soldiers crossing a field toward the pool, and the wall beside them
 men = sorted(p for p in map(pt, of("artwork")) if -1042 < p[0] < -990 and 856 < p[1] < 886); print("soldiers", len(men))
@@ -106,37 +144,53 @@ for t in ring:
 world("korean-walls", m, longest=5); many("flag", [(-990.3, 860.4, 118, 1, 0)], flag(), flag(False), n=24, reach=3)
 KOREA = shapely.union_all([POOL.buffer(12.5), FIELD.buffer(3), shapely.LineString(KW).buffer(3.5)]); in_korea = lambda x, y, r=0: KOREA.distance(shapely.Point(x, y)) <= r
 eye = lambda x, y, h: round(z(x, y) + h, 2)
-STAND = {"dc-korean-pool": dict(x=-966.6, y=859, z=eye(-966.6, 859, 1.25), yaw=273, pitch=8.5, hfov=52, expose=1.35, mirror=WET, via=[[-1000, 965, 27, 150, -12, 56], [-978, 915, 25, 196, -26, 56], [-962, 874, 17, 246, -36, 56], [-968.5, 860.5, 5.2, 272, -12, 52]]),
+VIA_STEPS = [[-1112, 982, 8, 290, 1, 50], [-1150, 1022, 8, 275, 2, 48], [-1181, 1029.4, 11.4, 270, 0, 36], [-1185, 1029.4, 11.2, 270, -1, 35], [-1140, 1050, 15, 268, -2, 52], [-1084, 1108, 17, 256, -5, 56], [-1046, 1166, 9, 236, -8, 50]]
+VIA_MALL = [[104, 1004, 3, 88, 2, 40], [22, 1002, 4, 72, 5, 58], [-92, 1028, 9, 82, 8, 60], [-240, 1043.6, 13, 90, 3, 58], [-345, 1043.6, 11, 90, 0, 58], [-446, 1043.6, 12, 90, -5, 60], [-560, 1040, 5, 90, 0, 50], [-800, 1036, 2.6, 90, -1, 34]]
+VIA_BASIN = [[-168, -1180, 34, 351, -3, 56], [-150, -430, 40, 357, -5, 56], [-118, -40, 26, 14, -2, 56], [-126, 150, 14, 28, 3, 58], [-70, 420, 10, 22, 4, 56], [44, 830, 16, 30, 6, 56], [112, 1000, 8, 68, 2, 44]]
+STAND = {"dc-reflecting-pool": dict(via=VIA_MALL), "dc-monument-grounds": dict(via=VIA_BASIN), "dc-korean-pool": dict(x=-966.6, y=859, z=eye(-966.6, 859, 1.25), yaw=273, pitch=8.5, hfov=52, expose=1.35, mirror=WET, via=[[-1000, 965, 27, 150, -12, 56], [-978, 915, 25, 196, -26, 56], [-962, 874, 17, 246, -36, 56], [-968.5, 860.5, 5.2, 272, -12, 52]]),
          "dc-korean-memorial": dict(x=-997, y=857.6, z=eye(-997, 857.6, 1.65), yaw=297, pitch=1, hfov=42, expose=1.5, wall=[round(v, 2) for v in (KW[1][0], KW[1][1] + .11, KW[0][0], KW[0][1] + .11)], via=[[-974, 858.6, 1.7, 262, 0, 56], [-984, 857.2, 1.7, 250, 0, 58], [-991, 856.6, 1.65, 262, 0, 54]]),
-         "dc-airport-may-17": dict(yaw=349, pitch=11, early=.34), "dc-gravelly-planes-may-29": dict(early=.34), "dc-flyover-june-24": dict(early=.34), "dc-lincoln": dict(via=[[-1005, 855.7, 1.7, 256, 1, 58], [-1018, 855.6, 1.75, 252, 1, 58], [-1034, 855.6, 1.8, 262, 1, 58], [-1052, 856, 6, 296, -1, 58], [-1076, 872, 17, 318, -5, 58], [-1096, 905, 15, 318, -3, 58]]), "dc-three-servicemen": dict(expose=1.9)}                                             # where the photo of the soldiers was taken: they come toward it
+         "dc-airport-may-17": dict(yaw=349, pitch=11, early=.34), "dc-gravelly-planes-may-29": dict(early=.34), "dc-flyover-june-24": dict(early=.34), "dc-lincoln": dict(via=[[-1005, 855.7, 1.7, 256, 1, 58], [-1018, 855.6, 1.75, 252, 1, 58], [-1034, 855.6, 1.8, 262, 1, 58], [-1052, 856, 6, 296, -1, 58], [-1076, 872, 17, 318, -5, 58], [-1096, 905, 15, 318, -3, 58]]), "dc-three-servicemen": dict(expose=1.9, via=VIA_STEPS)}
+VWALL = [np.array(p) for p in ((-1068.8, 1199.6), (-1015.0, 1252.7), (-941.3, 1239.5))]; beside = lambda t, off: tuple(np.round(VWALL[1] + (VWALL[0] - VWALL[1]) * t + np.array([.702, -.711]) * off, 2).tolist())      # a place before its western arm: t from the middle (0) to the end (1), and how far off
+VIA_WALL = [[-1053, 1181.5, 2.6, 292, -2, 54], [-1059.5, 1190.5, 2.5, 372, -3, 58], [*beside(.90, 2.7), 1.75, 402, 0, 58], [*beside(.62, 2.0), 1.6, 399, 0, 56], [*beside(.30, 1.9), 1.6, 404, 1, 56], [*beside(.07, 2.3), 1.6, 428, 1, 54]]
+VLINE = shapely.LineString(VWALL); OPEN = [shapely.LineString([(s_[0], s_[1]) for s_ in ((-1048.6, 1176.8), *VIA_WALL, (-1012.7, 1250.5))]).buffer(5.5), shapely.LineString(VWALL).buffer(13)]      # no trees where the camera goes                                             # where the photo of the soldiers was taken: they come toward it
 TREES = [pt(a) for a in load("land") if a["class"] == "tree"]; GROVE = [(x, y, 6.6 + rnd.uniform(-.3, .5), 4.9) for x, y in TREES if 10.5 < math.hypot(x - C[0], y - C[1]) < 19 and x > -992 and not (abs(y - 859) < 2.6 and x > C[0])] + [(x, y, 9.6 + rnd.uniform(-.4, .8), 8.4) for x, y in TREES + [(-1009.5, 868.6), (-1016, 873), (-1023.5, 877.2)] if FIELD.buffer(1).contains(shapely.Point(x, y))]       # the young lindens around the pool, and the old trees in the field
 s = next(s for s in P["spots"] if s["id"] == "dc-three-servicemen"); t = math.radians(s["yaw"]); GROVE += [(s["x"] + d * math.sin(t + a), s["y"] + d * math.cos(t + a), h, w) for d, a, h, w in ((21, -.33, 11, 9), (24, -.10, 12, 10), (22, .16, 11, 9.5), (26, .36, 12, 10), (31, .02, 13, 11), (31, -.24, 13, 11), (32, .24, 13, 11))]                    # and the trees behind the three
 BEDS = [[(round(x, 1), round(y, 1)) for x, y in FIELD.simplify(.4).exterior.coords[:-1]], [(round(s["x"] + d * math.sin(t + a), 1), round(s["y"] + d * math.cos(t + a), 1)) for d, a in ((7.2, -.32), (7.2, .32), (8.9, .30), (8.9, -.30))]]
-json.dump(dict(grove=[[round(x, 2), round(y, 2), h, w, round(z(x, y), 2)] for x, y, h, w in GROVE], beds=BEDS, clear=[[round(x, 1), round(y, 1)] for x, y in KOREA.simplify(.8).exterior.coords[:-1]], pools=[dict(z=WET, ring=[[round(x, 2), round(y, 2)] for x, y in POOL.exterior.coords[:-1]])], mural=[*(round(v, 2) for v in KW[0]), TOP[0], round((TOP[1] - TOP[0]) / (KW[1][0] - KW[0][0]), 5)]), open(WORK + "/plants.json", "w"))
+json.dump(dict(grove=[[round(x, 2), round(y, 2), h, w, round(z(x, y), 2)] for x, y, h, w in GROVE], beds=BEDS, clear=[[[round(x, 1), round(y, 1)] for x, y in g.simplify(.8).exterior.coords[:-1]] for g in (KOREA, *OPEN)], pools=[dict(z=RAIN, ring=[[round(x, 2), round(y, 2)] for x, y in RAINBOW.exterior.coords[:-1]]), dict(z=WET, ring=[[round(x, 2), round(y, 2)] for x, y in POOL.exterior.coords[:-1]])], mural=[*(round(v, 2) for v in KW[0]), TOP[0], round((TOP[1] - TOP[0]) / (KW[1][0] - KW[0][0]), 5)]), open(WORK + "/plants.json", "w"))
 
 # ---- The Three Servicemen, facing the wall
 s = next(s for s in P["spots"] if s["id"] == "dc-three-servicemen"); t = math.radians(s["yaw"]); many("servicemen", [(s["x"] + 11 * math.sin(t), s["y"] + 11 * math.cos(t), s["yaw"] + 180 + 12, 1.05, .1)], servicemen(), servicemen(False), n=64, reach=4)
 
 # ---- Vietnam Veterans Memorial: polished black granite in two arms, a lawn that comes down behind it, a stone walk before it
-line = [np.array(p) for p in ((-1068.8, 1199.6), (-1015.0, 1252.7), (-941.3, 1239.5))]; apex = line[1]; there = None
+line = VWALL; apex = line[1]; there = None
 for arm, end in ((0, line[0]), (1, line[2])):
     m = Mesh(); d = end - apex; L = np.hypot(*d); d = d / L; back = np.array([-d[1], d[0]]); back = back if back[1] > 0 else -back; n = 74 if arm else 74
-    ts = np.linspace(0, 1, 40); walk = np.array([max(z(*(apex + d * L * t - back * w)) for w in (0, 1.6, 2.6, 3.7)) + .14 for t in ts]); low = lambda t: float(np.interp(t, ts, walk)); up = lambda t: low(t) + .25 + 2.95 * (1 - t); q3 = lambda t, w, h: (*(apex + d * L * t - back * w), h); quad = lambda f, mat, want: m.face(f if np.dot(np.cross(np.subtract(f[1], f[0]), np.subtract(f[2], f[0])), want) > 0 else f[::-1], mat); out = (*-back, 0); sky = (0, 0, 1)
+    ts = np.linspace(0, 1, 40); walk = np.array([max(z(*(apex + d * L * t - back * w)) for w in (0, .8, 1.6, 2.4, 3.2, 3.95)) + .10 for t in ts]); walk = np.maximum(walk, np.maximum(np.append(walk[1:], walk[-1]), np.insert(walk[:-1], 0, walk[0])) - .02); LOW0 = globals().setdefault('LOW0', walk[0] + .02); walk += (LOW0 - walk[0]) * np.exp(-ts * 7); low = lambda t: float(np.interp(t, ts, walk)); up = lambda t: low(t) + .25 + 2.95 * (1 - t); turn_ = .5195; q3 = lambda t, w, h: (*(apex + d * (t * L + max(w, 0) * turn_ * (1 - t)) - back * w), h);      # the two walks meet halfway between the arms
+    quad = lambda f, mat, want: m.face(f if np.dot(np.cross(np.subtract(f[1], f[0]), np.subtract(f[2], f[0])), want) > 0 else f[::-1], mat); out = (*-back, 0); sky = (0, 0, 1)
     for k in range(n):                                       # one panel after the other, each a little lower than the last
-        t0, t1 = k / n, (k + 1) / n; b0, b1 = t0 + .0004, t1 - .0004; top = up(t0); quad([q3(b0, 0, low(t0) - .2), q3(b1, 0, low(t1) - .2), q3(b1, 0, top), q3(b0, 0, top)], GRANITE, out); quad([q3(t0, 0, top), q3(t1, 0, top), q3(t1, -.3, top), q3(t0, -.3, top)], GRANITE, sky)
+        t0, t1 = k / n, (k + 1) / n; b0, b1 = t0 + .0004, t1 - .0004; top = max(up(t0), up(t1)) + .03; quad([q3(b0, 0, low(t0) - .2), q3(b1, 0, low(t1) - .2), q3(b1, 0, top), q3(b0, 0, top)], GRANITE, out); quad([q3(t0, 0, top), q3(t1, 0, top), q3(t1, -.3, top), q3(t0, -.3, top)], GRANITE, sky)
+        for t, way_ in ((t0, -1), (t1, 1)): quad([q3(t, 0, top - .45), q3(t, -.3, top - .45), q3(t, -.3, top), q3(t, 0, top)], POLISH, (*(d * way_), 0))      # its ends, where it stands above the next
         quad([q3(t0, -.03, low(t0) - .1), q3(t1, -.03, low(t1) - .1), q3(t1, -.03, up(t1) - .02), q3(t0, -.03, up(t0) - .02)], DARK, out)      # the shadow in the joints
         lay = lambda w0, h0, w1, h1, mat, want: quad([q3(t0, w0, low(t0) + h0), q3(t1, w0, low(t1) + h0), q3(t1, w1, low(t1) + h1), q3(t0, w1, low(t0) + h1)], mat, want)
         lay(.07, -.1, .07, .05, HONED, out); lay(0, .05, .07, .05, HONED, sky); lay(.07, -.06, .27, -.06, HONED, sky)      # the foot of the wall and the gutter
         lay(.27, -.06, .27, .12, HONED, tuple(-c for c in out)); lay(.27, .12, .30, .14, HONED, sky); lay(.30, .14, .45, .14, HONED, sky); lay(.45, .14, .48, .11, HONED, sky); lay(.48, .11, .48, .0, HONED, out)      # a curb of dark granite, its edges taken off
         for w0, w1, mat in ((.48, .72, SETTS), (.72, 1.4, SETTS), (1.4, 2.35, SETTS), (2.35, 3.4, HONED), (3.4, 3.7, SETTS)): lay(w0, .02, w1, .02, mat, sky)      # the walk: rows of granite blocks, smooth slabs further out, blocks again at the lawn
-        lay(3.7, .02, 3.72, -.9, HONED, out)
+        lay(3.7, .02, 3.95, .0, HONED, sky)
+        g = [(q3(t, w, 0)[0], q3(t, w, 0)[1]) for t, w in ((t0, 3.95), (t1, 3.95), (t1, 5.4), (t0, 5.4), (t1, 7.2), (t0, 7.2))]; h = [low(t0) - .0, low(t1) - .0, (low(t1) + z(*g[2])) / 2 + .03, (low(t0) + z(*g[3])) / 2 + .03, z(*g[4]) - .12, z(*g[5]) - .12]; p = [(*a_, b_) for a_, b_ in zip(g, h)]; quad([p[0], p[1], p[2], p[3]], TURF, sky); quad([p[3], p[2], p[4], p[5]], TURF, sky)      # the lawn comes up to it
         for _ in range(27): rnd.uniform(0, 1), rnd.choice("abcd")      # keeps the cars and planes below where they were
     rows = []
-    for w in (.3, 3, 7, 12, 18, 24): rows.append([q3(t, -w, up(t) - .03 + (z(*(apex + d * L * t + back * w)) - .4 - up(t)) * ((w - .3) / 23.7) ** 1.4) for t in np.linspace(0, 1, 20)])
+    for w in (.3, 3, 7, 12, 18, 24): rows.append([q3(t, -w, up(t) - .05 + (z(*(apex + d * L * t + back * w)) - .4 - up(t)) * ((w - .3) / 23.7) ** 1.4) for t in np.linspace(0, 1, 20)])
     for A_, B_ in zip(rows, rows[1:]):
-        for k in range(19): quad([A_[k], A_[k + 1], B_[k + 1], B_[k]], HEDGE, sky)
-    if arm: c = q3(.035, 1.75, low(.035) + 1.55); there = dict(x=round(float(c[0]), 2), y=round(float(c[1]), 2), z=round(c[2], 2), yaw=94, pitch=0, wall=[float(v) for v in (*apex, *end)])   # wall: a mirror of polished stone, from one end to the other
+        for k in range(19): quad([A_[k], A_[k + 1], B_[k + 1], B_[k]], TURF, sky)
+    if arm: c = q3(.035, 1.75, low(.035) + 1.55); there = dict(x=round(float(c[0]), 2), y=round(float(c[1]), 2), z=round(c[2], 2), yaw=94, pitch=0, wall=[[round(float(v), 2) for v in (*a_, *b_)] for a_, b_ in ((apex, end), (line[0], apex))], via=VIA_WALL)   # wall: a mirror of polished stone, from one end to the other
     world(f"vietnam-wall-{'we'[arm]}", m, yaw=math.degrees(math.atan2(-d[1], d[0])), reach=5, n=32)      # turned along its arm, which is how the walk is laid
+    LEFT = globals().setdefault("LEFT", {}); face = math.degrees(math.atan2(back[0], back[1])); most = .97 if arm else .93       # what people leave at its foot, more of it near the middle
+    for _ in range(44):
+        t = rnd.random() ** 1.5 * most + .012; kind = rnd.choices(("posy-r", "posy-w", "little-flag", "wreath"), (4, 3, 5, .55))[0]; w = .20 if kind != "wreath" else .62; p = q3(t, w, 0)
+        if kind != "wreath" or .05 < t < .5 and all(math.hypot(p[0] - q[0], p[1] - q[1]) > 5 for q in LEFT.get(kind, [])): LEFT.setdefault(kind, []).append((p[0], p[1], face + rnd.uniform(-22, 22) * (kind != "wreath"), rnd.uniform(.9, 1.15), low(t) - z(p[0], p[1]) + (.02 if kind == "wreath" else -.06)))
+    p = q3(.985, 4.6, 0); LEFT.setdefault("directory", []).append((p[0], p[1], math.degrees(math.atan2(d[0], d[1])) + 180, 1, 0))
+for k, (big, small) in dict([("posy-r", (posy(1), None)), ("posy-w", (posy(2, WHITE, 8), None)), ("little-flag", (little_flag(), None)), ("wreath", (wreath(), None)), ("directory", (directory(), None))]).items(): many(k, LEFT.get(k, []), big, small, n=24, reach=1.5)
+many("flagstaff", [(-1071.5, 1181.5, 150, 1.75, 0)], flag(), flag(False), n=24, reach=3)
 print("stand", there); json.dump(STAND | {"dc-vietnam-wall": there}, open(WORK + "/stand.json", "w"))
 
 # ---- the stone edge of the Reflecting Pool
@@ -236,8 +290,38 @@ for x, y in sorted(map(pt, of("airport_gate"))):
     best = max(((halls.distance(shapely.Point(x + 30 * math.sin(t), y + 30 * math.cos(t))) + .4 * halls.distance(shapely.Point(x + 48 * math.sin(t), y + 48 * math.cos(t))), t) for t in np.linspace(0, TAU, 36, endpoint=False)))[1]
     x, y = x + 25 * math.sin(best), y + 25 * math.cos(best); body_ = shapely.LineString([(x - 17 * math.sin(best), y - 17 * math.cos(best)), (x + 17 * math.sin(best), y + 17 * math.cos(best))])
     if halls.distance(body_) > 3 and all(math.hypot(x - a, y - b) > 37 for a, b, _ in planes) and rnd.random() < .85: planes.append((x, y, math.degrees(best) + 180))
-print("planes", len(planes))
+planes += [(-289, -2122.5, 88), (-320, -2196, 12), (-436, -2519, 325)]; print("planes", len(planes))      # and three on their way to the runway
 for k, c in enumerate((BLUE, RED, DARK_METAL)): many(f"jet-{k}", [(x, y, w, 1, .05) for x, y, w in planes[k::3]], jet(c), jet(c, False))
+
+# ---- the airfield: lights beside the runway and before it, signs, a wind sock and the fence; and the stones along the river at Gravelly Point
+m = Mesh(); R0, R1 = np.array((-236.8, -2084.1)), np.array((-65.2, -4265.6)); u_ = (R1 - R0) / np.hypot(*(R1 - R0)); v_ = np.array((-u_[1], u_[0]))
+def lamp_box(x, y, h, w=.17, mat=LAMP): m.box(x - w, x + w, y - w, y + w, h - w, h + w, mat, bottom=True)
+for k in range(23):
+    for s_ in (-1, 1): x, y = R0 + u_ * k * 60 + v_ * s_ * 24.6; g = z(x, y); m.box(x - .05, x + .05, y - .05, y + .05, g - .3, g + .4, DARK_METAL); lamp_box(x, y, g + .5)
+for k in range(15): x, y = R0 - u_ * 2.5 + v_ * (k - 7) * 3.1; lamp_box(x, y, z(x, y) + .3, .13)
+for k in range(1, 8):                                  # masts that lead a pilot in, the ones in the river on piers
+    c = R0 - u_ * 58 * k; g = z(*c); wet_ = g < .3; top = max(5.2, g + 1.4)
+    if g > 4: continue
+    for s_ in (-1, 0, 1): x, y = c + v_ * s_ * 2.6; m.box(x - .09, x + .09, y - .09, y + .09, min(g, -1), top, WHITE if s_ else RED)
+    if wet_: sheet_ = [tuple(c + u_ * a + v_ * b) for a, b in ((-1.2, -4), (1.2, -4), (1.2, 4), (-1.2, 4))]; sheet_ = sheet_ if Polygon(sheet_).exterior.is_ccw else sheet_[::-1]; m.prism(sheet_, 1.6, 2.0, PALE, bottom=True)
+    for h_ in (top - .1, top - 1.1): a, b = c - v_ * 3.4, c + v_ * 3.4; rail(m, a, b, h_ - .06, h_ + .06, .12, RED if h_ == top - .1 else WHITE)
+    for s_ in range(5): x, y = c + v_ * (s_ - 2) * 1.5; lamp_box(x, y, top + .22, .2)
+for x, y, w_ in ((-266, -2107, 3.6), (-268, -2138, 2.6), (-330, -2240, 2.6), (-352, -2268, 3.4), (-283, -2306, 2.6), (-395, -2290, 3.2), (-420, -2321, 2.6), (-520, -2296, 3.0), (-560, -2322, 2.6), (-610, -2298, 3.0), (-630, -2330, 2.4), (-430, -2468, 3.0), (-497, -2478, 2.4)):
+    a = np.array((x, y)) - np.array((.35, .94)) * w_ / 2; b = np.array((x, y)) + np.array((.35, .94)) * w_ / 2; g = z(x, y); rail(m, a, b, g + .25, g + 1.15, .22, DARK); mid_ = (a + b) / 2; rail(m, a + (b - a) * .03, a + (b - a) * .60, g + .32, g + 1.08, .25, GOLD); rail(m, a + (b - a) * .64, a + (b - a) * .97, g + .32, g + 1.08, .25, RED)
+x, y = -585, -2262; g = z(x, y); tube(m, (x, y, g - .2), (x, y, g + 6.2), .14, .09, WHITE)
+for k in range(6): r0, r1 = .46 - .05 * k, .46 - .05 * (k + 1); a, b = np.array((x + .2 + .62 * k, y, g + 6.0 - .05 * k * k)), np.array((x + .2 + .62 * (k + 1), y, g + 6.0 - .05 * (k + 1) ** 2)); loft(m, [[tuple(a + r0 * np.array((0, math.cos(t), math.sin(t)))) for t in np.linspace(0, TAU, 9)], [tuple(b + r1 * np.array((0, math.cos(t), math.sin(t)))) for t in np.linspace(0, TAU, 9)]], (RED, WHITE)[k % 2])
+for a in of("fence"):
+    g_ = a["g"]
+    if g_.geom_type != "LineString" or g_.distance(shapely.Point(-814.6, -2198)) > 260: continue
+    for s_ in np.arange(0, g_.length, 3.):
+        p, q = g_.interpolate(s_), g_.interpolate(min(g_.length, s_ + 3)); g, e = z(p.x, p.y), z(q.x, q.y); m.box(p.x - .035, p.x + .035, p.y - .035, p.y + .035, g - .2, g + 2.4, SILVER)
+        for h_ in (2.38, 1.2, .1): f = [(p.x, p.y, g + h_ - .02), (q.x, q.y, e + h_ - .02), (q.x, q.y, e + h_ + .02), (p.x, p.y, g + h_ + .02)]; m.face(f, SILVER); m.face(f[::-1], SILVER)
+world("airfield", m, n=12, reach=2); m = Mesh(); r_ = random.Random(9); BANK = max((a["g"] for a in load("water") if a["class"] == "river"), key=lambda g: g.area).intersection(shapely.Point(-172, -1640).buffer(260)).boundary; here = shapely.Point(-173, -1639)
+for s_ in np.arange(0, BANK.length, .95):
+    p = BANK.interpolate(s_)
+    if p.distance(here) > 175: continue
+    for _ in range(2): x, y = p.x + r_.gauss(0, 1.0), p.y + r_.gauss(0, 1.0); rock(m, x, y, min(max(z(x, y), .1), 1.3) * .75 + .05, r_.choice((.28, .4, .55, .75)) * r_.uniform(.8, 1.2), r_)
+world("river-stones", m, n=12, reach=2)
 
 # ---- lamps, benches and cars near where he stood
 def spread(L, gap, cap):
@@ -259,7 +343,7 @@ def along(L, gap, off, reach_):
         if near(g.centroid.x, g.centroid.y) > reach_ or set(flags(a)) & {"is_bridge", "is_tunnel", "is_indoor"}: continue
         for s in np.arange(gap * .4, g.length, gap): p, q = g.interpolate(s), g.interpolate(min(s + 1, g.length)); w = math.atan2(q.x - p.x, q.y - p.y); yield p.x + off * math.cos(w), p.y - off * math.sin(w), math.degrees(w)
 wet = shapely.union_all([Polygon(w["ring"]).buffer(1) for w in P["pools"] if len(w["ring"]) > 3 and Polygon(w["ring"]).is_valid]); dry = lambda p: not wet.contains(shapely.Point(p[:2])) and near(*p[:2]) > 3.5 and halls.distance(shapely.Point(p[:2])) > 1
-lamps = spread([p for p in [(*pt(a), 0.) for a in of("street_lamp") if near(*pt(a)) < 900] + list(along(foot_, 34, 2.6, 420)) if dry(p) and open_view(*p[:2]) and math.hypot(p[0] - 66, p[1] - 1052) > 45 and not in_korea(*p[:2], 1)], 24, 420); many("globe-lamp", [(x, y, w, 1, 0) for x, y, w in lamps], globe_lamp(False), few=110)
+lamps = spread([p for p in [(*pt(a), 0.) for a in of("street_lamp") if near(*pt(a)) < 900] + list(along(foot_, 34, 2.6, 420)) if dry(p) and open_view(*p[:2]) and math.hypot(p[0] - 66, p[1] - 1052) > 45 and not in_korea(*p[:2], 1) and VLINE.distance(shapely.Point(p[:2])) > 8], 24, 420); many("globe-lamp", [(x, y, w, 1, 0) for x, y, w in lamps], globe_lamp(False), few=110)
 hw = spread([p for p in along(road, 46, 7.5, 700) if dry(p) and open_view(*p[:2]) and not -1300 < p[0] < 0 or p[1] < -200], 34, 160); many("road-lamp", [(x, y, w - 90, 1, 0) for x, y, w in hw], road_lamp(False), few=50)
 seats = spread([(*pt(a), 0.) for a in of("bench") if near(*pt(a)) < 420], 3, 240)
 def face_path(x, y): p = shapely.Point(x, y); g = min(foot_, key=lambda a: a["g"].distance(p))["g"]; q = g.interpolate(g.project(p)); return math.degrees(math.atan2(q.x - x, q.y - y))
@@ -274,8 +358,9 @@ for k, (c, share) in enumerate(paints):
 # ---- what flies past between two photo spots: an airliner over Gravelly Point, and four fighters before the flyover photos
 from fighter import fighter, skin
 RED_JET = next(m for m in OUT if m["file"].endswith("/jet-1.bin")); BEAMS = [[0, 13.5, 1.7, 6.5, 1, 1.0], [-2.7, 4.1, 2.7, 6, 1, .9], [2.7, 4.1, 2.7, 6, 1, .9], [-17.2, -5.8, 4.4, 1.1, 6, .7], [17.2, -5.8, 4.4, 1.1, 7, .7], [-17.2, -6.6, 4.4, 3, 8, .8], [17.2, -6.6, 4.4, 3, 8, .8], [0, -18.6, 5.6, 1.0, 9, .6]]
-air = dict(file=RED_JET["file"], lite=RED_JET["lite"], nose=3, lights=BEAMS)
+air = dict(file=RED_JET["file"], lite=RED_JET["lite"], nose=3, lights=BEAMS); ROLL = [[2.6, -285, -1500, 38, 0, 1], [2.85, -262, -1770, 23, 0, 1], [3.0, -247, -1960, 12, 0, 1], [3.12, -236, -2100, 5, 0, 1], [3.3, -222, -2270, 3.8, 0, 1]]      # and one that lands on the runway he watched from the trail
 skin(WORK + "/f35-skin.webp"); FLIGHTS = [   # see rich.flights in ../README.md for what the numbers mean
+    dict(air, path=ROLL),
     dict(air, path=[[3.5, 900, -60, 72, 0], [3.72, 420, -14, 47, 2], [3.88, 170, 3, 34, 1], [3.97, 70, 9, 28, 0], [4.06, -70, 13, 21, 0]]),
     dict(air, path=[[11.6, -140, -16, 45, 0], [11.76, -10, -12, 37, 0], [11.86, 110, -10, 30, 0], [12.0, -222, -1990, 20, -1, 1], [12.06, -232, -2070, 16.5, 0, 1]]),
     dict(file=finish(fighter(), "f35", n=24, reach=3), lite=finish(fighter(False), "f35-lite", n=16, reach=3), skin="f35-skin.webp", trails=dict(tip=[5.33, -2.6, .02], engine=-7.2), group=[[0, 0, 0], [-12, -15, -2], [-24, -30, -4], [-36, -45, -6]],

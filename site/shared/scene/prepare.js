@@ -1,7 +1,7 @@
 // Everything about a place that can be worked out without the graphics card: downloading, unpacking, building meshes, cutting pictures into tiles.
 // Runs in a worker (worker.js), or on the page where workers are not to be had. Results are plain numbers and pictures, so they can be handed over without copying.
 import { readPlace, gray } from './place.js';
-import { gridMesh, coarser, skirt, solidMesh, treeMesh, poolMesh, trailMesh, markers } from './geometry.js';
+import { gridMesh, linesOf, coarser, skirt, solidMesh, treeMesh, poolMesh, trailMesh, markers } from './geometry.js';
 import { grassMesh, heroTrees, scannedTree } from './near.js';
 const rest = () => new Promise(r => setTimeout(r)), PLAIN = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
 const TILE = 1024; // pixels: a picture goes to the graphics card in squares of this size, one a frame
@@ -19,8 +19,8 @@ async function place({ url, quality }, signal) {
   const step = async () => { await rest(); signal.throwIfAborted(); };
   const at = await readPlace(url, signal, quality.hd), { meta, half, files } = at, scale = meta.size_m / 10000, geo = {}, reach = {};
   try {
-    const count = a => Math.ceil((a.length - 1) / quality.gridStep) + 1, ground = gridMesh(at.xs, at.ys, at.H, meta.base_m, quality.gridStep); geo.ground = pack(ground); await step();
-    geo.groundLow = { index: coarser(ground, count(at.xs), count(at.ys), quality.mirror.step).index.array }; geo.cut = pack(skirt(at, 470 * scale)); await step();
+    const walked = meta.rich?.sharp?.at, fine = walked && [x => walked.some(r => x > r[0] && x < r[0] + r[2]), y => walked.some(r => y < r[1] && y > r[1] - r[3])], count = (a, k) => linesOf(a, quality.gridStep, fine?.[k]).length, ground = gridMesh(at.xs, at.ys, at.H, meta.base_m, quality.gridStep, undefined, fine); geo.ground = pack(ground); await step();
+    geo.groundLow = { index: coarser(ground, count(at.xs, 0), count(at.ys, 1), quality.mirror.step).index.array }; geo.cut = pack(skirt(at, 470 * scale)); await step();
     if (meta.far) { const cell = meta.far.size_m / (meta.far.n - 1) * quality.farStep; geo.far = pack(gridMesh(at.fx, at.fx, at.FH, meta.base_m + 3, quality.farStep, (x, y) => Math.max(Math.abs(x), Math.abs(y)) > half - cell / 2 + .5)); }
     const { dots, stems } = markers(at, scale); geo.dots = pack(dots); geo.stems = pack(stems); await step();
     let solid = null; if (at.buildings.length || at.models.length) { solid = solidMesh(at, quality.buildings, quality.roofGear); geo.solid = pack(solid.geometry); await step(); }
