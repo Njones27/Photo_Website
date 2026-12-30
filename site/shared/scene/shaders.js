@@ -3,7 +3,7 @@
 export const U = .01; // 1 scene unit = 100 m
 export const COMMON = /* glsl */`
   precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray;
-  uniform vec3 uSun, uLight, uLow, uMid, uHigh, uGlow, uTint, uSunC, uAmbC, uCloudLit, uCloudDark, uAir; uniform float uSky, uGlowAmount, uHazeM, uSize, uStars, uCam, uDomes; uniform sampler2D uNoise, uCloudMap, uCloudMap2, uEnv;
+  uniform vec3 uSun, uLight, uLow, uMid, uHigh, uGlow, uTint, uSunC, uAmbC, uCloudLit, uCloudDark, uAir; uniform float uSky, uGlowAmount, uHazeM, uSize, uStars, uCam, uCrisp, uDomes; uniform sampler2D uNoise, uCloudMap, uCloudMap2, uEnv;
   uniform sampler2DShadow uShadeNear, uShadeAll; uniform mat4 uToNear, uToAll; uniform vec2 uShadeOn;
   vec2 onMap(vec3 d) { return vec2(atan(d.x, d.z) / 6.2831853 + .5, sqrt(clamp(asin(clamp(d.y, 0., 1.)) / 1.5707963, 0., 1.))); }
   /** uCam 1: the sky is a photograph, see dev/skies.py, and shaders write light instead of display values, as its root of 2.2. The last pass develops it as a camera would. */
@@ -163,7 +163,7 @@ const NIGHT = /* glsl */`uniform sampler2DArray uNight; uniform vec4 uNightBox; 
     return smoothstep(.1, .35, uDusk) * (a.rgb * max(N.y, 0.) * smoothstep(high * 1.1 + 1., high * .5, up) + hue * wall * toward * (1. - abs(N.y) * .8)) / (1. + off * off); }`;
 
 /** Lawn as it looks from close by. Shared by the ground and the blades that stand on it, so that they have one color. */
-const LAWN = /* glsl */`vec3 lawnAt(vec2 m, float hue) { float wear = textureLod(uNoise, m / 140., 0.).b * .5 + textureLod(uNoise, m / 31. + .3, 0.).b * .35 + textureLod(uNoise, m / 3.7, 1.).a * .15; return mix(vec3(.088, .132, .034), vec3(.190, .205, .072), smoothstep(.25, .8, wear * .7 + hue * .3)); }`;
+const LAWN = /* glsl */`vec3 lawnAt(vec2 m, float hue) { float wear = textureLod(uNoise, m / 140., 0.).b * .5 + textureLod(uNoise, m / 31. + .3, 0.).b * .35 + textureLod(uNoise, m / 3.7, 1.).a * .15; return mix(vec3(.088, .132, .034), vec3(.190, .205, .072), smoothstep(.25, .8, wear * .7 + hue * .3)) * mix(vec3(1.), vec3(.58, .60, .68), uCrisp); }`;
 
 export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear, uKind; uniform sampler2DArray uDetail; uniform vec3 uBox; uniform vec2 uReach; uniform float uGrow, uCrown, uEdge, uLow01, uFine, uRich, uShore, uWild, uScrub; uniform vec3 uGrade, uPhoto, uRock; ${CANOPY} uniform sampler2D uPaths, uMask; uniform vec4 uWays, uField, uRun[3], uSharp[4]; uniform vec2 uSharpAt[4], uSheet, uRes; uniform vec3 uWet; uniform sampler2D uMirror; uniform vec4 uShineAt[6]; uniform vec3 uShine[6]; ${NIGHT}
   vec3 picture(vec2 m, float soft) {
@@ -202,7 +202,7 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
       if (known) { under_ = u_; yard = smoothstep(.22, .78, y_); } k = !known ? k : yard > .5 ? max(k, 3) : under_ > .5 ? 2 : 1; }
     bool field = m.x > uField.x && m.y > uField.y && m.x < uField.z && m.y < uField.w; float verge = max(w.x, w.y);
     if (field && k > 2) { k = 1; c = lawnAt(m, .5) * mix(vec3(1.02, 1., .95), vec3(.70, 1., .95), smoothstep(.4, .6, uLight.y)); }
-    { c *= .52 + .96 * tuft; c = mix(c, vec3(.175, .165, .072) * (.7 + .6 * tuft), smoothstep(.56, .70, texture(uNoise, m / 17. + .15).b * .6 + tuft * .4) * .55); if (uForest.z > .5) { c *= vec3(.80, .88, .46); c = mix(vec3(dot(c, vec3(.3, .6, .1))) * vec3(.72, .70, .50), c, smoothstep(.15, .9, uSunC.x)); } // tufts, and drier grass in patches
+    { c *= .52 + .96 * tuft; c = mix(c, vec3(.175, .165, .072) * mix(1., .72, uCrisp) * (.7 + .6 * tuft), smoothstep(.56, .70, texture(uNoise, m / 17. + .15).b * .6 + tuft * .4) * .55); if (uForest.z > .5) { c *= vec3(.80, .88, .46); c = mix(vec3(dot(c, vec3(.3, .6, .1))) * vec3(.72, .70, .50), c, smoothstep(.15, .9, uSunC.x)); } // tufts, and drier grass in patches
       c *= 1. + .07 * smoothstep(-.25, .25, sin(dot(m, field ? vec2(.99, .08) : vec2(.34, .94)) * 1.55)) * smoothstep(-1.8, -3.8, verge) * smoothstep(1.2, .3, px);                             // the lanes of the mower
       c = mix(c, vec3(.155, .125, .085) * (.7 + .6 * small), smoothstep(-1.5, -.1, verge + (tuft - .5) * 2.6) * .7 * (1. - .6 * float(field))); }                                       // earth where people cut the corner
     if (field) c *= mix(vec3(1.), vec3(.80, 1., .92), smoothstep(.4, .6, uLight.y)); // mown grass is green by day
@@ -449,7 +449,7 @@ export const solid = {
 
 /** Grass around a photo spot: blades that bend, lighter toward their tips, gone where they would be finer than a pixel. */
 export const grass = {
-  vertexShader: /* glsl */`precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray; in vec4 aG; uniform float uSize; uniform sampler2D uNoise; uniform sampler2DShadow uShadeNear; uniform mat4 uToNear; uniform vec2 uShadeOn; uniform vec4 uHero; uniform vec3 uLight; out vec3 vRel, vC, vN; out float vT, vSun; out vec3 vLamp; ${LAWN} ${NIGHT}
+  vertexShader: /* glsl */`precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray; in vec4 aG; uniform float uSize, uCrisp; uniform sampler2D uNoise; uniform sampler2DShadow uShadeNear; uniform mat4 uToNear; uniform vec2 uShadeOn; uniform vec4 uHero; uniform vec3 uLight; out vec3 vRel, vC, vN; out float vT, vSun; out vec3 vLamp; ${LAWN} ${NIGHT}
     float h1(float x) { return fract(sin(x * 91.17) * 4753.5453); }
     void main() {
       float bush = step(1., aG.w), one = fract(aG.w), k = position.z, a = h1(one * 13.1 + k * 1.7) * 6.2831853, r = h1(one * 7.7 + k * 3.1); vec3 foot = aG.xyz * ${U}; float d = distance(foot, cameraPosition) * 100.;
@@ -479,7 +479,7 @@ export const hero = {
       vec2 at = (vec2(floor(fract(vK.y * 23.) * 4.), 0.) + vQ * .485 + .5) / (uForest.x > .5 ? vec2(8., 4.) : vec2(4.)); vec4 t = texture(uTrees, at, -.6); float a = clamp((t.a * 1.25 - .5) / max(fwidth(t.a), .10) + .5, 0., 1.); if (a < .05) discard;
       vec2 n = t.gb * 2. - 1.; vec3 M = normalize(vA * n.x + vB * n.y + cross(vA, vB) * sqrt(max(.05, 1. - dot(n, n)))); if (dot(M, V) > 0.) M = -M; vec3 L = normalize(M + N * .55);
       float leaf = smoothstep(.22, .32, t.r), shade = clamp((t.r - .30) / .70, 0., 1.); shade = shade * shade * 2.1; float hull = clamp(vK.z, 0., 1.), lit = max(dot(L, uLight) * .8 + .2, 0.), through = (pow(max(dot(V, uLight), 0.), 3.) * .8 + .22) * max(0., .5 - dot(M, uLight) * .5);
-      vec3 own_ = vC.rgb * uLeaf; own_ = mix(own_, vec3(dot(own_, vec3(.3, .6, .1))), uForest.x > .5 ? 0. : .22) * 1.35; vec3 base = mix(vec3(.10, .08, .06), own_ * (.80 + .35 * fract(vK.y * 91.)) * mix(vec3(1.), vec3(1.16, 1.06, .78), smoothstep(.8, 1., fract(vK.y * 37.))), leaf); float ao = mix(.35, 1.1, hull) * (.22 + 1.1 * shade);
+      vec3 own_ = vC.rgb * uLeaf; own_ = mix(own_, vec3(dot(own_, vec3(.3, .6, .1))), uForest.x > .5 ? 0. : .22) * 1.35; vec3 base = mix(vec3(.10, .08, .06), own_ * (.80 + .35 * fract(vK.y * 91.)) * mix(vec3(1.), vec3(1.16, 1.06, .78), smoothstep(.8, 1., fract(vK.y * 37.))), leaf); float ao = mix(.35, 1.1, hull) * (.22 + 1.1 * shade); if (uCrisp > 0.) { float leaves = texture(uNoise, vQ * .9 + fract(vK.yy * vec2(13., 29.))).a, dark = smoothstep(.32, .62, leaves); ao *= mix(1., mix(.40, 1.25, dark) * mix(.55, 1.1, hull), uCrisp * leaf); base *= mix(vec3(1.), mix(vec3(.60, .70, .72), vec3(1.08, 1.02, .82), dark), uCrisp * leaf); base *= mix(vec3(1.), vec3(.60, .66, .85), uCrisp * leaf * smoothstep(1.05, 1.25, base.g / max(base.r, .001))); sun *= mix(1., mix(.45, 1.12, dark), uCrisp * leaf); }
       vec3 H = normalize(uLight - V); c = base * (uSunC * (lit * (.35 + 1.05 * shade) + through * vec3(1.15, 1.25, .5) * leaf * 1.3) * sun + uAmbC * (.66 + .34 * L.y) * ao); c += uSunC * sun * leaf * pow(max(dot(L, H), 0.), 24.) * .05 * shade; c += uAmbC * leaf * ao * (.018 + .10 * pow(1. - clamp(-dot(M, V), 0., 1.), 3.)); /* and the sky shines on them */ c = tone(c); outC = vec4(haze(c, vRel), a); }`,
 };
 
@@ -512,7 +512,7 @@ export const trees = {
       else {
         float sun = vC.a * vSun, facing = max(dot(N, uLight), 0.), through = pow(max(dot(normalize(vRel), uLight), 0.), 3.) * .55 + .16;               // leaves glow when the sun is behind them
         vec3 base = mix(vec3(.13, .105, .082) * (t.r * 4.), vC.rgb * uLeaf * (.80 + vV * .45) * (.82 + .36 * grain), leaf); if (uForest.x > .5) { base *= .92; float turn = texture(uNoise, vT * 1.7 + vV * 3.).b - .5; base = mix(base, base * vec3(1. + turn * .7, 1. - turn * .35, 1.), leaf); sun *= mix(1., mix(.22, 1.1, smoothstep(.05, .62, vP.y)), 1. - vEye.y); } /* a wood is dark below its crowns */ else if (uCam > .5) base = mix(base, vec3(dot(base, vec3(.3, .6, .1))), .22) * 1.30;
-        float ao = mix(.6, shade, leaf); c = tone(base * (uSunC * (facing * (.35 + ao) + through * leaf * (.3 + ao)) * mix(.16, 1., sun) + uAmbC * (.62 + .38 * N.y) * (.25 + 1.05 * ao) * (uForest.x > .5 ? 1.3 : 1.)));
+        float ao = mix(.6, shade, leaf); if (uCrisp > 0. && uForest.x < .5) { float leaves = texture(uNoise, vT * vec2(19., 23.) + vV * 5.).a, twigs = texture(uNoise, vT * vec2(7., 8.) + vV * 2.).a, dark = smoothstep(.30, .62, leaves * .6 + twigs * .4); ao *= mix(1., mix(.30, 1.30, dark), uCrisp * leaf); base *= mix(vec3(1.), mix(vec3(.62, .70, .72), vec3(1.10, 1.04, .80), dark), uCrisp * leaf); base *= mix(vec3(1.), vec3(.60, .66, .85), uCrisp * leaf * smoothstep(1.05, 1.25, base.g / max(base.r, .001))); sun *= mix(1., mix(.45, 1.15, dark), uCrisp * leaf); } /* single leaves and the gaps between them */ c = tone(base * (uSunC * (facing * (.35 + ao) + through * leaf * (.3 + ao)) * mix(.16, 1., sun) + uAmbC * (.62 + .38 * N.y) * (.25 + 1.05 * ao) * (uForest.x > .5 ? 1.3 : 1.)));
         if (uForest.x > .5) c = max(mix(vec3(dot(c, vec3(.3, .6, .1))) * vec3(1.02, .99, 1.), c, mix(.42, 1.34, smoothstep(.15, .9, uSunC.x))), 0.); // colors fade once the sun is down
       }
       outC = vec4(haze(c, vRel), a); }`,
