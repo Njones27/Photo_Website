@@ -390,6 +390,42 @@ def mast(fine=True):
     m = Mesh(); m.lathe([(.45, 0), (.22, 32)], 6, BRIGHT); m.lathe([(0, 31.4), (1.5, 31.6), (1.5, 32.1), (0, 32.4)], 8, DARK_METAL); m.lathe([(0, 30.9), (1.2, 31.2), (1.2, 31.4)], 8, 48); return m
 
 
+def streetcar(fine=True, body=PAINT(0), tail=PAINT(1)):
+    """The South Lake Union Streetcar: 20 m in three parts, low floor, big windows, front to the north."""
+    m = Mesh(); W = 1.23
+    for y0, y1, c, nose in ((-10, -4.1, tail, -1), (-3.7, 3.7, body, 0), (4.1, 10, body, 1)):
+        ends = [(-W, y0 + (.9 if nose < 0 else 0)), (-W * .62, y0), (W * .62, y0), (W, y0 + (.9 if nose < 0 else 0)), (W, y1 - (.9 if nose > 0 else 0)), (W * .62, y1), (-W * .62, y1), (-W, y1 - (.9 if nose > 0 else 0))]
+        m.prism(ends, .32, 3.05, c); m.prism([(x * .9, y * .985) for x, y in ends], 3.05, 3.42, WEATHERED); m.prism([(x * .96, y) for x, y in ends], .1, .34, DARK)
+        for s in (-1, 1):
+            a, b = y0 + (1.1 if nose < 0 else .25), y1 - (1.1 if nose > 0 else .25); n = max(1, int((b - a) / 1.25))
+            for i in range(n):
+                u, v = a + (b - a) * (i + .05) / n, a + (b - a) * (i + .95) / n; low = .55 if i == n // 2 else 1.18; f = [(s * (W + .012), u, low), (s * (W + .012), v, low), (s * (W + .012), v, 2.55), (s * (W + .012), u, 2.55)]; m.face(f if s > 0 else f[::-1], GLASS)
+        if nose:
+            y = (y1 + .012) if nose > 0 else (y0 - .012); f = [(-W * .58, y, 1.15), (W * .58, y, 1.15), (W * .58, y, 2.75), (-W * .58, y, 2.75)]; m.face(f[::-1] if nose > 0 else f, GLASS)
+            for x in (-.62, .62): m.box(x - .14, x + .14, y - .03, y + .03, .68, .84, LAMP if nose > 0 else RED)
+    for y in (-3.9, 3.9): m.box(-1.1, 1.1, y - .25, y + .25, .4, 2.95, DARK)
+    m.box(-.8, .8, -2.6, 2.6, 3.4, 3.75, BRIGHT); bar(m, (0, 1.4, 3.7), (0, .2, 4.7), .07, DARK_METAL); bar(m, (0, .2, 4.7), (0, 1.1, 5.75), .07, DARK_METAL); m.box(-.8, .8, 1.05, 1.2, 5.72, 5.8, DARK)
+    return m
+
+
+def signal(fine=True):
+    """A traffic light on a mast over the street: the arm reaches 6 m to the east, lights to the south."""
+    m = Mesh(); m.lathe([(.16, 0), (.12, 6.4)], 7, DARK_METAL); bar(m, (0, 0, 6.0), (6.2, 0, 6.3), .13, DARK_METAL, .08)
+    for x in (3.2, 5.9):
+        m.box(x - .30, x + .30, -.16, .08, 5.0, 6.15, GOLD); m.box(x - .19, x + .19, -.24, -.1, 5.08, 6.07, DARK)
+        for z, c in ((5.86, 43), (5.56, DARK), (5.26, DARK)): m.face([(x + .13 * math.cos(TAU * k / 8), -.25, z + .13 * math.sin(TAU * k / 8)) for k in range(8)], c)
+    m.box(-.2, .2, -.3, -.1, 2.4, 2.9, DARK); return m
+
+
+def red_chair(fine=True):
+    """A big red wooden garden chair, front to the south."""
+    m = Mesh(); R = PAINT(0)
+    for i in range(6): x = -.29 + i * .116; h = 1.05 + .10 * (1 - abs(i - 2.5) / 2.5); flatbar(m, (x, .30, .34), (x, .62, h), .10, .025, R, (1, 0, 0))
+    for i in range(6): y = -.32 + i * .115; m.box(-.32, .32, y, y + .10, .40 - i * .012, .425 - i * .012, R)
+    for s in (-1, 1): flatbar(m, (s * .40, -.42, .62), (s * .40, .48, .60), .15, .03, R, (1, 0, 0)); m.box(s * .36 - .02, s * .36 + .02, -.38, -.28, 0, .61, R); flatbar(m, (s * .36, -.34, .36), (s * .36, .72, .03), .03, .12, R, (1, 0, 0))
+    return m
+
+
 def armory(fine=True):
     """The Museum of History & Industry, once the Naval Reserve Armory: a white streamlined hall between two wings, tall window bays, front to the south. 47 m wide, 63 m deep."""
     m = Mesh(); W, D = 23.5, 31.5; wing = 8.6; H = 13.2
