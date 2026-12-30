@@ -172,8 +172,12 @@ Each place has up to three files, and `make.py` works without them:
 | `models` | a name for the folder of models. Places that use the same models give the same name and draw the same set, so that they are downloaded and kept once |
 | `sky_from` | `[a pure sky on polyhaven.com, heading of the sun, how much evening color from 0 to 1, gain, vividness, degrees above the horizon where the source is clean, WebP quality]`, the last five optional. Dark skies need a quality of about 94, or squares show. When left out one that fits the hour. `false`: the drawn sky |
 | `skies` | more photographed skies, for `spots[].mood` |
+| `sky_from` or `skies` from his own photos | `["places/<name>.json", heading of the sun, thin clouds 0 to 1, gain, vividness]` is a clear sky measured in the photos of a story (`clearsky.py`), and `["photo:<spot id>,<spot id>", 0, 0, gain, vividness]` is the sky of those photos themselves (`photosky.py`, with the photos in `$RICH_WORK/<album id>/photos`) |
 | `sky`, `light` | values that replace those of the named sky, and the strength of `sun` and `sky` |
 | `phone` | how many `trees` and `buildings` a phone gets |
+| `grade` | `[how much of its color the picture from the air loses, red, green, blue]`, for places whose aerial photo was painted in another season |
+| `forest` | the scanned forest of `woods.py`, see below |
+| `widths`, `unpaved`, `gravel`, `roads`, `walks` | for `paths.py`: metres across by class of road, classes that are gravel, boxes where every way is gravel, and more lines `[[[x, y], ...], width]` |
 | `pixels` | sizes of `near-hd.webp` and `near.webp`, 2048 and 1024 when left out |
 | `crowns` | `[[width, height] in a wood, [width, height] elsewhere]`, how much larger trees are than the survey says. Places seen from high above need about 1.4 wide in a wood |
 | `leaves` | `[how vivid, how light]`, a change to the colors of the trees |
@@ -186,6 +190,9 @@ Each place has up to three files, and `make.py` works without them:
 `kit.py` has: `one` (a landmark with a big and a small file), `many` (the same thing at many places), `world` (something drawn in the metres of the place), `rail`, `loft`, `sheet`, `slab`, `bridge`, `drawn` (a big building with real windows from its outline), `street_life`, `along`, `spread`, `open_view`, `GONE` and `AREAS` (where plain blocks make room), `z(x, y)` (the ground), `load(kind)` (the map). `models.py` has cars, lamps, benches, flags, hedges, stones, fountains and halls, and `meshes.py` the materials.
 
 Limits for one place are 3.5 MB on a phone and 8 MB on a computer. `pack.py` stops when they are passed.
+
+Woods: `woods.py` gives the trees of a place the kinds and colors in the photos. A place script calls `woods.grow(clear=outlines, extra=trees by hand)`, then `woods.reach_out()` when far hills are in view (it takes trees no picture shows and plants the far hills with them) and `woods.save()`. Settings under `forest`: `palette` and `mix` (named colors in linear light, and how common each is, neighbours in the list grow side by side), `top`, `from` and `over` (another mix higher up), `bare`, `thin` and `pines` (shares from 0 to 1, each also with `_top`), `kind` (3 pine, 2 fir), `crown` (how wide), `apart` (how much single trees differ from their drift).
+`rich.forest` in the settings makes the page draw them from `tex/forest.webp`, eight scanned kinds from the side, at an angle and from above (made by `site/shared/scene/dev/forest.py`). It holds `shore` (metres of broken rock along the water), `rock` (its color), `litter` (0 to 1, fallen leaves on the forest floor) and `far` (the average color of the woods, for hills beyond the last tree). `rich.country: true` draws roads without curbs, with a double yellow line and white edges, and unpaved walks. Kind 3 in `kind.png` is then an old parking lot and kind 6 gray stone, as on the face of a dam.
 
 While a new look is on trial, keep the old one as `site/loc/<album>/present/place.json`. On beta a switch on the story then goes between the two.
 
