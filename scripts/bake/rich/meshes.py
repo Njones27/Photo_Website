@@ -9,7 +9,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from landmarks import *            # noqa: the drawing tools and the landmarks of format 2
 from landmarks import Mesh
 
-BRONZE, GRANITE, WEATHERED, WARM, RED, BLUE, DARK_BRICK, HEDGE, PALE, ASPHALT, SILVER, SETTS, HONED, SLATE, CURTAIN, MURAL, STEEL, POLISH = range(11, 29); BLACK, LAMPLIT, GOLD, SPRAY, STATUE, TURF = 33, 34, 35, 36, 37, 38
+BRONZE, GRANITE, WEATHERED, WARM, RED, BLUE, DARK_BRICK, HEDGE, PALE, ASPHALT, SILVER, SETTS, HONED, SLATE, CURTAIN, MURAL, STEEL, POLISH = range(11, 29); BLACK, LAMPLIT, GOLD, SPRAY, STATUE, TURF, ASTRO = 33, 34, 35, 36, 37, 38, 39
+PAINT = lambda k: 50 + k      # the k-th color in `rich.paints` of the settings, up to 14, each [red, green, blue, gloss 0 to 1] in linear light
 W = os.path.join(HERE, "..", "..", "site", "w", "landmarks")
 
 
