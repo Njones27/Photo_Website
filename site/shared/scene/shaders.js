@@ -140,7 +140,7 @@ export const pools = /* glsl */`in vec3 vM; in vec3 vRel; uniform vec2 uMirrorOn
 
 /** Woods too far away for single trees, from the picture from the air: crowns, and the colors of this fall by height and drift. */
 const CANOPY = /* glsl */`uniform vec4 uForest; uniform vec3 uFall;
-  vec3 canopy(vec3 c, vec2 m, float d) { if (uForest.x < .5 || uFall.x <= 0.) return c; float l = dot(c, vec3(.3, .6, .1)), wood = smoothstep(.50, .36, l) * smoothstep(250., 1200., d), a = texture(uNoise, m / 61.).a, b = texture(uNoise, m / 23. + .3).a, e = texture(uNoise, m / 390.).b;
+  vec3 canopy(vec3 c, vec2 m, float d) { if (uForest.x < .5 || uFall.x <= 0.) return c; float l = dot(c, vec3(.3, .6, .1)), wood = smoothstep(.56, .42, l) * smoothstep(200., 800., d), a = texture(uNoise, m / 61.).a, b = texture(uNoise, m / 23. + .3).a, e = texture(uNoise, m / 390.).b;
     vec3 t = uFall * mix(vec3(.62, .84, .9), vec3(1.30, 1.05, .8), smoothstep(.3, .7, e * .5 + a * .5)) * (.12 + 1.15 * a + .75 * b); return mix(c, tone(t * (uSunC * .42 * smoothstep(.10, .42, l) + uAmbC * .55)) * mix(vec3(1.), uPhoto, .5) * mix(vec3(.62, .72, .95), vec3(1.), smoothstep(.15, .9, uSunC.x)), wood * .9); }`;
 
 export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; uniform vec3 uPhoto; ${CANOPY} uniform float uFarSize, uOpen; uniform vec3 uDeep, uDeep2;
@@ -248,7 +248,7 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
   /** The picture has a pixel for every half metre or two. Closer than that, the real material takes over the detail and the picture keeps the color. */
   float on_(vec2 m) { vec2 e = min(m - uWays.xy + vec2(0., uWays.w), uWays.xy + vec2(uWays.z, 0.) - m); return smoothstep(0., 130., min(e.x, e.y)); }
   vec3 underfoot(vec2 m, vec3 plain, float d) {
-    int made = 0; float on = 0.; plain *= uPhoto; if (uRich > .5 && uBox.z > 0.) { made = kindAt(m, picture(m, 3.)); if (made == 2 || on_(m) < .5) plain = canopy(plain, m, d); vec3 b = built(m, plain, d, made, on); plain = mix(plain, b, on); if (on < .05) made = 0; }
+    int made = 0; float on = 0.; plain *= uPhoto; if (uRich > .5 && uBox.z > 0.) { made = kindAt(m, picture(m, 3.)); vec3 w = made == 2 || on_(m) < .5 ? canopy(plain, m, d) : plain; vec3 b = built(m, plain, d, made, on); plain = mix(w, b, made == 2 && uForest.x > .5 && uFall.x > 0. ? on * smoothstep(1100., 550., d) : on); if (on < .05) made = 0; }
     float near = smoothstep(uReach.y, uReach.x, d); if (near <= 0.) return plain;
     float low = uLow01 * smoothstep(420., 40., d);
     vec2 wob = (texture(uNoise, m / 21.).ba - .5) * 3. + (texture(uNoise, m / 5.3 + .2).ba - .5) * 1.2;
