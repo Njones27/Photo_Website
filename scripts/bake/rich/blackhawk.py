@@ -89,7 +89,7 @@ def blackhawk(fine=True, number="675", flying=False, open_=True, rotors=True):
             for g in (soft([(1.72, .74), (3.12, .74), (3.12, 2.48), (2.42, 2.48), (1.80, 1.62)], .06), soft([(3.26, 1.36), (4.10, 1.36), (4.10, 2.38), (3.26, 2.38)], .03), soft([(4.18 + 1.6 * open_, .64), (5.98 + 1.9 * open_ * .9, .64), (5.98 + 1.9 * open_ * .9, 2.38), (4.18 + 1.6 * open_, 2.38)], .05), soft([(8.6, 1.35), (9.3, 1.35), (9.3, 2.0), (8.6, 2.0)], .04)): body.side(m, g.boundary.buffer(.010), OLIVE_DARK, x, .006, .3)      # the gaps around doors
             for a, b, c, d in ((9.6, 1.55, 9.9, 1.75), (10.4, 1.50, 10.55, 1.62)): body.side(m, box(a, b, c, d), OLIVE_DARK, x, .006, .3)
             for a in np.arange(3.2, 12.8, .8): body.side(m, box(a, .9, a + .006, 2.1), OLIVE_DARK, x, .004, .5)
-            t = words("UNITED STATES ARMY", .20); [body.side(m, shapely.affinity.translate(shapely.affinity.scale(q, -x, 1, origin=(0, 0)), 10.35, 1.62), FAINT, x, .009, .5) for q in t]
+            t = words("UNITED STATES ARMY", .20); [body.side(m, shapely.affinity.translate(shapely.affinity.scale(q, -x, 1, origin=(0, 0)), 10.35, 1.62), FAINT, x, .016, .2) for q in t]
             tube(m, (x * 1.20, Y(6.0), 2.42), (x * 1.19, Y(8.2), 2.40), .03, .03, OLIVE_DARK)                                                                                       # the rail the cabin door slides on
         # ---- engine, exhaust and its dark intake
         n = 22 if fine else 10; ex, ez = .96, 2.74; prof = [(4.98, .30), (4.94, .345), (5.0, .375), (5.35, .40), (6.2, .42), (6.9, .43), (7.5, .40), (8.2, .33), (8.75, .24)]
@@ -113,7 +113,7 @@ def blackhawk(fine=True, number="675", flying=False, open_=True, rotors=True):
             for q in ((.52, .33), (.86, .62)): body.top(m, shapely.Point(x * .34, q[0]).buffer(.055), LAMP_OFF, .02, .3)
             tube(m, (x * .30, Y(9.4), 2.3), (x * .9, Y(10.2), 3.05), .012, .008, BLACK); tube(m, (x * .62, Y(3.3), 2.70), (x * .80, Y(3.7), 3.0), .012, .008, BLACK)
     if fine:
-        for q in words(number, .24): body.top(m, shapely.affinity.translate(shapely.affinity.scale(q, 1, -1, origin=(0, 0)), 0, .72), WHITE, .012, .3)                                # the number on the nose
+        for q in words(number, .24): body.top(m, shapely.affinity.translate(shapely.affinity.scale(q, -1, 1, origin=(0, 0)), 0, .30), WHITE, .02, .06)                                # the number on the nose
         body.top(m, box(-.20, 1.28, .20, 1.36), BLACK, .012, .3)
         for q in (box(-.99, 1.56, .99, 1.585),): body.top(m, q, OLIVE_DARK, .014, .1)
         tube(m, (0, Y(1.52), 2.02), (0, Y(1.20), 2.62), .035, .015, OLIVE_DARK); tube(m, (0, Y(3.05), 2.70), (0, Y(2.72), 3.12), .035, .015, OLIVE_DARK)                             # wire cutters
@@ -130,7 +130,7 @@ def engine_words(m, x, lean, ez):
     for g in shapes:
         for t in triangles(g):
             f = []
-            for u, v in t: q = 6.25 - x * u * -1 if x < 0 else 6.25 - u; q = 6.25 + (u if x < 0 else -u); a = math.asin(max(-.95, min(.95, (v - .02) / .42))); r = .432; f.append((x * (lean(q)[0] + r * math.cos(a)), Y(q), lean(q)[1] + r * math.sin(a)))
+            for u, v in t: q = 6.25 - x * u * -1 if x < 0 else 6.25 - u; q = 6.25 + (u if x < 0 else -u); a = math.asin(max(-.95, min(.95, (v - .02) / .42))); r = .446; f.append((x * (lean(q)[0] + r * math.cos(a)), Y(q), lean(q)[1] + r * math.sin(a)))
             n = np.cross(np.subtract(f[1], f[0]), np.subtract(f[2], f[0])); m.face(f if n[0] * x > 0 else f[::-1], FAINT)
 
 

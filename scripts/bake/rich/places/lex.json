@@ -1,0 +1,280 @@
+{
+ "models": "lexington",
+ "sky_from": [
+  "qwantani_moonrise_puresky",
+  262,
+  0
+ ],
+ "skies": [
+  [
+   "qwantani_dusk_2_puresky",
+   232,
+   0.15
+  ]
+ ],
+ "light": {
+  "sun": [
+   0.02,
+   0.02,
+   0.03
+  ],
+  "sky": [
+   0.045,
+   0.05,
+   0.075
+  ]
+ },
+ "sky": {
+  "air": [
+   0.022,
+   0.026,
+   0.034
+  ],
+  "photo": [
+   0.1,
+   0.095,
+   0.13
+  ],
+  "windows": 0.5,
+  "land": [
+   0.09,
+   0.09,
+   0.12
+  ],
+  "leaf": [
+   0.5,
+   0.5,
+   0.6
+  ]
+ },
+ "spots": [
+  {
+   "id": "lex-downtown",
+   "photos": [
+    "lex-ad0a3536"
+   ],
+   "x": 289,
+   "y": 1777,
+   "yaw": 230,
+   "pitch": 6,
+   "hfov": 46,
+   "z": 289.9,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "lex-city-center",
+   "photos": [
+    "lex-ad0a3433-2"
+   ],
+   "x": 531,
+   "y": 1443,
+   "yaw": 311,
+   "pitch": 20,
+   "hfov": 46,
+   "z": 290.92,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "lex-neon",
+   "photos": [
+    "bourbon-rye"
+   ],
+   "x": 511.3,
+   "y": 1506.5,
+   "yaw": 326,
+   "pitch": 24,
+   "hfov": 42,
+   "z": 291.77,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "lex-railroad",
+   "photos": [
+    "lex-ad0a5045-2"
+   ],
+   "x": -622,
+   "y": 779,
+   "yaw": 206,
+   "pitch": 8,
+   "hfov": 44,
+   "mood": {
+    "dome": 1,
+    "sky": {
+     "air": [
+      0.8,
+      0.72,
+      0.66
+     ],
+     "photo": [
+      0.42,
+      0.38,
+      0.4
+     ],
+     "windows": 0.3,
+     "land": [
+      0.45,
+      0.42,
+      0.48
+     ],
+     "leaf": [
+      0.55,
+      0.5,
+      0.55
+     ]
+    },
+    "light": {
+     "sun": [
+      0.55,
+      0.36,
+      0.22
+     ],
+     "sky": [
+      0.26,
+      0.24,
+      0.3
+     ]
+    }
+   },
+   "z": 295.33,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "lex-avenue",
+   "photos": [
+    "lex-ad0a5047-enhanced-nr-4"
+   ],
+   "x": -324.4,
+   "y": 739.3,
+   "yaw": 196,
+   "pitch": 5,
+   "hfov": 44,
+   "mood": {
+    "dome": 1,
+    "sky": {
+     "air": [
+      0.4,
+      0.38,
+      0.42
+     ],
+     "photo": [
+      0.22,
+      0.2,
+      0.26
+     ],
+     "windows": 0.4,
+     "land": [
+      0.25,
+      0.24,
+      0.32
+     ],
+     "leaf": [
+      0.45,
+      0.42,
+      0.5
+     ]
+    },
+    "light": {
+     "sun": [
+      0.1,
+      0.07,
+      0.06
+     ],
+     "sky": [
+      0.11,
+      0.12,
+      0.17
+     ]
+    }
+   },
+   "z": 289.71,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "lex-memorial-hall",
+   "photos": [
+    "lex-tower"
+   ],
+   "x": -236.7,
+   "y": 432.9,
+   "yaw": 270,
+   "pitch": 14,
+   "hfov": 42,
+   "mood": {
+    "dome": 0,
+    "sky": {
+     "air": [
+      0.12,
+      0.3,
+      0.4
+     ],
+     "photo": [
+      0.16,
+      0.18,
+      0.26
+     ],
+     "windows": 0.4,
+     "land": [
+      0.2,
+      0.22,
+      0.3
+     ],
+     "leaf": [
+      0.4,
+      0.45,
+      0.55
+     ]
+    },
+    "light": {
+     "sun": [
+      0.04,
+      0.05,
+      0.07
+     ],
+     "sky": [
+      0.08,
+      0.11,
+      0.17
+     ]
+    }
+   },
+   "z": 295.03,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  }
+ ]
+}

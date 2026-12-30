@@ -1,0 +1,240 @@
+{
+ "sky_from": [
+  "kloofendal_48d_partly_cloudy_puresky",
+  222,
+  0
+ ],
+ "models": "uk-landing-2024",
+ "spots": [
+  {
+   "id": "takes-flight-2024-field",
+   "photos": [
+    "uk-engineering-takes-flight-2024-ad0a0473",
+    "uk-engineering-takes-flight-2024-ad0a0353-enhanced-nr",
+    "uk-engineering-takes-flight-2024-ad0a0354-enhanced-nr",
+    "uk-engineering-takes-flight-2024-ad0a0356-enhanced-nr",
+    "uk-engineering-takes-flight-2024-ad0a0357-enhanced-nr",
+    "uk-engineering-takes-flight-2024-ad0a0360-enhanced-nr-2",
+    "uk-engineering-takes-flight-2024-ad0a0360-enhanced-nr",
+    "uk-engineering-takes-flight-2024-ad0a0361-enhanced-nr",
+    "uk-engineering-takes-flight-2024-ad0a0362-enhanced-nr",
+    "uk-engineering-takes-flight-2024-ad0a0364-enhanced-nr",
+    "uk-engineering-takes-flight-2024-ad0a0371-enhanced-nr",
+    "uk-engineering-takes-flight-2024-ad0a0376"
+   ],
+   "x": 404.0,
+   "y": -1788.0,
+   "yaw": 140,
+   "pitch": 10,
+   "hfov": 56,
+   "z": 312.9,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "takes-flight-2024-landed",
+   "photos": [
+    "uk-engineering-takes-flight-2024-ad0a0386",
+    "uk-engineering-takes-flight-2024-ad0a0391",
+    "uk-engineering-takes-flight-2024-ad0a0395",
+    "uk-engineering-takes-flight-2024-ad0a0396",
+    "uk-engineering-takes-flight-2024-ad0a0399",
+    "uk-engineering-takes-flight-2024-ad0a0400",
+    "uk-engineering-takes-flight-2024-ad0a0402",
+    "uk-engineering-takes-flight-2024-ad0a0408",
+    "uk-engineering-takes-flight-2024-ad0a0410",
+    "uk-engineering-takes-flight-2024-ad0a0412",
+    "uk-engineering-takes-flight-2024-ad0a0414",
+    "uk-engineering-takes-flight-2024-ad0a0415",
+    "uk-engineering-takes-flight-2024-ad0a0416",
+    "uk-engineering-takes-flight-2024-ad0a0417"
+   ],
+   "x": 401.82,
+   "y": -1749.26,
+   "yaw": 96.8,
+   "pitch": 5,
+   "hfov": 50,
+   "z": 313.1,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "takes-flight-2024-nose",
+   "photos": [
+    "uk-engineering-takes-flight-2024-ad0a0420",
+    "uk-engineering-takes-flight-2024-ad0a0421",
+    "uk-engineering-takes-flight-2024-ad0a0424",
+    "uk-engineering-takes-flight-2024-ad0a0425",
+    "uk-engineering-takes-flight-2024-ad0a0426",
+    "uk-engineering-takes-flight-2024-ad0a0430",
+    "uk-engineering-takes-flight-2024-ad0a0432",
+    "uk-engineering-takes-flight-2024-ad0a0434",
+    "uk-engineering-takes-flight-2024-ad0a0435",
+    "uk-engineering-takes-flight-2024-ad0a0436",
+    "uk-engineering-takes-flight-2024-ad0a0437",
+    "uk-engineering-takes-flight-2024-ad0a0438",
+    "uk-engineering-takes-flight-2024-ad0a0439",
+    "uk-engineering-takes-flight-2024-ad0a0444",
+    "uk-engineering-takes-flight-2024-ad0a0445",
+    "uk-engineering-takes-flight-2024-ad0a0448",
+    "uk-engineering-takes-flight-2024-ad0a0450"
+   ],
+   "x": 423.44,
+   "y": -1766.38,
+   "yaw": 39.7,
+   "pitch": 5,
+   "hfov": 52,
+   "via": [
+    [
+     407.99,
+     -1760.39,
+     2.0,
+     85,
+     2,
+     54
+    ]
+   ],
+   "z": 313.23,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "takes-flight-2024-cabin",
+   "photos": [
+    "uk-engineering-takes-flight-2024-ad0a0458",
+    "uk-engineering-takes-flight-2024-ad0a0460",
+    "uk-engineering-takes-flight-2024-ad0a0461",
+    "uk-engineering-takes-flight-2024-ad0a0465",
+    "uk-engineering-takes-flight-2024-ad0a0474",
+    "uk-engineering-takes-flight-2024-ad0a0477",
+    "uk-engineering-takes-flight-2024-ad0a0479",
+    "uk-engineering-takes-flight-2024-ad0a0484",
+    "uk-engineering-takes-flight-2024-ad0a0488",
+    "uk-engineering-takes-flight-2024-ad0a0490",
+    "uk-engineering-takes-flight-2024-ad0a0491",
+    "uk-engineering-takes-flight-2024-ad0a0492",
+    "uk-engineering-takes-flight-2024-ad0a0493",
+    "uk-engineering-takes-flight-2024-ad0a0496",
+    "uk-engineering-takes-flight-2024-ad0a0499",
+    "uk-engineering-takes-flight-2024-ad0a0500",
+    "uk-engineering-takes-flight-2024-ad0a0504",
+    "uk-engineering-takes-flight-2024-ad0a0505",
+    "uk-engineering-takes-flight-2024-ad0a0513"
+   ],
+   "x": 424.76,
+   "y": -1754.17,
+   "yaw": 89.9,
+   "pitch": 5,
+   "hfov": 58,
+   "via": [
+    [
+     416.92,
+     -1761.91,
+     1.7,
+     60,
+     4,
+     54
+    ]
+   ],
+   "z": 313.33,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "takes-flight-2024-tail",
+   "photos": [
+    "uk-engineering-takes-flight-2024-ad0a0516",
+    "uk-engineering-takes-flight-2024-ad0a0519",
+    "uk-engineering-takes-flight-2024-ad0a0532",
+    "uk-engineering-takes-flight-2024-ad0a0533",
+    "uk-engineering-takes-flight-2024-ad0a0536",
+    "uk-engineering-takes-flight-2024-ad0a0541",
+    "uk-engineering-takes-flight-2024-ad0a0542",
+    "uk-engineering-takes-flight-2024-ad0a0544",
+    "uk-engineering-takes-flight-2024-ad0a0546",
+    "uk-engineering-takes-flight-2024-ad0a0547",
+    "uk-engineering-takes-flight-2024-ad0a0549",
+    "uk-engineering-takes-flight-2024-ad0a0550",
+    "uk-engineering-takes-flight-2024-ad0a0555",
+    "uk-engineering-takes-flight-2024-ad0a0556",
+    "uk-engineering-takes-flight-2024-ad0a0562",
+    "uk-engineering-takes-flight-2024-ad0a0565",
+    "uk-engineering-takes-flight-2024-ad0a0573",
+    "uk-engineering-takes-flight-2024-ad0a0578",
+    "uk-engineering-takes-flight-2024-ad0a0580"
+   ],
+   "x": 425.12,
+   "y": -1738.78,
+   "yaw": 148.4,
+   "pitch": 6,
+   "hfov": 56,
+   "via": [
+    [
+     420.37,
+     -1746.26,
+     1.8,
+     90,
+     4,
+     56
+    ]
+   ],
+   "z": 313.46,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "takes-flight-2024-leaving",
+   "photos": [
+    "uk-engineering-takes-flight-2024-ad0a0586",
+    "uk-engineering-takes-flight-2024-ad0a0589",
+    "uk-engineering-takes-flight-2024-ad0a0590",
+    "uk-engineering-takes-flight-2024-ad0a0591",
+    "uk-engineering-takes-flight-2024-ad0a0592",
+    "uk-engineering-takes-flight-2024-ad0a0593",
+    "uk-engineering-takes-flight-2024-ad0a0594",
+    "uk-engineering-takes-flight-2024-ad0a0595",
+    "uk-engineering-takes-flight-2024-ad0a0596",
+    "uk-engineering-takes-flight-2024-ad0a0601",
+    "uk-engineering-takes-flight-2024-ad0a0605"
+   ],
+   "x": 409.0,
+   "y": -1772.0,
+   "yaw": 165,
+   "pitch": 11,
+   "hfov": 56,
+   "z": 313.07,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  }
+ ]
+}

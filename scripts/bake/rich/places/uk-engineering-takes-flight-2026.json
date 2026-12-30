@@ -1,0 +1,202 @@
+{
+ "sky_from": [
+  "kloofendal_48d_partly_cloudy_puresky",
+  222,
+  0.12
+ ],
+ "skies": [
+  [
+   "kloofendal_overcast_puresky",
+   222,
+   0
+  ]
+ ],
+ "models": "uk-landing-2026",
+ "spots": [
+  {
+   "id": "takes-flight-2026-field",
+   "photos": [
+    "uk-engineering-takes-flight-2026-ad0a6884-duplicate",
+    "uk-engineering-takes-flight-2026-ad0a6918",
+    "uk-engineering-takes-flight-2026-ad0a6884"
+   ],
+   "x": 404.0,
+   "y": -1788.0,
+   "yaw": 140,
+   "pitch": 10,
+   "hfov": 56,
+   "mood": {
+    "dome": 1,
+    "light": {
+     "sun": [
+      0.55,
+      0.52,
+      0.48
+     ],
+     "sky": [
+      0.62,
+      0.66,
+      0.74
+     ]
+    }
+   },
+   "z": 312.9,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "takes-flight-2026-landed",
+   "photos": [
+    "uk-engineering-takes-flight-2026-ad0a6952",
+    "uk-engineering-takes-flight-2026-ad0a6987",
+    "uk-engineering-takes-flight-2026-ad0a6992"
+   ],
+   "x": 401.82,
+   "y": -1749.26,
+   "yaw": 96.8,
+   "pitch": 5,
+   "hfov": 50,
+   "z": 313.1,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "takes-flight-2026-nose",
+   "photos": [
+    "uk-engineering-takes-flight-2026-ad0a7030",
+    "uk-engineering-takes-flight-2026-ad0a7047",
+    "uk-engineering-takes-flight-2026-ad0a7060",
+    "uk-engineering-takes-flight-2026-ad0a7107",
+    "uk-engineering-takes-flight-2026-ad0a7127",
+    "uk-engineering-takes-flight-2026-ad0a7141",
+    "uk-engineering-takes-flight-2026-ad0a6990",
+    "uk-engineering-takes-flight-2026-ad0a7041",
+    "uk-engineering-takes-flight-2026-ad0a7065",
+    "uk-engineering-takes-flight-2026-ad0a7075",
+    "uk-engineering-takes-flight-2026-ad0a7096"
+   ],
+   "x": 423.44,
+   "y": -1766.38,
+   "yaw": 39.7,
+   "pitch": 5,
+   "hfov": 52,
+   "via": [
+    [
+     407.99,
+     -1760.39,
+     2.0,
+     85,
+     2,
+     54
+    ]
+   ],
+   "z": 313.23,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "takes-flight-2026-cabin",
+   "photos": [
+    "uk-engineering-takes-flight-2026-ad0a7159",
+    "uk-engineering-takes-flight-2026-ad0a7164",
+    "uk-engineering-takes-flight-2026-ad0a7183",
+    "uk-engineering-takes-flight-2026-ad0a7199",
+    "uk-engineering-takes-flight-2026-ad0a7279",
+    "uk-engineering-takes-flight-2026-ad0a7173",
+    "uk-engineering-takes-flight-2026-ad0a7248",
+    "uk-engineering-takes-flight-2026-ad0a7254",
+    "uk-engineering-takes-flight-2026-ad0a7260",
+    "uk-engineering-takes-flight-2026-ad0a7285"
+   ],
+   "x": 424.76,
+   "y": -1754.17,
+   "yaw": 89.9,
+   "pitch": 5,
+   "hfov": 58,
+   "via": [
+    [
+     416.92,
+     -1761.91,
+     1.7,
+     60,
+     4,
+     54
+    ]
+   ],
+   "z": 313.33,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "takes-flight-2026-tail",
+   "photos": [
+    "uk-engineering-takes-flight-2026-ad0a7290",
+    "uk-engineering-takes-flight-2026-ad0a7302",
+    "uk-engineering-takes-flight-2026-ad0a7327",
+    "uk-engineering-takes-flight-2026-ad0a7332"
+   ],
+   "x": 425.12,
+   "y": -1738.78,
+   "yaw": 148.4,
+   "pitch": 6,
+   "hfov": 56,
+   "via": [
+    [
+     420.37,
+     -1746.26,
+     1.8,
+     90,
+     4,
+     56
+    ]
+   ],
+   "z": 313.46,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "takes-flight-2026-leaving",
+   "photos": [
+    "uk-engineering-takes-flight-2026-ad0a7349"
+   ],
+   "x": 409.0,
+   "y": -1772.0,
+   "yaw": 165,
+   "pitch": 11,
+   "hfov": 56,
+   "z": 313.07,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  }
+ ]
+}
