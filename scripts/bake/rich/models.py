@@ -123,7 +123,7 @@ def dressed(who, k):
     import figure; from data import WORK; f = f"{WORK}/{who}{k}.blend"
     if (who, k) in _dressed: return _dressed[who, k]
     if not os.path.exists(f):
-        made = getattr(figure, who)(k)
+        _dressed.clear(); made = getattr(figure, who)(k)      # making one clears away the others, they come back from their files
         for n, o in made.items():
             for q in o if isinstance(o, list) else [o]: q.name = n
         bpy.ops.wm.save_as_mainfile(filepath=f, copy=True)
