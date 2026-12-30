@@ -160,12 +160,18 @@ async function farTrees(place, q, step) {
 
 /** Which pictures in tex/trees.webp show each form: the first, and how many. */
 const PICTURES = [[0, 4], [4, 3], [8, 2], [10, 2], [12, 2], [14, 2], [7, 1], [0, 4]];
+/** The same for the columns of tex/forest.webp, for places with `rich.forest`: here form 7 is a tree that has lost most of its leaves, and form 5 one that has lost all but a few. */
+const WOOD = [[0, 4], [0, 3], [7, 1], [6, 1], [6, 1], [5, 1], [1, 1], [4, 1]];
 /** Tree cards, the baked ones first and most important first, so weak devices can draw only those. */
 export async function treeMesh(place, q, step) {
-  const { trees: t, meta: { trees: { palette } } } = place, far = place.buildings.length > 2000 ? [] : await farTrees(place, q, step), near = Math.min(t.n, q.trees), all = near + far.length; // in a town the baked trees already cover the whole block
+  const { trees: t, meta: { trees: { palette } } } = place, far = place.buildings.length > 2000 ? [] : await farTrees(place, q, step), near = Math.min(t.n, q.trees), all = near + far.length, wood = !!place.meta.rich?.forest, pictures = wood ? WOOD : PICTURES; // in a town the baked trees already cover the whole block
   const at = new Float32Array(all * 4), size = new Float32Array(all * 4), col = new Float32Array(all * 4), grow = t.n > near ? Math.min(1.25, (t.n / near) ** .25) : 1;
-  for (let i = 0; i < near; i++) { const [first, n] = PICTURES[t.form[i]], v = t.vary[i]; at.set([t.x[i], t.z[i], -t.y[i], t.h[i] * (1 + (grow - 1) * .4)], i * 4); size.set([t.w[i] * grow, first + v % n, v, v & 16 ? -1 : 1], i * 4); col.set([...(palette[t.color[i]] ?? palette[0]), t.light[i]], i * 4); }
-  far.forEach(([x, h, y, tall, c], k) => { const i = near + k, v = k * 7 & 31, warm = c[0] > c[1]; at.set([x, h, -y, tall], i * 4); size.set([tall * (warm || v & 1 ? .88 : .5), warm || v & 1 ? v % 7 : 10 + v % 2, v, v & 16 ? -1 : 1], i * 4); col.set([...c, -1], i * 4); });
+  for (let i = 0; i < near; i++) { const [first, n] = pictures[t.form[i]], v = t.vary[i]; at.set([t.x[i], t.z[i], -t.y[i], t.h[i] * (1 + (grow - 1) * .4)], i * 4); size.set([t.w[i] * grow, first + v % n, v, v & 16 ? -1 : 1], i * 4); col.set([...(palette[t.color[i]] ?? palette[0]), t.light[i]], i * 4); }
+  if (wood) { // the same mix of kinds and colors as the baked trees of about that height above the sea, under the light that was baked into the ground
+    let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, facing = (x, y, h) => { const [lx, ly, lz] = place.meta.light.dir, gx = (place.heightAt(x + 12, y) - h) / 12, gy = (place.heightAt(x, y + 12) - h) / 12; return clamp((lz - gx * lx - gy * ly) / Math.hypot(1, gx, gy) / Math.max(lz, .12) * .8, .08, 1); };
+    far.forEach(([x, h, y, tall], k) => { const i = near + k; let b = 0, best = 1e9; for (let j = 0; j < 7; j++) { const o = Math.floor(rnd() * t.n), d = Math.abs(t.z[o] - h) + (t.h[o] < 6 ? 400 : 0) + rnd() * 30; if (d < best) { best = d; b = o; } }
+      const [first, n] = pictures[t.form[b]], v = t.vary[b]; at.set([x, h, -y, tall], i * 4); size.set([Math.max(t.w[b] / t.h[b], .55) * tall * 1.15, first + v % n, v, v & 16 ? -1 : 1], i * 4); col.set([...(palette[t.color[b]] ?? palette[0]), facing(x, y, h)], i * 4); });
+  } else far.forEach(([x, h, y, tall, c], k) => { const i = near + k, v = k * 7 & 31, warm = c[0] > c[1]; at.set([x, h, -y, tall], i * 4); size.set([tall * (warm || v & 1 ? .88 : .5), warm || v & 1 ? v % 7 : 10 + v % 2, v, v & 16 ? -1 : 1], i * 4); col.set([...c, -1], i * 4); });
   const g = new T.InstancedBufferGeometry(); g.setAttribute('position', f32([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   for (const [n, a] of [['aP', at], ['aS', size], ['aC', col]]) g.setAttribute(n, new T.InstancedBufferAttribute(a, 4)); g.instanceCount = all;
   return { geometry: g, near, all };
