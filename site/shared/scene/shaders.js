@@ -462,7 +462,7 @@ export const trail = {
 /** An aircraft in the air: painted or coated skin, tinted glass, burnt metal. Its own metres in vM, nose toward +y. */
 export const jets = {
   how: { side: 2 },
-  vertexShader: /* glsl */`in vec4 aN, aC; out vec3 vM, vN, vL, vRel; out float vOpen; flat out vec4 vC; void main() { vM = position; vL = aN.xyz; vOpen = aN.w; vC = aC; vN = mat3(modelMatrix) * aN.xyz; vec4 w = modelMatrix * vec4(position, 1.); vRel = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  vertexShader: /* glsl */`in vec4 aN, aC; out vec3 vM, vN, vL, vRel; out float vOpen; flat out vec4 vC; uniform vec4 uRotor; uniform float uTurn; void main() { vec3 at = position, n = aN.xyz; if (uRotor.w > 0. && at.z > uRotor.z && distance(at.xy, uRotor.xy) < uRotor.w) { mat2 r = mat2(cos(uTurn), sin(uTurn), -sin(uTurn), cos(uTurn)); at.xy = uRotor.xy + r * (at.xy - uRotor.xy); n.xy = r * n.xy; } vM = position; vL = aN.xyz; vOpen = aN.w; vC = aC; vN = mat3(modelMatrix) * n; vec4 w = modelMatrix * vec4(at, 1.); vRel = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }`,
   fragmentShader: /* glsl */`in vec3 vM, vN, vL, vRel; in float vOpen; flat in vec4 vC; uniform sampler2D uSkin; uniform float uSkinned; uniform vec3 uGrade; uniform vec4 uPaint, uHull, uNumber, uPipe; uniform vec3 uTail;
     /** The painted skin at this point: four views under each other, see aircraft.py. */
     vec3 paintAt(vec3 L) {
