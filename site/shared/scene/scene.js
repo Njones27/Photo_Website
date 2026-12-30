@@ -258,7 +258,7 @@ export function createStage(canvas, box) {
     if (!now) return false;
     const { path, meta } = now, fade = s.fade ?? 1, spins = s.lift > 0 || !(s.leg > 0) && s.dive < 1, key = [s.dive, s.leg, s.hop, s.lift, s.hold, fade, spins ? turn : 0].join();
     const flying = !only && !(s.lift > 0) && s.dive >= 1 && !!now.jets?.near(s.leg) && s.hold < .9;
-    const sparks = !only && now.sparks, bursting = !!sparks && !(s.dive < .8) && !(s.lift > .5) && sparks.play(key, dt, s.hold), flash = bursting ? sparks.light.clone() : null; if (sparks && !bursting && s.dive < .8) sparks.hide();
+    const sparks = !only && now.sparks, seen = sparks ? smooth(.80, .92, s.dive) * (1 - smooth(.12, .3, s.lift ?? 0)) : 0, bursting = seen > 0 && sparks.play(key, dt, s.hold, seen), flash = bursting ? sparks.light.clone().multiplyScalar(seen) : null; if (sparks && !seen) sparks.hide(); // fireworks only near the spot they were seen from
     if (key === drawn && !blur && !only && !rough && !(flying && roaming) && !bursting) return false; drawn = key; const timed = startTimer();
     renderer.info.reset(); const pose = path.at(s, turn, size), scale = path.scale;
     cam.position.copy(pose.pos); cam.quaternion.copy(pose.quat); cam.updateMatrixWorld();
@@ -277,7 +277,7 @@ export function createStage(canvas, box) {
     rough = !only && quickly < 1 && Math.max(moved, turned * 4) > PACE.quickFrom; const to = rough ? quick : rt; own.uRes.value.set(to.width, to.height); postU.uT.value = brightU.uT.value = to.texture; if (quality.nooks) nookU.uD.value = to.depthTexture;
 
     if (now.moods) { const last = now.moods.length - 1, [from, to, t] = s.hop ?? [Math.min(Math.floor(s.leg), last), Math.min(Math.floor(s.leg) + 1, last), s.leg % 1], a = now.moods[from], b = now.moods[to] ?? a, f = smooth(.2, .85, t); wear(a, b, f); if (now.tex.dome) underSky(now, a.dome, b.dome, f); } else if (now.calm) wear(now.mood);
-    const from = Math.max(meta.rich?.above?.from ?? 100, path.aloft * 1.25), risen = now.calm ? Math.max(1 - smooth(.2, .7, pose.sky), smooth(from, from * 2.6, above) * (meta.rich.above.down ? smooth(.28, .5, -tmp.set(0, 0, -1).applyQuaternion(pose.quat).y) : 1)) : 0; // down: only while looking down, for mountains whose woods would look bare from the side
+    const from = Math.max(meta.rich?.above?.from ?? 100, path.aloft * 1.25), risen = now.calm ? Math.max(1 - smooth(.2, .7, pose.sky), smooth(0, 1, Math.log(Math.max(path.height(), 1) / from) / Math.log(meta.sky === 'night' ? 9 : 3.5)) * (meta.rich.above.down ? smooth(.28, .5, -tmp.set(0, 0, -1).applyQuaternion(pose.quat).y) : 1)) : 0; // down: only while looking down, for mountains whose woods would look bare from the side
     rise(now, risen); postU.uCalm.value = risen;
     shared.uSky.value = pose.sky; shared.uEx.value = pose.ex; own.uGrow.value = pose.trees; own.uLow01.value = clamp((25 - above) / 15); // near the ground, below any drone
     own.uA.value = pose.mark; own.uPx.value = dpr * (rough ? quickly : 1) * (vw < 700 ? .6 : 1); own.uTrailA.value = pose.trail ?? 0; own.uZoom.value.set(cam.projectionMatrix.elements[0], cam.projectionMatrix.elements[5]);

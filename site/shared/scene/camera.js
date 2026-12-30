@@ -83,6 +83,8 @@ export function cameraPath(place) {
   }
   /** The camera's height over whatever is under it, in metres. */
   const clearance = () => pose.pos.y / U / pose.ex - topAt(pose.pos.x / U, -pose.pos.z / U);
-  const aloft = Math.max(0, ...spots.map(s => s.pos.y - topAt(s.pos.x, -s.pos.z))); // how high the highest spot hangs over the land
-  return { at, clearance, aloft, spots, scale };
+  /** The camera's height over the land at the spots, in metres. Never over what it flies past, or every roof would show. */
+  const land = Math.max(...spots.map(s => inside(s.pos.x, -s.pos.z) ? heightAt(s.pos.x, -s.pos.z) : 0)), height = () => pose.pos.y / U / pose.ex - land;
+  const aloft = Math.max(0, ...spots.map(s => s.pos.y - land)); // how high the highest spot hangs over it
+  return { at, clearance, height, aloft, spots, scale };
 }

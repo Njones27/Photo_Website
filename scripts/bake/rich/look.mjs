@@ -1,5 +1,5 @@
 // Pictures of a place as the site draws it, on a software GPU: node look.mjs <folder> <album id> <view,view> [width height] [phone]
-// Views: cover, over, dive, low, late, spot1, near1, hop1 ..., out, d<0 to 1: how far down> or l<leg, such as 2.4: between spot 2 and 3>
+// Views: cover, over, dive, low, late, spot1, near1, hop1 ..., out, d<0 to 1: how far down> l<leg, such as 2.4: between spot 2 and 3> or o<0 to 1: how far back out>
 import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs';
 const require = createRequire('/usr/lib/node_modules/'); let pw; try { pw = require('playwright'); } catch { pw = createRequire('/opt/')('playwright'); }
 const { serve } = await import('../../../site/shared/scene/dev/tools.mjs');
@@ -16,6 +16,6 @@ console.log('ready', (Date.now() - t0) / 1000);
 await page.evaluate(async () => { window.requestAnimationFrame = () => 1; await new Promise(r => setTimeout(r, 300)); document.querySelector('main').style.visibility = 'hidden'; document.head.insertAdjacentHTML('beforeend', '<style>main * { visibility: hidden !important } #scene { opacity: 1 !important; transition: none !important }</style>'); });
 const n = await page.evaluate('flight.stage.place.meta.spots.length'), S = { cover: [1, 0, 0], over: [0, 0, 0], dive: [.45, 0, 0], low: [.72, 0, 0], late: [.88, 0, 0], arrive: [1, 0, 0], out: [1, n - 1, .55] };
 for (let i = 1; i < n; i++) { S[`hop${i}`] = [1, i - .5, 0]; S[`spot${i}`] = [1, i, 0]; S[`near${i}`] = [1, i - .08, 0]; }
-for (const v of views.split(',')) { const s = S[v] ?? (v.startsWith('d') ? [+v.slice(1), 0, 0] : v.startsWith('l') ? [1, +v.slice(1), 0] : null); if (!s) { console.log('no view', v); continue; }
+for (const v of views.split(',')) { const s = S[v] ?? (v.startsWith('d') ? [+v.slice(1), 0, 0] : v.startsWith('l') ? [1, +v.slice(1), 0] : v.startsWith('o') ? [1, n - 1, +v.slice(1)] : null); if (!s) { console.log('no view', v); continue; }
   await page.evaluate(([dive, leg, lift]) => { for (let i = 0; i < 2; i++) flight.stage.draw({ dive, leg, lift, hold: 0 }, i * 1e-4, 100); }, s); await page.waitForTimeout(100); await page.screenshot({ path: `${out}/${id}-${v}.png` }); }
 console.log('info', await page.evaluate(() => JSON.stringify(flight.stage.renderer.info.render)), (Date.now() - t0) / 1000); await b.close(); site.close();
