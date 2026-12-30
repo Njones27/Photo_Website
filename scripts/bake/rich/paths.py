@@ -50,6 +50,7 @@ def make():
     walk+=[a['g'] for a in L if a.get('class') in('pedestrian','plaza') and a['g'].area>1]
     for q,w in CFG.get('roads',[]): road.append(shapely.LineString(q).buffer(w/2,quad_segs=6))      # what the map does not have: [[x, y], ...] and how wide
     for q,w in CFG.get('walks',[]): walk.append(shapely.LineString(q).buffer(w/2,quad_segs=6))
+    if CFG.get('round'): u=shapely.union_all(road); road=[u.buffer(CFG['round']).buffer(-CFG['round'])]+[]      # the corners of junctions, in metres
     return road,walk
 def sdf(m,k=k): # a strip at a time with 8 metres to spare, because nothing further than 6 is kept
     out=np.zeros(m.shape,'f4'); far=int(8*k)

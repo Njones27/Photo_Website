@@ -5,8 +5,8 @@ from facades import *
 from places.city import soften, limb
 
 # paints of this place, in the numbers the engineering corner does not use
-PLAZA, SANDSTONE, LIME_A, LIME_B, LIME_C, SHINGLE, SLAT_ = range(50, 57)
-CAMPUS_PAINTS = {PLAZA: [.44, .33, .27, .15, 22], SANDSTONE: [.47, .37, .25, .1, 13], LIME_A: [.40, .37, .31, .12, 13], LIME_B: [.47, .43, .36, .15, 13], LIME_C: [.33, .30, .255, .1, 13], SHINGLE: [.17, .125, .095, .05], SLAT_: [.62, .54, .42, .2]}
+PLAZA, SANDSTONE, LIME_A, LIME_B, LIME_C, SHINGLE, SLAT_ = range(50, 57); DARK_BRONZE = 59
+CAMPUS_PAINTS = {PLAZA: [.44, .33, .27, .15, 22], SANDSTONE: [.45, .355, .235, .08, 3], LIME_A: [.60, .555, .47, .04], LIME_B: [.62, .58, .50, .10], LIME_C: [.52, .475, .395, .04], SHINGLE: [.17, .125, .095, .05], SLAT_: [.62, .54, .42, .2], DARK_BRONZE: [.105, .072, .054, .5]}
 
 
 # --- drawing tools -------------------------------------------------------------------------------------------------------------------------------------------------
@@ -325,20 +325,21 @@ def wildcat(fine=True):
         q = X @ np.array([[1, 0, .35], [0, 1, 0], [-.35, 0, 1]], "f4"); return d + noise3(q * np.array([8, 30, 30], "f4"), 1) * .012 + noise3(q * np.array([18, 64, 64], "f4"), 2) * .006 + noise3(X * 5, 3) * .006
     A = [f, s, u]
     def head(X):
-        e = lambda a, b, c, r: egg(X, at(a, b, c), r, A); line = lambda p, q, r0, r1: bone(X, at(*p), at(*q), r0, r1); d = e(0, 0, .035, (.185, .195, .170)); K = lambda b, k: smin(d, b, k)
-        d = K(bone(X, (.80, 0, 1.92), (1.10, -.06, 2.20), .30, .20), .10); d = K(line((.12, 0, .085), (.195, 0, .012), .062, .040), .035); d = K(e(.125, 0, -.055, (.100, .098, .070)), .035); d = K(e(.115, 0, -.115, (.088, .070, .042)), .02)
+        e = lambda a, b, c, r: egg(X, at(a, b, c), r, A); line = lambda p, q, r0, r1: bone(X, at(*p), at(*q), r0, r1); d = e(0, 0, .04, (.19, .222, .182)); K = lambda b, k: smin(d, b, k); L = (X - at(0, 0, 0)) @ np.array(A, "f4").T; b_ = np.abs(L[..., 1])
+        d = K(bone(X, (.80, 0, 1.92), (1.10, -.06, 2.20), .30, .21), .10); d = K(line((.11, 0, .095), (.205, 0, .000), .080, .048), .06); d = K(e(.135, 0, -.115, (.082, .080, .050)), .04)
         for g in (-1, 1):
-            d = K(e(-.03, g * .185, -.075, (.085, .070, .150)), .05)
-            for (b0, c0), (b1, c1), w in (((.17, -.10), (.235, -.215), .060), ((.17, -.02), (.240, -.115), .055), ((.13, -.16), (.185, -.300), .064), ((.08, -.19), (.115, -.320), .060)): d = K(line((-.01, g * b0, c0), (-.005, g * b1, c1), w, .014), .045)   # the ruff that hangs from the cheeks
-            d = K(e(.175, g * .044, -.060, (.050, .049, .042)), .012); d = K(e(.145, g * .088, .100, (.050, .064, .024)), .022); d = K(e(.125, g * .115, -.005, (.05, .05, .035)), .025)
-            d = np.maximum(d, -(np.linalg.norm((X - at(.200, g * .090, .046)) @ np.array(A, "f4").T / np.array([1, 1.30, .80], "f4"), axis=-1) - .036)); ball = np.linalg.norm(X - at(.157, g * .085, .048), axis=-1) - .036; d = np.minimum(d, ball); d = np.maximum(d, -(np.linalg.norm(X - at(.195, g * .089, .049), axis=-1) - .0115))
-            ear = np.maximum(line((-.03, g * .118, .125), (-.055, g * .182, .305), .088, .012), -line((.030, g * .128, .165), (-.018, g * .178, .285), .056, .008)); d = K(ear, .02); d = K(line((-.055, g * .182, .30), (-.062, g * .196, .372), .013, .004), .012)
-        d = K(e(.222, 0, -.018, (.024, .042, .026)), .006); L = (X - at(0, 0, 0)) @ np.array(A, "f4").T; mouth = np.maximum(np.maximum(np.abs(L[..., 2] + .096 + .10 * np.abs(L[..., 1])) - .0035, np.abs(L[..., 1]) - .056), .13 - L[..., 0]); d = np.maximum(d, -mouth); cleft = np.maximum(np.maximum(np.abs(L[..., 1]) - .003, np.abs(L[..., 2] + .066) - .028), .17 - L[..., 0]); d = np.maximum(d, -cleft)
-        calm = np.clip((L[..., 0] - .06) / .10, 0, 1); q = np.stack([L[..., 0] * 22, L[..., 1] * 60, L[..., 2] * 16], -1); return d + (noise3(q, 6) * .010 + noise3(q * 2.1, 7) * .004) * (1 - .88 * calm)
+            d = K(e(.165, g * .052, -.060, (.072, .068, .050)), .025); d = K(e(.03, g * .155, -.055, (.115, .095, .140)), .07)
+            for (b0, c0), (b1, c1), w in (((.19, -.06), (.265, -.200), .065), ((.20, .02), (.272, -.09), .055), ((.16, -.14), (.225, -.300), .070), ((.11, -.17), (.150, -.310), .065)): d = K(line((-.01, g * b0, c0), (-.005, g * b1, c1), w, .014), .05)   # the ruff that hangs from the cheeks
+            d = K(e(.120, g * .085, .100, (.075, .075, .040)), .05); hole = e(.205, g * .098, .046, (.055, .052, .034)); d = -smin(-d, hole, .015); d = K(np.linalg.norm(X - at(.158, g * .098, .046), axis=-1) - .038, .003)
+            d = K(line((.194, g * .052, .040), (.186, g * .098, .076), .009, .011), .012); d = K(line((.186, g * .098, .076), (.140, g * .142, .066), .011, .008), .012)
+            ear = np.maximum(line((-.03, g * .135, .130), (-.055, g * .200, .305), .110, .018), -line((.046, g * .142, .165), (-.010, g * .196, .280), .070, .010)); d = K(ear, .025); d = K(line((-.055, g * .200, .29), (-.064, g * .214, .375), .018, .007), .012)
+        d = K(e(.236, 0, -.012, (.024, .038, .022)), .008); dent = lambda q, w: np.exp(-(q / w) ** 2); front = np.clip((L[..., 0] - .10) / .04, 0, 1)
+        d = d + front * (.009 * dent(L[..., 2] + .088 + .42 * b_, .0085) * (b_ < .095) + .010 * dent(b_, .006) * (L[..., 2] < -.030) * (L[..., 2] > -.092) + .012 * dent(np.hypot(b_ - .020, L[..., 2] + .018), .008) + .0028 * np.sin(L[..., 2] * 330 + b_ * 60) * dent(b_ - .070, .030) * dent(L[..., 2] + .060, .028))
+        calm = np.clip((L[..., 0] - .04) / .10, 0, 1); q = np.stack([L[..., 0] * 22, L[..., 1] * 60, L[..., 2] * 16], -1); return d + (noise3(q, 6) * .012 + noise3(q * 2.1, 7) * .005) * (1 - .86 * calm)
     def trunk(X):
         d = bone(X, (-1.10, -.12, .17), (.45, .0, .60), .235, .185); d = smin(d, bone(X, (.45, 0, .60), (1.62, .10, .98), .185, .125), .06); d = smin(d, bone(X, (.36, -.04, .52), (.92, -.42, .02), .150, .125), .08); d = smin(d, bone(X, (-.35, 0, .36), (-.55, .55, .02), .13, .10), .08); d = np.maximum(d, -(X[..., 0] + 1.14 + .18 * X[..., 2])); d = np.maximum(d, X[..., 0] - 1.60 + .3 * (X[..., 2] - .98))
         q = X @ np.array([[.95, 0, -.29], [0, 1, 0], [.29, 0, .95]], "f4"); return d + np.abs(noise3(q * np.array([5, 21, 21], "f4"), 4)) * .036 + noise3(q * np.array([14, 44, 44], "f4"), 5) * .010 - .012
-    m = Mesh(); lo, hi = (-1.7, -.62, -.02), (1.75, .72, 2.85); carve(cat, lo, hi, .0165 if fine else .04, 20000 if fine else 2600, BRONZE, m, 1.2); carve(head, (.70, -.46, 1.80), (1.56, .40, 2.78), .0085 if fine else .025, 15000 if fine else 1800, BRONZE, m, 1.0); carve(trunk, lo, (1.75, .72, 1.3), .02 if fine else .05, 9000 if fine else 1200, DARK_METAL if False else BRONZE, m, .9); return m
+    m = Mesh(); lo, hi = (-1.7, -.62, -.02), (1.75, .72, 2.85); carve(cat, lo, hi, .0165 if fine else .04, 20000 if fine else 2600, DARK_BRONZE, m, 1.2); carve(head, (.70, -.46, 1.80), (1.56, .40, 2.78), .0085 if fine else .025, 15000 if fine else 1800, DARK_BRONZE, m, 1.0); carve(trunk, lo, (1.75, .72, 1.3), .02 if fine else .05, 9000 if fine else 1200, DARK_BRONZE, m, .9); return m
 
 
 def boulder(seed, size, mat, tris=900):
@@ -354,21 +355,21 @@ def boulder(seed, size, mat, tris=900):
 
 
 # --- the stone wall, Maxwell Place, halls -----------------------------------------------------------------------------------------------------------------------------
-def ashlar(w, s0, s1, z0, z1, mats, seed=3, out=0., gap=.014, rough=.02):
-    """Cut limestone in uneven courses, each block a little in front of or behind the next, with sunken joints."""
-    r = random.Random(seed); w.quad(s0, s1, z0, z1, CONCRETE, out - .03); z = z0; k = 0
+def ashlar(w, s0, s1, z0, z1, mats, seed=3, out=0., gap=.014, rough=.02, course=None, mortar=CONCRETE):
+    """Cut limestone in courses, each block a little in front of or behind the next, with sunken joints. `course` = height and length of every block, else uneven."""
+    r = random.Random(seed); w.quad(s0, s1, z0, z1, mortar, out - .035 if course else out - .03); z = z0; k = 0; deep = out - (.035 if course else .03)
     while z < z1 - .05:
-        h = min(r.choice((.30, .40, .40, .58)), z1 - z); h = z1 - z if z1 - z - h < .2 else h; s = s0 - r.uniform(0, .7)
+        h = min(course[0] if course else r.choice((.30, .40, .40, .58)), z1 - z); h = z1 - z if z1 - z - h < .2 else h; s = s0 - (course[1] * (k % 2) / 2 if course else r.uniform(0, .7))
         while s < s1:
-            L = r.uniform(.55, 1.35) if h < .5 else r.uniform(.8, 1.5); a, b = max(s, s0), min(s + L, s1); o = out + r.uniform(-.006, rough)
-            if b - a > .06: w.block(a + gap / 2, b - gap / 2, z + gap / 2, z + h - gap / 2, o, r.choice(mats), out - .03)
+            L = course[1] if course else r.uniform(.55, 1.35) if h < .5 else r.uniform(.8, 1.5); a, b = max(s, s0), min(s + L, s1); o = out + r.uniform(-.006, rough)
+            if b - a > .06: w.block(a + gap / 2, b - gap / 2, z + gap / 2, z + h - gap / 2, o, r.choice(mats), deep)
             s += L
         z += h; k += 1
 
 
 def stone_wall(L=20.6, H=11.):
     """The limestone wall of the student center, with the mouldings Nathan's photo shows: a base, a buttress and a slanting band."""
-    m = Mesh(); w = Wall(m, (-L / 2, 0), (L / 2, 0), 0.); S = (LIME_A, LIME_B, LIME_A, LIME_C); ashlar(w, 0, L, .34, H, S); ashlar(w, 0, L, -.6, .34, S, 9, .07); w.block(0, L, .34, .44, .14, LIME_B, .0); w.block(-.1, L + .1, H, H + .5, .30, LIME_B, -1.)
+    m = Mesh(); w = Wall(m, (-L / 2, 0), (L / 2, 0), 0.); S = (LIME_A, LIME_B, LIME_A, LIME_C); ashlar(w, 0, L, .34, H, S, course=(.34, .76), gap=.019, rough=-.006, mortar=SANDSTONE); ashlar(w, 0, L, -.6, .34, S, 9, .07, course=(.47, .76), gap=.019, rough=-.006, mortar=SANDSTONE); w.block(0, L, .34, .44, .14, LIME_B, .0); w.block(-.1, L + .1, H, H + .5, .30, LIME_B, -1.)
     for c in (L * .5 - 6.4, L * .5, L * .5 + 6.4):
         for a, b, z0, z1, o in ((c + .75, c + 1.0, .44, 1.9, .10), (c + .75, c + 1.55, 1.66, 1.92, .10), (c + 1.28, c + 1.55, 1.92, 7.4, .10), (c - .5, c + 1.55, 3.4, 3.66, .10)): w.block(a, b, z0, z1, o, LIME_B)
         g = shapely.Polygon([(c - .5, 3.4), (c - .5, 3.66), (c - 1.5, 4.72), (c - 1.72, 4.55)]); w.shape(g, LIME_B, .10); w.reveal(shapely.geometry.polygon.orient(g, -1), .1, LIME_B, None, .10); w.block(c - 1.74, c - 1.46, 4.6, 7.4, .10, LIME_B)
@@ -469,10 +470,11 @@ def hosta(seed, fine=True):
 def campus(kit):
     """Puts the campus where it stands. Returns what the place script hands to done()."""
     k = kit; world, many, z, load, name, finish_ = (k[n] for n in ("world", "many", "z", "load", "name", "finish")); B = load("building"); clear = []
-    def put(file, big, small, z0, ring=None, at=None, u=None, **o):
+    def put(file, big, small, z0, ring=None, at=None, u=None, under=None, **o):
         for m in (big, small):
             if at is not None and m is not None: settle(m, at, u)
             if m is not None: m.v = [(x, y, h + z0, *r) for x, y, h, *r in m.v]
+            if m is not None and under: q = under(m is big); m.i += [i + len(m.v) for i in q.i]; m.v += q.v
         world(file, big, reach=o.pop("reach", 7), n=o.pop("n", 14), ground=o.pop("ground", z0 - .02), **o); c = k["OUT"][-1]["at"][0]
         if small is not None: small.v = [(x - c[0], y - c[1], *r) for x, y, *r in small.v]; k["OUT"][-1]["lite"] = finish_(small, file + "-lite", reach=7, n=8, ground=z0 - .02)
         if ring: k["AREAS"].append([[round(v, 1) for v in p] for p in ring])
@@ -489,13 +491,13 @@ def campus(kit):
     R_ = list(shapely.geometry.polygon.orient(shapely.Polygon(ring("Parking Structure #2"))).exterior.coords)[:-1]; put("car-park", car_park(R_, 12.2), None, float(np.median([z(*p) for p in R_])), R_, n=6)
     # the student center: its long body, and the stone wall of the photos on the corner by the plaza
     R_ = list(shapely.geometry.polygon.orient(shapely.Polygon(ring("Gatton Student Center"))).exterior.coords)[:-1]; low = z(0, 803.6); from places.engineering import brick_hall; m = brick_hall(R_, low, 13, 3, None, mat=LIME_A); put("student-center", m, None, 0., R_, n=6, ground=low - .3)
-    a, b = np.array((-17.1, 803.4)), np.array((-31.2, 819.6)); d = (b - a) / math.dist(a, b); o = np.array([d[1], -d[0]]); mid = (a + b) / 2 + o * .32; g = z(*(mid + o * 2)) + .06; put("stone-wall", stone_wall(math.dist(a, b)), None, g, None, tuple(mid), tuple(mid + d), n=16, reach=3)
+    a, b = np.array((-17.1, 803.4)), np.array((-31.2, 819.6)); d = (b - a) / math.dist(a, b); o = np.array([d[1], -d[0]]); mid = (a + b) / 2 + o * .32; g = z(*(mid + o * 2)) + .12; put("stone-wall", stone_wall(math.dist(a, b)), None, g, None, tuple(mid), tuple(mid + d), n=16, reach=.8, longest=.4)
     walk = shapely.Polygon([tuple(a - d * 6 + o * .3), tuple(a - d * 6 + o * 8.4), tuple(b + d * 3 + o * 8.4), tuple(b + d * 3 + o * .3)]); m = Mesh(); X = Wall(m, tuple(a - d * 6 + o * .3), tuple(b + d * 3 + o * .3), 0.)
     for i in range(int(X.L / 1.22)):                                                # large slabs, and green glass over the lamps that shine up the wall
         for j in range(7):
-            q = [X.at(i * 1.22 + (.61 if j % 2 else 0) + s_, 0, j * 1.16 + t_)[:2] for s_, t_ in ((.006, .006), (.006, 1.154), (1.214, 1.154), (1.214, .006))]; toward(m, [(*p, g + .02) for p in q], (0, 0, 1), HONED_ if (i * 7 + j * 3) % 5 else CONCRETE)
-    toward(m, [(*X.at(s_, 0, t_)[:2], g + .008) for s_, t_ in ((0, 0), (0, 8.1), (X.L, 8.1), (X.L, 0))], (0, 0, 1), DARK_METAL)
-    for i in range(7): p = X.at(5.2 + i * 3.1, 0, .85); m.lathe([(.29, g + .02), (.29, g + .045), (.24, g + .05)], 20, STEEL, p[0], p[1]); m.lathe([(.24, g + .05), (0, g + .055)], 20, COPPER, p[0], p[1])
+            q = [X.at(i * 1.22 + (.61 if j % 2 else 0) + s_, 0, j * 1.16 + t_)[:2] for s_, t_ in ((.006, .006), (.006, 1.154), (1.214, 1.154), (1.214, .006))]; toward(m, [(*p, z(*p) + .27) for p in q], (0, 0, 1), HONED_ if (i * 7 + j * 3) % 5 else CONCRETE)
+    toward(m, [(*X.at(s_, 0, t_)[:2], z(*X.at(s_, 0, t_)[:2]) + .21) for s_, t_ in ((0, 0), (0, 8.1), (X.L, 8.1), (X.L, 0))], (0, 0, 1), DARK_METAL)
+    for i in range(7): p = X.at(5.2 + i * 3.1, 0, .85); g = z(*p[:2]) + .25; m.lathe([(.29, g + .02), (.29, g + .045), (.24, g + .05)], 20, STEEL, p[0], p[1]); m.lathe([(.24, g + .05), (0, g + .055)], 20, COPPER, p[0], p[1])
     world("wall-walk", m, n=16, reach=3); clear.append(walk)
     # halls around, near ones with frames in their windows
     S = [(154, 655), (6, 400), (-23, 117), (-20, 815), (-338, 474), (17, 78), (-131, 155), (-203, 530)]; near, far = Mesh(), Mesh()
@@ -503,17 +505,21 @@ def campus(kit):
         if name(a) not in HALLS: continue
         for g_ in getattr(a["g"], "geoms", [a["g"]]):
             if g_.area < 80: continue
-            H, st = HALLS[name(a)]; R_ = [(p[0], p[1]) for p in g_.simplify(.8).exterior.coords[:-1]]; low = float(np.percentile([z(*p) for p in R_], 40)); close = min(g_.distance(shapely.Point(*s_)) for s_ in S) < 60; mat = LIME_B if "Jacobs" in name(a) else UK_BRICK; q = brick_hall(R_, low, H, st, False if close else None, mat=mat); m = near if close else far
-            if len(m.v) + len(q.v) > 90000: world(f"campus-{len(k['OUT'])}", m, reach=6, n=6); m.v, m.i = [], []
+            if min(g_.distance(shapely.Point(*s_)) for s_ in S) > 95: continue
+            H, st = HALLS[name(a)]; R_ = [(p[0], p[1]) for p in g_.simplify(.8).exterior.coords[:-1]]; low = float(np.percentile([z(*p) for p in R_], 40)); gap = min(g_.distance(shapely.Point(*s_)) for s_ in S); close = gap < 45; mat = LIME_B if "Jacobs" in name(a) else UK_BRICK; q = brick_hall(R_, low, H, st, False if close else None, mat=mat); m = near if close else far
+            if len(m.v) + len(q.v) > 42000: world(f"campus-{len(k['OUT'])}", m, reach=6, n=6); m.v, m.i = [], []
             m.i += [i + len(m.v) for i in q.i]; m.v += q.v; k["AREAS"].append([[round(v, 1) for v in p] for p in R_])
     world("campus-near", near, longest=0, reach=6, n=6); world("campus-far", far, reach=6, n=6)
     # the Wildcat on its plaza
-    C = np.array((147., 651.6)); g = z(*C) + .12; c, s = wildcat(), wildcat(False); way = np.array([math.sin(math.radians(245)), math.cos(math.radians(245))]); right = np.array([way[1], -way[0]]); front = right * math.cos(.3) - way * math.sin(.3); put("wildcat", c, s, g + .02, None, tuple(C), tuple(C + front), n=30, reach=2.5)
+    C = np.array((147., 651.6)); g = z(*C) + .12; c, s = wildcat(), wildcat(False); way = np.array([math.sin(math.radians(245)), math.cos(math.radians(245))]); right = np.array([way[1], -way[0]]); front = right * math.cos(.3) - way * math.sin(.3); put("wildcat", c, s, g + .02, None, tuple(C), tuple(C + front), n=30, reach=2.5, under=lambda fine: paved_(shapely.Point(*C).buffer(3.4, quad_segs=16), z, .135, PLAZA, .24 if fine else .42))      # the bricks under the cat belong to it, so that they lie in its shade
     disc_ = shapely.Point(*C).buffer(9.4, quad_segs=16); m = paved_(disc_, z, .12, PLAZA); outer = shapely.Point(*C).buffer(15.5, quad_segs=16).difference(disc_); o2 = paved_(outer, z, .10, CONCRETE); m.i += [i + len(m.v) for i in o2.i]; m.v += o2.v
     for i in range(14): a = TAU * i / 14; p = C + np.array([math.cos(a), math.sin(a)]) * 5.9; h = z(*p) + .12; m.lathe([(.36, h), (.36, h + .012), (.17, h + .014)], 18, SANDSTONE, *p); m.lathe([(.17, h + .015), (.15, h + .03), (0, h + .034)], 14, STEEL, *p)
     world("cat-plaza", m, n=14, reach=4, longest=5); clear.append(outer.union(disc_).buffer(.3)); rr = random.Random(4); bl = Mesh()
     for i, (r_, a, size) in enumerate(((2.5, -.9, (.95, .55, .42)), (2.2, .1, (.75, .6, .40)), (3.6, 1.0, (.6, .45, .38)), (4.6, 2.3, (1.2, .7, .5)), (4.9, 2.9, (.9, .6, .42)), (6.6, 1.55, (.7, .5, .45)), (7.2, .55, (1.3, .8, .85)), (6.4, .25, (.7, .5, .6)), (7.6, 3.6, (1.1, .8, .6)), (7.4, 4.6, (1.0, .7, .7)), (7.3, 5.5, (.9, .8, .5)))):
         b = boulder(20 + i, size, SANDSTONE, 700); t_ = rr.uniform(0, TAU); p = C + right * r_ * math.cos(a) + way * r_ * math.sin(a); c_, s_ = math.cos(t_), math.sin(t_); h = z(*p) + size[2] * .55; n0 = len(bl.v); bl.v += [(x * c_ - y * s_ + p[0], x * s_ + y * c_ + p[1], zz + h, nx * c_ - ny * s_, nx * s_ + ny * c_, *q) for x, y, zz, nx, ny, *q in b.v]; bl.i += [j + n0 for j in b.i]
+    left = np.array([-front[1], front[0]])
+    for i, (a_, b_, size) in enumerate(((.22, -.42, (.85, .42, .34)), (-.62, -.30, (.50, .40, .24)), (.95, -.10, (.48, .42, .40)), (.35, .50, (.7, .4, .30)))):      # the rocks the trunk lies on
+        b = boulder(40 + i, size, SANDSTONE, 700); p = C + front * a_ + left * b_; h = z(*p) + .12 + size[2] * .42; n0 = len(bl.v); bl.v += [(x * front[0] - y * front[1] + p[0], x * front[1] + y * front[0] + p[1], zz + h, nx * front[0] - ny * front[1], nx * front[1] + ny * front[0], *q) for x, y, zz, nx, ny, *q in b.v]; bl.i += [j + n0 for j in b.i]
     world("boulders", bl, n=20, reach=2.5, ground=g)
     m = Mesh()                                                                      # low walls of stone around the plaza
     for L in (((138.4, 661.0), (137.7, 651.2)), ((134.6, 654.1), (135.6, 668.6)), ((144.6, 643.1), (155.0, 642.5)), ((147.5, 639.9), (162.3, 639.1))):
@@ -524,6 +530,7 @@ def campus(kit):
     E = lambda x, y: out(HALL_AT, HALL_U, [(x, y)])[0]; g = z(-318, 449); m = Mesh(); court = shapely.Polygon([E(-9.5, -13.2), E(9.5, -13.2), E(9.5, -22.5), E(-9.5, -22.5)]); toward(m, [(*p, z(*p) + .10) for p in court.exterior.coords[:-1]], (0, 0, 1), DARK_METAL)
     for i in range(21):
         for j in range(10): q = [E(-9.45 + i * .9 + x, -13.25 - j * .92 - y) for x, y in ((.008, .008), (.89, .008), (.89, .91), (.008, .91))]; toward(m, [(*p, z(*p) + .125) for p in q], (0, 0, 1), SLAB if (i * 5 + j * 3) % 7 else HONED)
+    g = shapely.Polygon([E(-11, -25.2), E(11, -25.2), E(11, -52), E(-11, -52)]); G = paved_(g, z, .10, TURF); world('hall-lawn', G, n=6, reach=2); clear.append(g)      # the lawn he stood on
     path = shapely.Polygon([E(-1.6, -22.4), E(1.6, -22.4), E(1.6, -27), E(-1.6, -27)]); world("forecourt", m, n=12, reach=5); clear.append(court.buffer(.4))
     ball = lambda n_: (lambda m_: (m_.dome(.48, .30, .62, n_, HEDGE, 0, 0, 6), m_.lathe([(.30, 0), (.46, .16), (.48, .30)], n_, HEDGE), m_)[-1])(Mesh()); P_ = [E(x, y) for x in (-8.7, -7.2, 7.2, 8.7) for y in (-23.4,)] + [E(x, -24.1) for x in (-5.6, -4.2, 4.2, 5.6)]; many("box-balls", [(*p, 0, 1 + .2 * math.sin(i * 7), .02) for i, p in enumerate(P_)], ball(18), ball(8), n=10, reach=2)
     pot = Mesh(); pot.lathe([(.34, 0), (.40, .05), (.52, .78), (.56, .80), (.56, .88), (.46, .88), (.44, .76)], 20, CONCRETE); yewy = [(.40, .8), (.46, 1.2), (.36, 1.8), (.18, 2.3), (0, 2.6)]; pot.lathe(yewy, 14, HEDGE); many("pots", [(*E(x, -14.2), 0, 1, .12) for x in (-8.4, 8.4)], pot, n=12, reach=2)
@@ -538,9 +545,38 @@ def campus(kit):
             q = shapely.LineString(line).offset_curve(s_ * (2.05 + row * .62)); n_ = int(q.length / .62)
             for i in range(n_): p = q.interpolate((i + r.random() * .5) * .62); H_[i % 2].append((p.x + r.uniform(-.1, .1), p.y, r.uniform(0, 360), r.uniform(.8, 1.35), .02))
     for i in (0, 1): many(f"hosta-{i}", H_[i], hosta(i), hosta(i, False), n=16, reach=1.2)
+    # trees where his photos have them
+    T = []; tree = lambda p, h, w: T.append([round(float(p[0]), 2), round(float(p[1]), 2), h, w, round(z(*p), 2)]); L_ = lambda x, y: out(LIB_AT, LIB_U, [(x, y)])[0]
+    for x, y, h, w in ((-24, -11, 8.5, 6.5), (-33, -7, 10, 8), (-41, 3, 12, 10), (24, -10, 7.5, 6), (30, -16, 8, 6.5), (37, -6, 10, 8), (45, 6, 12, 10), (-29, -20, 7.5, 6)): tree(L_(x, y), h, w)
+    for x, y, h, w in ((-17, -5, 13, 11), (17.5, -4, 12, 10), (-21, 8, 14, 12), (21, 11, 14, 12), (-20, -22, 12, 11), (21, -25, 11, 10), (-24, 24, 15, 13), (24, 27, 15, 13)): tree(E(x, y), h, w)
+    v0 = C - way * 6.4
+    for d_, r_, h, w in ((27, -9, 14, 13), (34, -3, 16, 14), (25, -18, 13, 12), (40, -13, 15, 13), (24, 7.5, 7.5, 6), (30, 12, 8.5, 7), (27, 19, 8, 7), (41, 4, 13, 11)): tree(v0 + way * d_ + right * r_, h, w)
+    s0 = np.array((-19.5, 121.5)); v = np.array([math.sin(math.radians(132)), math.cos(math.radians(132))]); e = np.array([v[1], -v[0]])
+    for d_, r_, h, w in ((12, -7.5, 14, 13), (16, 10.5, 13, 12), (34, -19, 11, 10), (38, 21, 11, 10), (50, -27, 11, 10)): tree(s0 + v * d_ + e * r_, h, w)
+    s1 = np.array((-131.5, 155.4)); a = math.radians(48); v = np.array([math.sin(a), math.cos(a)]); e = np.array([v[1], -v[0]])
+    for i in range(7):
+        for g_ in (-1, 1): tree(s1 + v * (9 + i * 9.5) + e * g_ * (5.6 if g_ > 0 else 6.6), 11 + 2 * math.sin(i * 5 + g_), 10)
+    clear.append(shapely.Polygon([(4.4, 402), (8.6, 402), (16.5, 372), (14, 360), (0, 360), (-2.5, 372)]))
     # the granite seat under the trees, before the library
-    s0 = np.array((-23.4, 117.)); v = np.array([math.sin(math.radians(131)), math.cos(math.radians(131))]); p = s0 + v * 3.0; e = np.array([v[1], -v[0]]); m = Mesh(); k["rail"](m, tuple(p - e * 4), tuple(p + e * 4), z(*p) - .3, z(*p) + .40, .46, HONED); k["rail"](m, tuple(p - e * 4.05), tuple(p + e * 4.05), z(*p) + .40, z(*p) + .53, .56, CONCRETE); world("granite-seat", m, n=16, reach=2)
-    return dict(clear=[[[round(x, 1), round(y, 1)] for x, y in c.simplify(.2).exterior.coords[:-1]] for c in clear], off=shapely.union_all(clear).buffer(1))
+    v = np.array([math.sin(math.radians(132)), math.cos(math.radians(132))]); p = s0 + v * 5.2; e = np.array([v[1], -v[0]]); m = Mesh(); k["rail"](m, tuple(p - e * 4), tuple(p + e * 4), z(*p) - .3, z(*p) + .40, .46, HONED_); k["rail"](m, tuple(p - e * 4.05), tuple(p + e * 4.05), z(*p) + .40, z(*p) + .53, .56, CONCRETE); world("granite-seat", m, n=16, reach=2)
+    return dict(grove=T, clear=[[[round(x, 1), round(y, 1)] for x, y in c.simplify(.2).exterior.coords[:-1]] for c in clear], off=shapely.union_all(clear).buffer(1))
+
+
+def parked(kit, reach=420, most=620):
+    """Cars in the mapped parking lots around the stops and on the top deck of the parking structure, as x, y, heading and height above the sea."""
+    z, load, name = kit["z"], kit["load"], kit["name"]; r = random.Random(12); S = kit["SPOTS"]; out = []
+    def rows(g, full, h=None):
+        q = np.array(g.minimum_rotated_rectangle.exterior.coords)[:4]; e = q[1] - q[0], q[3] - q[0]; u, v = e if np.hypot(*e[0]) > np.hypot(*e[1]) else e[::-1]; L, W = np.hypot(*u), np.hypot(*v); u, v = u / L, v / W; inner = g.buffer(-2.4); shapely.prepare(inner)
+        for row in np.arange(3, W - 2, 17.):
+            for side, off in ((0, 0.), (180, 5.4)):
+                for s in np.arange(2, L - 1, 2.75):
+                    p = q[0] + u * s + v * (row + off)
+                    if r.random() < full and inner.contains(shapely.Point(p)) and min(math.dist(p, s_) for s_ in S) > 14: out.append((round(float(p[0]), 1), round(float(p[1]), 1), (math.degrees(math.atan2(*v)) + side + r.uniform(-2, 2) + (180 if r.random() < .3 else 0)) % 360, round((z(*p) + .06) if h is None else h, 2)))
+    for a in load("infrastructure"):
+        if a.get("class") != "parking": continue
+        for g in getattr(a["g"], "geoms", [a["g"]]):
+            if g.geom_type == "Polygon" and g.area > 200 and min(math.dist(g.centroid.coords[0], s_) for s_ in S) < reach: rows(g, r.uniform(.3, .75))
+    r.shuffle(out); del out[most:]; deck = max((g for a in load("building") if name(a) == "Parking Structure #2" for g in getattr(a["g"], "geoms", [a["g"]])), key=lambda g: g.area); R = deck.simplify(.6).exterior.coords[:-1]; rows(deck, .42, float(np.median([z(*p) for p in R])) + 12.05); return out
 
 
 def paved_(shape, z, lift, mat, cell=3.):
@@ -549,7 +585,7 @@ def paved_(shape, z, lift, mat, cell=3.):
 
 
 HONED_, SLAB = 57, 58
-CAMPUS_PAINTS |= {HONED_: [.30, .29, .285, .25, 13], SLAB: [.085, .083, .085, .3, 13]}
+CAMPUS_PAINTS |= {HONED_: [.30, .29, .285, .15, 3], SLAB: [.085, .083, .085, .2, 3]}
 
 
 if __name__ == "__main__":
