@@ -139,6 +139,11 @@
   "bytes": 4752384,
   "sha256": "a4ed31d37513b7abcb0fc140dc4fc4428de7efe13d6810849bfcd0a84ea5a5ce"
  },
+ "jessica-jones-senior-prom/10f33257": {
+  "file": "jessica-jones-senior-prom-10f33257.tar",
+  "bytes": 5877760,
+  "sha256": "ae4a947e3a21a8846d40965cdcca60edfa6c3a91627655027d17a0d2d5971311"
+ },
  "jessica-jones-senior-prom/60739ff3": {
   "file": "jessica-jones-senior-prom-60739ff3.tar",
   "bytes": 6184960,
@@ -379,6 +384,11 @@
   "bytes": 5642240,
   "sha256": "0b28a35066e6d27eab5cd844db61c0fea9465b2e0a926ae5d640b88f2d58945e"
  },
+ "rcshs-homecoming-2024/f1f5b64f": {
+  "file": "rcshs-homecoming-2024-f1f5b64f.tar",
+  "bytes": 5232640,
+  "sha256": "384b63f9e0a3ce66aac8507c87fd8fbea5b2c6f8d3c5648e94fe236a71f5a617"
+ },
  "rcshs-homecoming-2024/f4ce6ce0": {
   "file": "rcshs-homecoming-2024-f4ce6ce0.tar",
   "bytes": 7800832,
@@ -388,6 +398,11 @@
   "file": "rcshs-homecoming-football-game-2024-1ff195cd.tar",
   "bytes": 3379200,
   "sha256": "d612cc0edf006cbf48581e6b92dc8cbce981d6bf6b3d2362118df44039150cf3"
+ },
+ "rcshs-homecoming-football-game-2024/47490aca": {
+  "file": "rcshs-homecoming-football-game-2024-47490aca.tar",
+  "bytes": 3041280,
+  "sha256": "b2d97bd1ddcda259525b99deba9fad2e1d3e603dea81317aca73c500b5af86d5"
  },
  "rcshs-homecoming-football-game-2024/bcfd1075": {
   "file": "rcshs-homecoming-football-game-2024-bcfd1075.tar",
