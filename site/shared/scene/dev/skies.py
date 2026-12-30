@@ -1,4 +1,4 @@
-"""Make a photographed sky for a rich place: python3 skies.py <a pure sky from Poly Haven, .hdr, 4k> <heading of the sun, degrees from north> <output folder> [how much evening color, 0 to 1] [gain] [vividness] [degrees above the horizon where the source is clean, 13 when left out]
+"""Make a photographed sky for a rich place: python3 skies.py <a pure sky from Poly Haven, .hdr, 4k> <heading of the sun, degrees from north> <output folder> [how much evening color, 0 to 1] [gain] [vividness] [degrees above the horizon where the source is clean, 13 when left out] [WebP quality, 84 when left out]
 Writes sky-hd.webp and sky.webp: the upper half of the sky, north in the middle, and its height drawn out near the horizon (v squared), as the clouds of the other places are. Values are (light / 6) ^ (1 / 2.4).
 The disc of the sun is taken out, the scene has its own. Prints the light the sky gives, for `light` in the settings of the place."""
 import sys, os, math, numpy as np
@@ -33,4 +33,4 @@ if len(sys.argv) > 5:
 def write(name, W, H, q):
     e = ((np.arange(H)[::-1] + .5) / H) ** 2 * 90; ys = np.clip((90 - e) / 180 * h - .5, 0, h // 2 - 1); y0 = np.floor(ys).astype(int); f = (ys - y0)[:, None, None].astype('f4'); v = up[y0] * (1 - f) + up[np.minimum(y0 + 1, h // 2 - 1)] * f
     k = w // W; v = v.reshape(H, W, k, 3).mean(2); v = np.clip(v / 6, 0, 1) ** (1 / 2.4) * 255 + np.random.default_rng(1).uniform(-.5, .5, (H, W, 1)); f = f'{to}/{name}'; Image.fromarray(np.clip(np.round(v), 0, 255).astype('u1')).save(f, quality=q, method=6); print(name, os.path.getsize(f) // 1024, 'KB')
-write('sky-hd.webp', 4096, 1024, 84); write('sky.webp', 2048, 512, 80)
+best = int(sys.argv[8]) if len(sys.argv) > 8 else 84; write('sky-hd.webp', 4096, 1024, best); write('sky.webp', 2048, 512, best - 4)
