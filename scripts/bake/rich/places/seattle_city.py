@@ -43,10 +43,10 @@ def wharf(h):
         m.box(x0 + .1, x1 - .1, y0, y1, top - .6, top - .13, WEATHERED)
         for i in range(int(max(y1 - y0, x1 - x0) / 6) + 1):
             for e in (0, 1): px, py = ((x0, x1)[e], y0 + 6 * i) if across else (x0 + 6 * i, (y0, y1)[e]); m.lathe([(.2, h - 2), (.2, top + .5), (0, top + .55)], 7, WEATHERED, px, min(py, y1))
-    world("wharf", m, reach=3, n=20); m = Mesh(); edge = shore()
-    for (x0, y0), (x1, y1) in zip(edge, edge[1:]):
+    world("wharf", m, reach=3, n=20); m = Mesh(); edge = shore(); tops = np.convolve(np.pad([z(*p) for p in edge], 4, mode='edge'), np.ones(9) / 9, 'valid') + .10
+    for (x0, y0), (x1, y1), top in zip(edge, edge[1:], tops):
         if math.hypot(x1 - x0, y1 - y0) > 14: continue
-        rail(m, (x0, y0), (x1, y1), h - 1.5, z(x0, y0) + .12, .9, PALE)
+        rail(m, (x0, y0), (x1, y1), h - 1.5, top, .9, PALE)
     if m.v: world("shore", m, reach=3, n=16)
 
 
