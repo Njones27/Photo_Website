@@ -179,14 +179,15 @@ def curbs(reach=110, high=.13, wide=.28, mat=PALE, off=None):
     if m.v: world("curbs", m, longest=0, n=12, reach=1.2)
 
 
-def street_life(reach=420, lamps=True, benches=True, traffic=True, off=None, curb=True):
-    """Curbs, lamps and benches along the paths, lamps and cars along the streets, near where he stood and never in front of his pictures. off: a shape to keep clear."""
+def street_life(reach=420, lamps=True, benches=True, traffic=True, off=None, curb=True, verge=None):
+    """Curbs, lamps and benches along the paths, lamps and cars along the streets, near where he stood and never in front of his pictures. off: a shape to keep clear. verge: a shape where no lamp stands, such as the middle of the streets, which the paths cross."""
+    dry = lambda p: verge is None or not verge.contains(shapely.Point(p[:2]))
     I = load("infrastructure"); W = [a for a in load("segment") if a["subtype"] == "road" and a["g"].geom_type == "LineString"]; foot = [a for a in W if a["class"] in ("footway", "path", "cycleway", "pedestrian")]; road = [a for a in W if a["class"] in ("primary", "secondary", "tertiary", "residential", "unclassified", "trunk", "motorway")]
     wet = [Polygon(w["ring"]).buffer(1) for w in P.get("pools") or [] if len(w["ring"]) > 3 and Polygon(w["ring"]).is_valid]; solid = [shapely.Polygon(p) for _, p in blocks() if len(p) > 2 and near(*p.mean(0)) < reach * 1.6]; shut = shapely.union_all(wet + [g.buffer(.4) for g in solid if g.is_valid] + ([off] if off is not None else [])); shapely.prepare(shut); free = lambda p: not shut.contains(shapely.Point(p[:2])) and near(*p[:2]) > 3.5
     if curb: curbs(off=off)
     if lamps:
-        L = [(*pt(a), 0.) for a in I if a["class"] == "street_lamp" and near(*pt(a)) < reach * 2]; many("globe-lamp", [(x, y, w, 1, 0) for x, y, w in spread([p for p in L + list(along(foot, 34, 2.6, reach)) if free(p) and open_view(*p[:2])], 24, reach)], globe_lamp(False), few=110)
-        many("road-lamp", [(x, y, w - 90, 1, 0) for x, y, w in spread([p for p in along(road, 46, 6.5, reach * 1.6) if free(p) and open_view(*p[:2])], 34, 160)], road_lamp(False), few=50)
+        L = [(*pt(a), 0.) for a in I if a["class"] == "street_lamp" and near(*pt(a)) < reach * 2]; many("globe-lamp", [(x, y, w, 1, 0) for x, y, w in spread([p for p in L + list(along(foot, 34, 2.6, reach)) if free(p) and dry(p) and open_view(*p[:2])], 24, reach)], globe_lamp(False), few=110)
+        many("road-lamp", [(x, y, w - 90, 1, 0) for x, y, w in spread([p for p in along(road, 46, 6.5, reach * 1.6) if free(p) and dry(p) and open_view(*p[:2])], 34, 160)], road_lamp(False), few=50)
     if benches and foot: many("bench", [(x, y, face_path(foot, x, y), 1, 0) for x, y, _ in spread([(*pt(a), 0.) for a in I if a["class"] == "bench" and near(*pt(a)) < reach], 3, 240)], bench(), few=60)
     if traffic:
         S = [(x, y, w, .06) for x, y, w in spread([p for p in along([a for a in road if a["class"] != "residential"], 13, 1.9, reach * 3) if rnd.random() < .45 and free(p) and near(*p[:2]) > 8], 9, 420)]; rnd.shuffle(S); rnd.shuffle(cars); i = j = 0; r1 = lambda v: [round(q, 2) for q in v]

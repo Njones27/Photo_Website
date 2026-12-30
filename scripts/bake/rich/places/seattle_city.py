@@ -7,9 +7,12 @@ NEEDLE, WATER = (-549, 834), 5.25                                             # 
 LAKE = 4.6
 
 
+STREETS = shapely.union_all([a["g"].buffer(5.6, cap_style="flat") for a in load("segment") if a["subtype"] == "road" and a["g"].geom_type == "LineString" and a["class"] in ("primary", "secondary", "tertiary", "residential", "unclassified")]); shapely.prepare(STREETS)      # no lamp stands in these
+
+
 def tower_and_spheres():
     one("needle", *NEEDLE, z(*NEEDLE), 0, S.needle(), S.needle(False), longest=12, reach=16, n=32); GONE.append([*NEEDLE, 27])
-    one("spheres", 190, 294, z(190, 294), 58, S.spheres(), S.spheres(False), reach=8, n=24); AREAS.append([[150, 262], [208, 262], [232, 330], [176, 330]])
+    one("spheres", 190.2, 296, round(z(205, 311), 2) - .5, -52, S.spheres(), S.spheres(False), reach=8, n=24); AREAS.append([[227, 308.5], [180, 258.5], [150, 286.8], [197, 337]])      # the row runs along Lenora Street, not across it
 
 
 def lake_union():

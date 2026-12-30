@@ -58,7 +58,7 @@ def wires():
     world("wires", m, reach=2, n=10)
 
 
-tower_and_spheres(); lake_union(); cascades(mat=PAINT(9), folds=.02); street_life(reach=330, benches=False); paving(); wires()
+tower_and_spheres(); lake_union(); cascades(mat=PAINT(9), folds=.02); street_life(reach=330, verge=STREETS, benches=False); paving(); wires()
 line = max(tram, key=lambda g: -min(g.distance(shapely.Point(320, 235)), 99) * 1e3 + g.length); cars = []
 for P_ in ((322, 214), (300, 350)):
     s = line.project(shapely.Point(P_)); x, y, w = way(line, s); cars.append((x, y, math.degrees(w), 1, .06))
@@ -68,7 +68,7 @@ for a in load("infrastructure"):
     if a["class"] == "traffic_signals" and a["g"].distance(MID) < 300: c = a["g"].centroid; corners.setdefault((round(c.x / 14), round(c.y / 14)), (c.x, c.y))
 lights = []
 for x, y in corners.values():
-    r = min(roads, key=lambda q: q["g"].distance(shapely.Point(x, y))); g = r["g"]; X, Y, w = way(g, g.project(shapely.Point(x, y)), -WIDE(r) / 2 - .8); lights.append((X, Y, math.degrees(w), 1, 0))
+    r = min(roads, key=lambda q: q["g"].distance(shapely.Point(x, y))); g = r["g"]; s0 = g.project(shapely.Point(x, y)); X, Y, w = min((way(g, min(max(s0 + d, 0), g.length), e * (WIDE(r) / 2 + .8)) for d in (0, 4, -4, 8, -8, 12, -12, 16, -16) for e in (-1, 1)), key=lambda q: (STREETS.contains(shapely.Point(q[:2])), math.hypot(q[0] - x, q[1] - y))); lights.append((X, Y, math.degrees(w), 1, 0))
 many("signal", lights, S.signal(), n=16, reach=2)
 GROVE = []
 for g in westlake:

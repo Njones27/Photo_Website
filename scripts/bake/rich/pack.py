@@ -100,6 +100,7 @@ if CFG.get("leaves"): s_, g_ = CFG["leaves"]; new["trees"]["palette"] = [[round(
 if PLANTS.get("pools"): new["pools"] = (old.get("pools") or []) + PLANTS["pools"]
 sharp = saved("sharp.json", None); rich = {"lite": lite, "mural": PLANTS.get("mural"), "sky": CFG.get("sky"), "beds": PLANTS.get("beds"), "dome": dome, "domes": DOMES if DOMES > 1 else None, "flights": FLIGHTS, "sharp": sharp, **{k: CFG.get(k) for k in ("ways", "runways", "airfield", "wild", "scrub", "film")}, **CFG.get("rich", {}), **PLANTS.get("rich", {})}      # `rich` in the settings, or in what a script passes as plants: anything else the scene knows
 new["rich"] = {k: v for k, v in rich.items() if v not in (None, [], {}, False)}; new["light"] = {**old["light"], **CFG.get("light", {})}; new.update(CFG.get("place", {}))
+if os.path.exists(f"{R}/loc/{PLACE}/place.json"): new["rich"].update({k: v for k, v in (json.load(open(f"{R}/loc/{PLACE}/place.json")).get("rich") or {}).items() if k == "above"})      # above.py measured it, and a new pack keeps it
 json.dump(new, open(f"{R}/loc/{PLACE}/place.json", "w"), separators=(",", ":"))
 
 # what is downloaded, with the scene's own pictures of trees and stone
