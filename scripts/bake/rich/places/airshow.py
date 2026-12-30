@@ -159,9 +159,9 @@ SEEN = {}
 
 def craft(name, make, paint, facts, longest=1.2, gear=False):
     """The files of one aircraft, made once, as the start of an entry of rich.flights."""
-    key = name + ("-parked" if gear else "")
+    file, key = name + ("-parked" if gear else ""), name + (" parked" if gear else " flying")
     if name not in SEEN: SEEN[name] = paint(f"{WORK}/{name}.webp", fonts())
-    if key not in SEEN: m = lambda f: make(f, True) if gear else make(f); SEEN[key] = dict(file=finish(m(True), key, longest=longest, reach=5, n=32), lite=finish(m(False), key + "-lite", n=20, reach=5))
+    if key not in SEEN: m = lambda f: make(f, True) if gear else make(f); SEEN[key] = dict(file=finish(m(True), file, longest=longest, reach=5, n=32), lite=finish(m(False), file + "-lite", n=20, reach=5))
     return dict(SEEN[key], paint=f"{name}.webp", hull=SEEN[name], **facts)
 
 
@@ -182,7 +182,7 @@ def f35(path, **k):
     k["trails"] = dict(tip=[5.33, -2.6, .02], engine=-7.2) | k.get("trails", {}); return dict(SEEN["f35"], skin="f35-skin.webp", path=path) | k
 
 
-def skins(): return sorted({f"{n}.webp" for n in SEEN if os.path.exists(f"{WORK}/{n}.webp")} | ({"f35-skin.webp"} if "f35" in SEEN else set()))
+def skins(): return sorted({f"{n}.webp" for n in SEEN if " " not in n and os.path.exists(f"{WORK}/{n}.webp")} | ({"f35-skin.webp"} if "f35" in SEEN else set()))
 
 
 FEET = dict(blues=(1.85, 0), f16=(1.95, 0), b25=(2.58, 0), b25_olive=(2.58, 0), p51=(1.80, 10.5), f4u=(2.05, 11))      # how high the middle of each stands, and how far its nose is raised
@@ -280,4 +280,4 @@ def showground(at, yaw, wide=95, back=-30, ok=lambda x, y: True, free=()):
     rows = [(a, b, rnd.uniform(-7, 7)) for a in (4.4, 5.8, 7.2) for g in np.arange(-wide + 6, wide - 6, 13) for b in np.arange(g, g + 9.5, .62) if rnd.random() < .86]; L = put(rows); many("chair", L[::2], chair(), few=90, reach=.8, n=12); many("chair-white", L[1::2], chair(CLOTH), few=90, reach=.8, n=12)
     T_ = [(back + rnd.uniform(-1, 1), b, 0) for b in np.arange(-wide + 4, wide - 4, 7.2)]; mats = [CLOTH, BLUE, RED, YELLOW]
     for k, q in enumerate(mats): many(f"stall-{k}", put(T_[k::4]), tent(3.6, 3.6, q), tent(3.6, 3.6, q, False), reach=3, n=20)
-    many("booth", put([(back - 1, wide + 3 + 1.4 * k, 0) for k in range(9)]), booth(), reach=2, n=16); many("speaker", put([(11.5, b, 180) for b in (-62, -22, 24, 64)]), speaker(), reach=2, n=16); many("cart", put([(13, -44, 80), (15, 38, 200), (back + 9, 26, 30), (back + 8, -52, 120)]), cart(), reach=2, n=20); many("flag", put([(10.5, b, 0) for b in (-12.5, 12.5)]), flag(), flag(False), n=20, reach=3)
+    many("booth", put([(back - 1, wide + 3 + 1.4 * k, 0) for k in range(9)]), booth(), reach=2, n=16); many("speaker", put([(11.5, b, 180) for b in (-75, -40, 40, 75)]), speaker(), reach=2, n=16); many("cart", put([(13, -44, 80), (15, 38, 200), (back + 9, 26, 30), (back + 8, -52, 120)]), cart(), reach=2, n=20); many("flag", put([(10.5, b, 0) for b in (-45, 45)]), flag(), flag(False), n=20, reach=3)
