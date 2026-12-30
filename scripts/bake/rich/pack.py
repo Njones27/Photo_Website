@@ -13,7 +13,7 @@ out['far.webp']=webp(Image.open(src+'far.webp').convert('RGB'),50) # ten kilomet
 for name,size,q in(('near-hd.webp',2048,44),('near.webp',1024,54)): out[name]=webp(Image.open(src+'near-hd.webp').convert('RGB').resize((size,size),Image.LANCZOS),q) # under clean lawns and streets it only gives the color
 tn=old['trees']['count']; b=out['place.bin']; body=len(b)-tn*10
 # trees planted by hand come first, so that a phone has them too
-PLANTS=json.load(open(W+'/plants.json')); ox,oy=old['trees']['origin']; T=[b[body+k*10:body+k*10+10] for k in range(tn)]; clear=lambda r:(lambda x,y:all(np.hypot(x-g[0],y-g[1])>5 for g in PLANTS['grove']))(*(np.frombuffer(r[:4],'<i2')/4+[ox,oy]))
+PLANTS=json.load(open(W+'/plants.json')); ox,oy=old['trees']['origin']; T=[b[body+k*10:body+k*10+10] for k in range(tn)]; GARDEN=shapely.Polygon(PLANTS['clear']); clear=lambda r:(lambda x,y:not GARDEN.contains(shapely.Point(x,y)) and all(np.hypot(x-g[0],y-g[1])>5 for g in PLANTS['grove']))(*(np.frombuffer(r[:4],'<i2')/4+[ox,oy]))
 T=[struct.pack('<hhHBBBB',round((x-ox)*4),round((y-oy)*4),round((z-old['trees']['z0'])*32),round(h*4),round(w*8),(k*7)&31,(2 if k%3 else 4)<<5|24) for k,(x,y,h,w,z) in enumerate(PLANTS['grove'])]+[r for r in T if clear(r)]; T=T[:tn]; assert len(T)==tn or not T; b=out['place.bin']=b[:body]+b''.join(T); tn=len(T)
 out['place-lite.bin']=b[:body+lite['trees']*10]
 # buildings: drop those replaced, keep order (most visible first)
@@ -49,7 +49,7 @@ for s in new['spots']: s.update(stand.get(s['id'],{}))
 new['files']=f; mute=lambda c:[round(sum(c)/3+(v-sum(c)/3)*min(1,.16/(max(c)-min(c)+1e-6)),3) if max(c)-min(c)>.16 and not c[0]>c[1]>c[2]*.9 else v for v in c]      # paint that no real roof has, such as the pink one on the Mall
 new['buildings']={**old['buildings'],'palette':[mute(c) for c in old['buildings']['palette']],'count':len(recs),'bytes':len(out['buildings.bin'])}
 new['models']=RICH.get('models') or old['models']; new['credit']=old['credit']+RICH.get('credit',[])
-new['rich']={'lite':lite,'sky':RICH['sky'],'beds':PLANTS['beds'],'dome':True,**{k:RICH[k] for k in('ways','runways','airfield')}}; new['light']={**old['light'],**RICH['light']}; new['trees']['count']=tn
+new['pools']=old['pools']+PLANTS['pools']; new['rich']={'lite':lite,'mural':PLANTS['mural'],'sky':RICH['sky'],'beds':PLANTS['beds'],'dome':True,**{k:RICH[k] for k in('ways','runways','airfield')}}; new['light']={**old['light'],**RICH['light']}; new['trees']['count']=tn
 json.dump(new,open(R+'/loc/dc/place.json','w'),separators=(',',':'))
 gz=lambda n:len(gzip.compress(out[n],9)) if n.endswith('.bin') else len(out[n])
 m=lambda k:sum(len(gzip.compress(open(R+x,'rb').read(),9)) for x in {(q.get('lite') or q['file']) if k else q['file'] for q in new['models'] if not(k and q.get('hd'))})

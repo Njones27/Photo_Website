@@ -72,5 +72,5 @@ async function map({ url, hd }, signal) {
   const p = await createImageBitmap(await get(meta.height.file, 'blob'), PLAIN), heights = gray(p); p.close(); return { meta, pictures, heights };
 }
 /** Stone, concrete, bronze and brick, and pictures of scanned trees, for places with a rich part. */
-const scans = async ({ hd }) => { const [stone, trees] = await Promise.all([columns('scans.webp', 6, 'none'), columns(hd ? 'trees-real-hd.webp' : 'trees-real.webp', 1, 'flipY')]); return { stone, trees }; };
+const scans = async ({ hd }) => { const [stone, trees] = await Promise.all([columns('scans.webp', 7, 'none'), columns(hd ? 'trees-real-hd.webp' : 'trees-real.webp', 1, 'flipY')]); return { stone, trees }; };
 export const jobs = { place, shared, drawn, scans, map };

@@ -157,7 +157,7 @@ A bake in the cloud cannot add files to the `places` release. Its two `.tar` fil
 
 `figure.py` makes the people of the statues: a posed body, dressed by Blender's cloth simulation. The first run takes several minutes a figure and keeps the result in `RICH_WORK` as `patrol0.blend` and so on. Delete those files after a change to `figure.py`.
 
-In a rich place `site/shared/scene/near.js` draws blades of grass and, on computers, whole trees around the photo spot the page is at. Walls and statues take their grain from `tex/scans.webp`, and trees are pictures of scanned trees, `tex/trees-real.webp` (made by `site/shared/scene/dev/scantrees.py`).
+In a rich place `site/shared/scene/near.js` draws blades of grass and, on computers, whole trees around the photo spot the page is at. `mural.py` makes the etched crowd on the Korean War memorial wall from our own soldier models, never from real faces, and `site/shared/scene/dev/scans.py` packs it into `tex/scans.webp`. Walls and statues take their grain from `tex/scans.webp`, and trees are pictures of scanned trees, `tex/trees-real.webp` (made by `site/shared/scene/dev/scantrees.py`).
 
 The sky is a photograph. `python3 site/shared/scene/dev/skies.py <a pure sky from polyhaven.com, .hdr, 4k> <heading of the sun> $RICH_WORK 1` writes `sky.webp` and `sky-hd.webp`, which `pack.py` puts with the place. Washington uses `kloppenheim_06_puresky` with the sun at 301.9 degrees. It prints the light of that sky, which is what `light.sky` in `washington.json` should come to. With a photographed sky the shaders work in light instead of display colors, and the last pass turns that into a picture with the curve of a camera.
 
@@ -173,6 +173,8 @@ What `rich` adds to format 2:
 | `rich.runways` | up to three, each `[x1, y1, x2, y2]` from one end to the other, which get their white markings and tire marks |
 | `rich.dome` | true when the place has `sky.webp` and `sky-hd.webp` |
 | `spots[].wall` | `[x1, y1, x2, y2]`, a polished upright wall by the spot that mirrors the scene |
+| `spots[].via` | places the camera passes on its way here from the spot before, each `[x, y, metres above the ground, heading, pitch, degrees across the lens]`. A smooth line runs through them |
+| `rich.mural` | `[x, y, height of the top there, how much the top rises per metre east]`, the east end of the wall with etched faces |
 | `rich.beds` | outlines of beds with low bushes, each a list of `[x, y]` |
 | `light.sun`, `light.sky` | how strong the light of the sun and of the sky is, red, green and blue |
 | `spots[].expose` | how much brighter the picture gets while the page stands at that spot, for places under trees |
