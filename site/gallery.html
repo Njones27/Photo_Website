@@ -1139,7 +1139,7 @@ document.addEventListener('click', e => {
 /* ---------- the way out of the home photo ---------- */
 /* Lights come from loc/atlas/lights.json, made from the pins by scripts/map_lights.mjs. */
 const homeSec = $('.hero'), homeMap = $('#map');
-let atlas = null, atlasData = null, homeNo = 0;
+let atlas = null, atlasData = null, homeNo = 0, film = null; // film: the way out as pictures, until the 3D is ready
 const storyFor = k => Object.values(STORY).find(e => e.s.album === k)?.s;
 const getAtlas = () => atlasData ??= Promise.all([...['loc/atlas/atlas.json', 'loc/atlas/lights.json', 'loc/cr24/place.json'].map(u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status))), import('./shared/scene/earth.js')]).then(([a, lights, p, earth]) => {
   const credit = [...new Map([...a.credit, ...p.credit].map(c => [c.text, c])).values()], placeOf = k => D.albums[k].place;
@@ -1159,9 +1159,10 @@ const getAtlas = () => atlasData ??= Promise.all([...['loc/atlas/atlas.json', 'l
   return a;
 }).catch(e => { atlasData = null; throw e; });
 /** Put the lights on the still map: the same camera as in the picture (atlas.json keeps its matrix), on the same ground. */
+const getGround = async a => a.ground ??= await fetch('loc/atlas/' + a.height.file).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none' })).then(p => a.earth.heights(p, a.layers[0].box));
 async function placeStill() {
-  const a = await getAtlas(), box = a.layers[0].box, { earth } = a; if ($('#places').hidden) return;
-  a.ground ??= await fetch('loc/atlas/' + a.height.file).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none' })).then(p => earth.heights(p, box)); if ($('#places').hidden) return; // switched on meanwhile
+  const a = await getAtlas(), { earth } = a; if ($('#places').hidden) return;
+  await getGround(a); if ($('#places').hidden) return; // switched on meanwhile
   const { m, ex } = a.still[matchMedia('(max-aspect-ratio: 1/1) and (max-width: 760px)').matches ? 'tall' : 'wide'], w = homeMap.clientWidth, h = homeMap.clientHeight, els = [...$('#lights').children]; if (!w) return;
   const at = a.lights.map((l, i) => { const [x, y, z] = earth.onEarth(l.x, l.y, a.ground(l.x, l.y) * ex), q = m[3] * x + m[7] * y + m[11] * z + m[15];
     return { x: ((m[0] * x + m[4] * y + m[8] * z + m[12]) / q * .5 + .5) * w, y: (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / q * .5) * h, w: els[i].querySelector('span').offsetWidth }; });
@@ -1197,10 +1198,10 @@ function setHome(flies) {
   if (!flies) placeStill();
 }
 function leaveHome() {
-  homeNo++; if (!atlas) return;
+  homeNo++; film?.free(); film = null; if (!atlas) return;
   const { canvas } = atlas; atlas.dispose(); canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove(); atlas = null;
 }
-/** The first sign that the visitor is going on. Until then the home page downloads no 3D files. */
+/** The first sign that the visitor is going on. Until then the home page downloads no 3D files, only the small pictures that follow the first scroll. */
 const onward = new Promise(go => { for (const t of ['scroll', 'wheel', 'touchmove', 'keydown']) addEventListener(t, go, { once: true, passive: true }); addEventListener('pointermove', function f(e) { if (e.pointerType === 'mouse') { removeEventListener('pointermove', f); go(); } }, { passive: true }); });
 async function enterHome() {
   if (atlas) return;
@@ -1212,10 +1213,12 @@ async function enterHome() {
     const a = await getAtlas(); if (mine !== homeNo) return;
     if (!scene) return stay();
     await $('#hero-img').decode().catch(() => {}); // the photo first, the 3D after
-    if (document.readyState !== 'complete') await new Promise(r => addEventListener('load', r, { once: true }));
-    const { createAtlas } = await import('./shared/scene/atlas.js'); await onward; if (mine !== homeNo || !scene) return; // the code is small; the place and the map are not
-    const canvas = document.createElement('canvas'); $('.hero-pin').prepend(canvas);
-    atlas = Object.assign(createAtlas({ canvas, section: homeSec, pin: $('.hero-pin'), img: $('#hero-img'), copy: $('.hero-copy'), block: $('#home-block'), map: homeMap,
+    if (mine !== homeNo || !scene) return;
+    const { createFilm } = await import('./shared/scene/film.js'); if (mine !== homeNo || !scene) return;
+    const reel = film = createFilm({ url: `loc/atlas/film-${innerWidth < innerHeight ? 'tall' : 'wide'}.bin`, changed: () => atlas?.wake() }); getGround(a).then(() => atlas?.wake(), () => {});
+    const { createAtlas } = await import('./shared/scene/atlas.js'); if (mine !== homeNo || !scene) return reel.free(); // the code is small; the place and the map are not, and wait for a sign
+    const canvas = document.createElement('canvas'); $('.hero-pin').prepend(canvas, film.canvas);
+    atlas = Object.assign(createAtlas({ canvas, film, go: onward, ground: (x, y) => a.ground ? a.ground(x, y) : null, section: homeSec, pin: $('.hero-pin'), img: $('#hero-img'), copy: $('.hero-copy'), block: $('#home-block'), map: homeMap,
       lights: a.lights.map((l, i) => ({ x: l.x, y: l.y, el: $('#lights').children[i] })), place: 'loc/cr24/', data: 'loc/atlas/', still: why => { if (failed(why)) cat = null; stay(); } }), { canvas }); // cat: a collection opened before has to be drawn again without the 3D
   } catch (e) { console.warn('no map:', e); if (mine === homeNo) { homeSec.classList.remove('flies'); $('#places').hidden = true; } }
 }

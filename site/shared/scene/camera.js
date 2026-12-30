@@ -2,6 +2,7 @@
 import * as T from './three.r187.min.js';
 import { U } from './shaders.js';
 import { LOOK } from './settings.js';
+import { down, framing } from './film.js';
 const { PI } = Math, rad = d => d * PI / 180, deg = r => r / PI * 180;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -47,7 +48,7 @@ export function cameraPath(place) {
 
   /** From the overview (t = 0) to a spot (t = 1). Distance shrinks by a steady ratio, so the drop feels even all the way in. */
   function descend(t, spot, az0, size) {
-    const e = t * t * (3 - 2 * t) * .35 + smooth(0, 1, t) * .65, { vw, vh, photo } = size;
+    const e = down(t), { vw, vh, photo } = size;
     const tall = vw < vh, reach = (tall ? 268 : 208) * scale, ov = dirOf(az0, tall ? 42 : 33).multiplyScalar(reach).add(CENTER);
     const ex = mix(relief, 1, smooth(.12, .5, e)), end = spot.pos.clone().multiplyScalar(U); end.y *= ex;
     const off = ov.clone().sub(end), d0 = off.length(), el0 = deg(Math.asin(off.y / d0)), azA = deg(Math.atan2(off.x, -off.z));
@@ -57,9 +58,7 @@ export function cameraPath(place) {
     const aim = CENTER.clone().lerp(end, smooth(0, .3, e)), far = look(pose.pos, d > .01 * scale ? aim : end);
     pose.quat.copy(far).slerp(spot.quat, smooth(.55, .97, e));
     // zoom and center: the overview is framed for the title; arrival matches the photo's own lens and place on screen exactly
-    const kO = Math.tan(rad(17)) / Math.min(vh * .5, vw * (tall ? .56 : .32)), kP = lens(spot, size), z = smooth(.15, .85, e), cover = spot === spots[0];
-    pose.k = Math.exp(mix(Math.log(kO), Math.log(kP), z));
-    pose.cx = mix(tall ? vw * .5 : vw * .635, cover ? photo.x : vw / 2, z); pose.cy = mix(tall ? vh * .40 : vh * .45, cover ? photo.y : vh / 2, z);
+    const cover = spot === spots[0]; Object.assign(pose, framing(e, size, lens(spot, size), cover ? photo.x : vw / 2, cover ? photo.y : vh / 2));
     pose.sky = smooth(.20, .50, e); pose.ex = ex; pose.trees = smooth(.42, .70, e); pose.mark = 1 - smooth(.34, .56, e); pose.trail = 1 - smooth(.90, .985, t); pose.spot = spots.indexOf(spot); pose.ends = [pose.spot]; pose.level = 1;
   }
   /** On from spot i to spot j, straight there. t has its own easing already. In a wide turn the lens opens up, so that the scene never sweeps past. */

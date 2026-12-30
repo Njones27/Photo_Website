@@ -57,10 +57,12 @@ export function createStage(canvas, box) {
     uMask: val(blank), uDeep: vec(), uDeep2: vec(), uBank: vec(), uShallow: vec(), uGlint: vec(), uA: num(1), uPx: num(1), uMirror: val(mirror.texture), uMirrorOn: val(new T.Vector2()), uRes: val(new T.Vector2()), uZoom: val(new T.Vector2()), uTrailA: num(), uJet: num(),
   };
   Object.assign(own, { uNight: val(flatStack), uNightBox: val(new T.Vector4(0, 0, 0, 0)), uShineAt: val(Array.from({ length: 6 }, () => new T.Vector4())), uShine: val(Array.from({ length: 6 }, () => new T.Vector3())), uFlood: val(Array.from({ length: 6 }, () => new T.Vector4())), uFloodLow: val(Array.from({ length: 6 }, () => new T.Vector4())), uFloodHigh: val(Array.from({ length: 6 }, () => new T.Vector3())) }); Object.assign(own, { uPitch: val(Array.from({ length: 4 }, () => new T.Vector4())), uPitchSize: val(Array.from({ length: 4 }, () => new T.Vector4())) }); own.uWet = val(new T.Vector3()); own.uDusk = num(); own.uStreak = num(); // see night.js
-  const groundMap = val(blank), farMap = val(blank), scene = new T.Scene(), meshes = {}, empty = new T.BufferGeometry();
+  const groundMap = val(blank), farMap = val(blank), scene = new T.Scene(), meshes = {}, empty = new T.BufferGeometry(), skyBall = new T.SphereGeometry(300, 32, 20);
+  // The shaders are compiled before the first place is here, and three.js compiles them again, with the page standing still, for a shape that has corners or normals where the first had none. So each starts on a shape like its later one
+  const corners = new T.BufferGeometry(); corners.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3)); const like = { sky: skyBall, water: skyBall };
   const surface = (name, order, Kind, { uMap, ...o }) => {
     const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: S.VERT, ...o, uniforms: { ...shared, ...own, ...(uMap && { uMap }) }, fragmentShader: S.COMMON + 'out vec4 outC;\n' + o.fragmentShader });
-    const x = meshes[name] = new Kind(empty, m); x.frustumCulled = false; x.renderOrder = order; x.visible = false; scene.add(x);
+    const x = meshes[name] = new Kind(like[name] ?? corners, m); x.frustumCulled = false; x.renderOrder = order; x.visible = false; scene.add(x);
   };
   surface('sky', -10, T.Mesh, { ...S.sky, side: T.BackSide, depthWrite: false, depthTest: false });
   surface('far', -5, T.Mesh, { fragmentShader: S.far, transparent: true, uMap: farMap });
@@ -77,8 +79,7 @@ export function createStage(canvas, box) {
   surface('stems', 5, T.LineSegments, { fragmentShader: S.stems, transparent: true, depthWrite: false });
   surface('dots', 5, T.Points, { ...S.dots, transparent: true, depthWrite: false });
   const casters = new T.Scene(), casting = {};
-  for (const [name, o] of [['ground', S.casters.plain], ['solid', S.casters.plain], ['trees', S.casters.trees]]) { const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: { uTrees: own.uTrees, uForest: own.uForest, uHero: val(new T.Vector4()), uHeroWay: val(new T.Vector2()) }, vertexShader: o.vertexShader, fragmentShader: 'precision highp float; out vec4 outC; ' + o.fragmentShader, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }), x = casting[name] = new T.Mesh(empty, m); x.frustumCulled = false; casters.add(x); }
-  const skyBall = new T.SphereGeometry(300, 32, 20);
+  for (const [name, o] of [['ground', S.casters.plain], ['solid', S.casters.plain], ['trees', S.casters.trees]]) { const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: { uTrees: own.uTrees, uForest: own.uForest, uHero: val(new T.Vector4()), uHeroWay: val(new T.Vector2()) }, vertexShader: o.vertexShader, fragmentShader: 'precision highp float; out vec4 outC; ' + o.fragmentShader, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }), x = casting[name] = new T.Mesh(corners, m); x.frustumCulled = false; casters.add(x); }
 
   const rt = target(4, 4, hdr, 4), glowMap = target(4, 4, hdr), nookMap = target(4, 4, T.UnsignedByteType), quick = target(4, 4, hdr, 4); if (quality.nooks) { for (const t of [rt, quick]) t.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType); nookMap.texture.generateMipmaps = false; nookMap.texture.minFilter = T.LinearFilter; }
   const paint = (o, uniforms) => { const q = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, depthWrite: false, uniforms, vertexShader: o.vertexShader, fragmentShader: o.fragmentShader })), s = new T.Scene(); q.frustumCulled = false; s.add(q); return s; }, whole = o => ({ ...o, fragmentShader: S.COMMON + 'out vec4 outC;\n' + o.fragmentShader });
@@ -361,7 +362,7 @@ export function createStage(canvas, box) {
     if (gone) return; gone = true; now?.free(); now = null;
     for (const m of Object.values(meshes)) m.material.dispose();
     for (const m of Object.values(casting)) m.material.dispose(); for (const x of [cloudScene, settleScene, envScene, probeScene, nookScene, brightScene, post]) for (const q of x.children) { q.geometry.dispose(); q.material.dispose(); }
-    for (const x of [skyBall, empty, shared.uNoise.value, blank, flatStack, own.uDetail.value, own.uScan.value, drawnTrees, grove, wood, rt, quick, mirror, glowMap, nookMap, cloudMap, envMap, faces, shadeNear, shadeAll, shadeNear.depthTexture, shadeAll.depthTexture, renderer]) x.dispose();
+    for (const x of [skyBall, corners, empty, shared.uNoise.value, blank, flatStack, own.uDetail.value, own.uScan.value, drawnTrees, grove, wood, rt, quick, mirror, glowMap, nookMap, cloudMap, envMap, faces, shadeNear, shadeAll, shadeNear.depthTexture, shadeAll.depthTexture, renderer]) x.dispose();
   }
   resize(box);
   return { get quickly() { return quickly; }, get rough() { return rough; }, load, ahead: (url, signal) => fetchAhead(url, signal, quality.hd), show, finish, draw, resize, lighten, keepUp, dispose, renderer, can, bright, phone, pause, putTiles, picture, get cost() { return cost; }, get place() { return now; } };

@@ -30,7 +30,7 @@ A pin on top of a building is moved out in the direction the camera faced, at le
 
 ## The map on the home page
 
-`atlas.py` makes `site/loc/atlas/`: the relief map of the US in three sharpnesses and its heights. `atlas.py near` or another layer name bakes only that picture. After a bake, run `node site/shared/scene/dev/home.mjs still` for the version without 3D.
+`atlas.py` makes `site/loc/atlas/`: the relief map of the US in three sharpnesses and its heights. `atlas.py near` or another layer name bakes only that picture. After a bake, run `node site/shared/scene/dev/home.mjs still` for the version without 3D and `home.mjs film` for the pictures shown until the 3D is ready.
 
 The lights need no bake. After adding a pin, run `node scripts/map_lights.mjs <locations.json>` with the full locations file, which stays on Nathan's Mac because this repository is public, and commit `site/loc/atlas/lights.json`. It stops if a light is more than 1 km from its pins on this map, and the same command with `--check` tests the committed list. The build stops if an album with a 3D place has no light. Places within 40 km share a light, and for a place marked `area_only` only its `label` is written down.
 
