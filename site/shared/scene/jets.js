@@ -23,15 +23,16 @@ function wayOf(points) {
 /** seen(leg): where the camera is at that place in the scroll, { pos, yaw } in metres and degrees. */
 export function hangar({ scene, shared, own, get, place, isPhone, seen }) {
   const flights = [], owned = [], base = place.meta.base_m;
-  const material = o => { const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...shared, ...own, uSkin: { value: null }, uSkinned: { value: 0 }, uTime: { value: 0 }, uPaint: { value: new T.Vector4() }, uHull: { value: new T.Vector4(1, 1, 1, 1) }, uNumber: { value: new T.Vector4() }, uPipe: { value: new T.Vector4(0, -7.3, 0, .585) }, uTail: { value: new T.Vector3(0, 1, 1) } }, vertexShader: o.vertexShader, fragmentShader: COMMON + 'out vec4 outC;\n' + o.fragmentShader, ...o.how }); owned.push(m); return m; };
+  const material = o => { const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...shared, ...own, uSkin: { value: null }, uSkinned: { value: 0 }, uTime: { value: 0 }, uRotor: { value: new T.Vector4() }, uTurn: { value: 0 }, uPaint: { value: new T.Vector4() }, uHull: { value: new T.Vector4(1, 1, 1, 1) }, uNumber: { value: new T.Vector4() }, uPipe: { value: new T.Vector4(0, -7.3, 0, .585) }, uTail: { value: new T.Vector3(0, 1, 1) } }, vertexShader: o.vertexShader, fragmentShader: COMMON + 'out vec4 outC;\n' + o.fragmentShader, ...o.how }); owned.push(m); return m; };
   const f = new T.Vector3(), r = new T.Vector3(), u = new T.Vector3(), p = new T.Vector3(), q = new T.Vector3(), eye = new T.Vector3(), v = new T.Vector3(), w = new T.Vector3();
 
   /** Fetch one flight and make its meshes. Returns them, so that the caller can warm them up. */
+  const paint = k => { const c = place.meta.rich?.paints?.[k - 50]; return c ? [c[0], c[1], c[2], 14] : MATERIALS[k] ?? MATERIALS[2]; }; // colors of the place's own
   async function board(facts, signal) {
     const m = readModel(await get(isPhone && facts.lite || facts.file, 'arrayBuffer', signal)), n = m.mat.length, col = new Uint8Array(n * 4), geo = new T.BufferGeometry(), nor = new Int8Array(n * 4);
-    for (let i = 0; i < n; i++) { const c = MATERIALS[m.mat[i]]; for (let k = 0; k < 3; k++) { col[i * 4 + k] = Math.sqrt(c[k]) * 255; nor[i * 4 + k] = m.nor[i * 3 + k]; } col[i * 4 + 3] = c[3]; nor[i * 4 + 3] = m.open ? m.open[i] >> 1 : 127; }
+    for (let i = 0; i < n; i++) { const c = paint(m.mat[i]); for (let k = 0; k < 3; k++) { col[i * 4 + k] = Math.sqrt(c[k]) * 255; nor[i * 4 + k] = m.nor[i * 3 + k]; } col[i * 4 + 3] = c[3]; nor[i * 4 + 3] = m.open ? m.open[i] >> 1 : 127; }
     geo.setAttribute('position', new T.BufferAttribute(m.pos, 3)); geo.setAttribute('aN', new T.BufferAttribute(nor, 4, true)); geo.setAttribute('aC', new T.BufferAttribute(col, 4, true)); geo.setIndex(new T.BufferAttribute(m.idx, 1));
-    const body = material(skinShader); owned.push(geo);
+    const body = material(skinShader); owned.push(geo); if (facts.rotor) body.uniforms.uRotor.value.set(...facts.rotor); // [x, y, z, radius, radians a second]: what is above z and within the radius turns
     if (facts.skin) { const b = await createImageBitmap(await get(facts.skin, 'blob', signal), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), t = new T.Texture(b); t.flipY = false; t.colorSpace = T.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; body.uniforms.uSkin.value = t; body.uniforms.uSkinned.value = 1; owned.push(t); }
     if (facts.paint) { // a skin in full color, see aircraft.py: four views under each other, and a row of numbers for the fins
       const { hull: h, gloss = .85, metal = 0, gold = 0, burn = 0, pipe } = facts, b = await createImageBitmap(await get(facts.paint, 'blob', signal), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), t = new T.Texture(b), u = body.uniforms; t.flipY = false; t.colorSpace = T.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; owned.push(t);
@@ -98,7 +99,7 @@ export function hangar({ scene, shared, own, get, place, isPhone, seen }) {
         }
         for (const [x, y, z, size, kind, power] of a.lights ?? []) { q.copy(P0).addScaledVector(R0, x).addScaledVector(F0, y).addScaledVector(U0, z); const blink = kind === 8 ? (time * 1.1 % 1 < .09 ? 1 : 0) : kind === 1 ? smooth(.55, .97, ahead) : 1; light(size * (kind === 1 ? .35 + .65 * blink : 1), kind, power * blink); }
       });
-      a.air.setDrawRange(0, quad * 6); a.air.attributes.position.needsUpdate = a.air.attributes.aK.needsUpdate = true; a.smoke.material.uniforms.uTime.value = time;
+      a.air.setDrawRange(0, quad * 6); a.air.attributes.position.needsUpdate = a.air.attributes.aK.needsUpdate = true; a.smoke.material.uniforms.uTime.value = time; if (a.rotor) for (const x of a.craft) x.material.uniforms.uTurn.value = time * a.rotor[4] % (Math.PI * 2);
     }
     return any;
   }
