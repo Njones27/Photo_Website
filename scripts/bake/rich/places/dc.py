@@ -196,12 +196,10 @@ for a in of("fence"):
     for s_ in np.arange(0, g_.length, 3.):
         p, q = g_.interpolate(s_), g_.interpolate(min(g_.length, s_ + 3)); g, e = z(p.x, p.y), z(q.x, q.y); m.box(p.x - .035, p.x + .035, p.y - .035, p.y + .035, g - .2, g + 2.4, SILVER)
         for h_ in (2.38, 1.2, .1): f = [(p.x, p.y, g + h_ - .02), (q.x, q.y, e + h_ - .02), (q.x, q.y, e + h_ + .02), (p.x, p.y, g + h_ + .02)]; m.face(f, SILVER); m.face(f[::-1], SILVER)
-world("airfield", m, n=12, reach=2); m = Mesh(); r_ = random.Random(9); BANK = max((a["g"] for a in load("water") if a["class"] == "river"), key=lambda g: g.area).intersection(shapely.Point(-172, -1640).buffer(260)).boundary; here = shapely.Point(-173, -1639)
-for s_ in np.arange(0, BANK.length, .95):
-    p = BANK.interpolate(s_)
-    if p.distance(here) > 175: continue
-    for _ in range(2): x, y = p.x + r_.gauss(0, 1.0), p.y + r_.gauss(0, 1.0); rock(m, x, y, min(max(z(x, y), .1), 1.3) * .75 + .05, r_.choice((.28, .4, .55, .75)) * r_.uniform(.8, 1.2), r_)
-world("river-stones", m, n=12, reach=2)
+world("airfield", m, n=12, reach=2);
+# broken stone on the bank at Gravelly Point. place.json takes the same five boulders from the files of America 250, so that they load once
+from places.stones import boulder, riprap; ROCK_ = PAINT(0); PAINTS = [[.205, .195, .178, .05]]; WALK_ = shapely.union_all([a["g"].buffer(2.2) for a in load("segment") if a["subtype"] == "road" and a.get("class") in ("footway", "path", "cycleway", "pedestrian") and a["g"].distance(shapely.Point(-200, -1640)) < 200]); shapely.prepare(WALK_); L_ = riprap(random.Random(9), (-195., -1632.), 135, off=WALK_)
+[OUT.append(dict(file=finish(boulder(k, 4, ROCK_), f"boulder-{k}", reach=1, n=24), lite=finish(boulder(k, 3, ROCK_), f"boulder-{k}-lite", reach=1, n=24), at=[[round(float(v), 2) for v in q] for q in L_[k::5]], level=True)) for k in range(5)]
 
 # ---- lamps, benches and cars near where he stood
 paths_ = [a for a in load("segment") if a["subtype"] == "road" and a["g"].geom_type == "LineString"]; foot_ = [a for a in paths_ if a["class"] in ("footway", "path", "cycleway", "pedestrian")]; road = [a for a in paths_ if a["class"] in ("primary", "secondary", "tertiary", "trunk", "motorway")]; print("road classes", len(foot_), len(road))
@@ -228,4 +226,4 @@ skin(WORK + "/f35-skin.webp"); FLIGHTS = [   # see rich.flights in ../README.md 
     dict(air, path=[final(leg, y, round(44 + (y + 1500) * .052, 1)) for leg, y in ((11.6, -1500), (11.74, -1690), (11.86, -1840), (12.0, -1990), (12.06, -2070))]),      # and away from him, down to the runway
     dict(file=finish(fighter(), "f35", n=24, reach=3), lite=finish(fighter(False), "f35-lite", n=16, reach=3), skin="f35-skin.webp", trails=dict(tip=[5.33, -2.6, .02], engine=-7.2), group=[[0, 0, 0], [-12, -15, -2], [-24, -30, -4], [-36, -45, -6]],
          path=[[13.5, 20, -330, 62, 0], [13.68, 48, -110, 30, -12], [13.8, 62, 0, 19, -36], [13.92, 160, 74, 40, -46], [14.06, 520, 150, 130, -25]])]
-done(flights=FLIGHTS, stand=STAND | {"dc-vietnam-wall": there}, plants=PLANTS, files=["f35-skin.webp"])
+done(flights=FLIGHTS, stand=STAND | {"dc-vietnam-wall": there}, plants={**PLANTS, "rich": {**PLANTS.get("rich", {}), "paints": PAINTS}}, files=["f35-skin.webp"])
