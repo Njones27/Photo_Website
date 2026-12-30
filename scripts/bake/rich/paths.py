@@ -36,7 +36,7 @@ def raster(shapes,x0=X0,y1=Y1,size=(N,NT),k=k):
 def make():
     S=[a for a in load('segment') if a['g'].intersects(B)]; road,walk=[],[]
     for a in S:
-        if a['subtype']!='road': continue
+        if a['subtype']!='road' or a.get('id') in CFG.get('without',[]): continue      # ways a place script lays by itself
         c=a['class']; w=width(a); low=any((r.get('value') or 0)<0 for r in a.get('level_rules') or [])
         if not w or low: continue
         one=any((r.get('access_type')=='denied' and (r.get('when') or {}).get('heading')=='backward') for r in a.get('access_restrictions') or [])
@@ -45,11 +45,14 @@ def make():
         if not w: continue
         (walk if c in CFG.get('unpaved',('footway','path','cycleway','pedestrian','steps')) or any(box(*q).contains(a['g'].centroid) for q in CFG.get('gravel',[])) else road).append(a['g'].buffer(w/2,quad_segs=6))
     I=load('infrastructure'); L=load('land_use')
+    laid=shapely.union_all([box(*q) for q in CFG.get('laid',[])])      # roads and lots that the place script lays as models
+    if CFG.get('laid'): road=[g for g in road if not laid.contains(g.centroid)]; I=[a for a in I if not (a.get('class')=='parking' and laid.contains(a['g'].centroid))]
     road+=[a['g'] for a in I if a.get('class')=='parking' and a['g'].area>1]+[a['g'].buffer(23 if a['class']=='runway' else 11) for a in I if a.get('class') in('runway','taxiway','taxilane') and a['g'].area<=1]+[a['g'] for a in I if a.get('class') in('runway','taxiway') and a['g'].area>1]
     walk+=[a['g'] for a in I if a.get('class') in('apron','helipad') and a['g'].area>1]      # concrete, see `airfield` in the shader
     walk+=[a['g'] for a in L if a.get('class') in('pedestrian','plaza') and a['g'].area>1]
     for q,w in CFG.get('roads',[]): road.append(shapely.LineString(q).buffer(w/2,quad_segs=6))      # what the map does not have: [[x, y], ...] and how wide
     for q,w in CFG.get('walks',[]): walk.append(shapely.LineString(q).buffer(w/2,quad_segs=6))
+    if CFG.get('round'): u=shapely.union_all(road); road=[u.buffer(CFG['round']).buffer(-CFG['round'])]+[]      # the corners of junctions, in metres
     return road,walk
 def sdf(m,k=k): # a strip at a time with 8 metres to spare, because nothing further than 6 is kept
     out=np.zeros(m.shape,'f4'); far=int(8*k)
@@ -66,7 +69,7 @@ if __name__=='__main__':
     shapes=make(); from multiprocessing import Pool; D=np.stack(Pool(2).map(sdf,[raster(q) for q in shapes])).reshape(2,NT//2,2,N//2,2).mean((2,4)); gray_=lambda D:np.clip(np.round(128+D*20),48,255).astype('u1'); v=gray_(D)      # 4 metres outside is far enough, and flat ground costs nothing
     at,total=packed() if SHARP else ([],TALL); k2=6; near=[[gray_(sdf(raster(q,x,y,(int(w*k2),int(h*k2)),k2),k2)) for q in shapes] for x,y,w,h in SHARP]
     json.dump(dict(total=total,zoom=ZOOM,at=[[*q,round(X0+x,2),round(Y1-y,2)] for q,(x,y) in zip(SHARP,at)]),open(WORK+'/sharp.json','w')) if SHARP else open(WORK+'/sharp.json','w').write('null')
-    for n,name,q in((3072,'hd',CFG.get('quality',{}).get('paths-hd.webp',88)),(1792,'phone',CFG.get('quality',{}).get('paths.webp',76))):
+    for n,name,q in((CFG.get('paths',3072),'hd',CFG.get('quality',{}).get('paths-hd.webp',88)),(CFG.get('paths_phone',1792),'phone',CFG.get('quality',{}).get('paths.webp',76))):
         px=n/SZ; im=[]
         for x,far in enumerate(v):
             a=Image.new('L',(n,round(total*px)),48); a.paste(Image.fromarray(far).resize((n,round(TALL*px)),Image.BOX))

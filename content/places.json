@@ -184,6 +184,11 @@
   "bytes": 8401920,
   "sha256": "cc96c850a5d7f71bcec72fac47511d6cfe344c9a41fecd134e85c72d5928dbdf"
  },
+ "july-4th-2025-seattle-wa/38ec7159": {
+  "file": "july-4th-2025-seattle-wa-38ec7159.tar",
+  "bytes": 6635520,
+  "sha256": "ef7765528172ef6f536bded04fe12258b247fe633a0304adf9bf78f691848d63"
+ },
  "july-4th-2025-seattle-wa/d6551f89": {
   "file": "july-4th-2025-seattle-wa-d6551f89.tar",
   "bytes": 7833088,
@@ -449,20 +454,55 @@
   "bytes": 5694976,
   "sha256": "8571e6c71ddcda4888c5948ad29066c77f711459cefda57cafdd3a0cc31b3969"
  },
+ "rocco-models/1ac3ec0c": {
+  "file": "rocco-models-1ac3ec0c.tar",
+  "bytes": 9758720,
+  "sha256": "610ad3e52a7b05bb8e778b303213b4cfa52a88a6fc3c101686a3e01bfd4facd6"
+ },
  "rocco/d10d6871": {
   "file": "rocco-d10d6871.tar",
   "bytes": 9555456,
   "sha256": "a42e1773e0e1baf3892feca61a29e5e60090a2a99a68e1417a2e34ff7082ee56"
+ },
+ "rocco/da3a7a32": {
+  "file": "rocco-da3a7a32.tar",
+  "bytes": 7014400,
+  "sha256": "88e86482f1c7c554cc4fdb9636e63d536d3259b395915d647bddec026292a3e8"
  },
  "seafair/a2663215": {
   "file": "seafair-a2663215.tar",
   "bytes": 8752640,
   "sha256": "aea09a0b1366712090bf294f6be61189528ce32eeb1cf95038267b39a880b74e"
  },
+ "seattle-city-models/1b65387d": {
+  "file": "seattle-city-models-1b65387d.tar",
+  "bytes": 4014080,
+  "sha256": "96b61abe25eb59641835b16b1f7ae055d6bde98b1be63585c9ad1ad767252762"
+ },
+ "seattle-lake-models/a94e4c92": {
+  "file": "seattle-lake-models-a94e4c92.tar",
+  "bytes": 2867200,
+  "sha256": "a65e0a01bb543a3b39c9626c93bda1d9b5e87f0cf0ca2daad4ba0dcf4238999d"
+ },
+ "seattle-summer-models/95781f1e": {
+  "file": "seattle-summer-models-95781f1e.tar",
+  "bytes": 3450880,
+  "sha256": "57bfd12aa411bc740f0671d8ddaa07ba810021f495fd718b2e568045e1703e36"
+ },
+ "seattle-wa-summer-2025/d0036ff9": {
+  "file": "seattle-wa-summer-2025-d0036ff9.tar",
+  "bytes": 7178240,
+  "sha256": "1afd090259917ce3dcbf733f2e31f255b88be69f3b77b8cc19e0956d1cc86d6f"
+ },
  "seattle-wa-summer-2025/f9de7cb3": {
   "file": "seattle-wa-summer-2025-f9de7cb3.tar",
   "bytes": 8084992,
   "sha256": "d0b3501325f0b85aabac68bd779112da03a39bce70ace2eb397959366a0f4a46"
+ },
+ "seattle/3afcd656": {
+  "file": "seattle-3afcd656.tar",
+  "bytes": 7198720,
+  "sha256": "ada26826adefaf434e821986c510a84b1f67e9a4bcb57c24b311337292a7b566"
  },
  "seattle/be5c4820": {
   "file": "seattle-be5c4820.tar",
@@ -473,6 +513,11 @@
   "file": "senior-photos-5780620b.tar",
   "bytes": 7306240,
   "sha256": "326681143e4b77291d69b299febb4a74f4fad2d10ebcde87284570849f77d27a"
+ },
+ "senior-photos/b31534ba": {
+  "file": "senior-photos-b31534ba.tar",
+  "bytes": 3461120,
+  "sha256": "16e650593afb29f7da6b56291f232183b83cfcf70b50fb141adbc414e563f915"
  },
  "smokies/3cc3a03b": {
   "file": "smokies-3cc3a03b.tar",
