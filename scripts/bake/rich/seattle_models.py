@@ -256,6 +256,27 @@ def barge(fine=True):
     return m
 
 
+def pontoon(fine=True):
+    """A covered party boat with an open deck at the bow: 11 by 3.6 m, bow to the north, an arched canopy on dark posts."""
+    m = Mesh(); W, L = 1.8, 5.5
+    for s in (-1, 1): tube(m, (s * 1.25, -L + .1, .05), (s * 1.25, L - .3, .05), .62, .5, BRIGHT)
+    m.box(-W, W, -L, L, .42, .62, WEATHERED, WARM)
+    for s in (-1, 1): m.box(s * W - .05, s * W + .05, -L, L, .36, .68, DARK_METAL)
+    m.box(-W, W, L - .06, L + .06, .30, .70, DARK_METAL); posts = [(s * 1.62, y) for s in (-1, 1) for y in (-5.0, -1.6, 1.8)]
+    for x, y in posts: bar(m, (x, y, .6), (x, y, 3.05), .16, DARK_METAL, .13)
+    n = 10 if fine else 5; arc = [(1.95 * math.sin(t), 3.0 + .42 * math.cos(t * .92)) for t in np.linspace(-1.35, 1.35, n + 1)]
+    for (x0, z0), (x1, z1) in zip(arc, arc[1:]): both(m, [(x0, -5.3, z0), (x1, -5.3, z1), (x1, 2.3, z1), (x0, 2.3, z0)], SLATE)
+    for y in (-5.3, 2.3):
+        for (x0, z0), (x1, z1) in zip(arc, arc[1:]): bar(m, (x0, y, z0), (x1, y, z1), .13, RED if y > 0 else DARK_METAL)
+    for s in (-1, 1): m.box(s * 1.36 - .3, s * 1.36 + .3, -4.6, 1.4, .62, .98, DARK_METAL, WARM); m.box(s * 1.66 - .06, s * 1.66 + .06, -4.6, 1.4, 1.12, 1.5, WARM)
+    for s in (-1, 1):
+        for y in np.arange(-4.5, 1.4, .95): m.box(s * 1.36 - .27, s * 1.36 + .27, y, y + .88, .98, 1.08, BLUE)
+        for y in (-4.5, -1.6, 1.3): bar(m, (s * 1.66, y, .98), (s * 1.66, y, 1.5), .06, DARK_METAL)
+    m.box(-.7, .1, .9, 1.7, .62, 1.75, WEATHERED, DARK); m.box(-.45, .45, -L - .35, -L + .1, .3, 1.35, DARK)
+    if fine: rails(m, [(-W, 1.9), (-W, L), (W, L), (W, 1.9)], .62, BRIGHT, h=.95, gap=1.1, wide=.045)
+    return m
+
+
 def armory(fine=True):
     """The Museum of History & Industry, once the Naval Reserve Armory: a white streamlined hall between two wings, tall window bays, front to the south. 47 m wide, 63 m deep."""
     m = Mesh(); W, D = 23.5, 31.5; wing = 8.6; H = 13.2

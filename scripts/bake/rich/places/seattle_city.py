@@ -19,6 +19,7 @@ def lake_union():
     h = LAKE + .1; ships = [("steamer", 372.6, 1686), ("tug", 387, 1687), ("lightship", 400.5, 1687.5), ("fireboat", 412.3, 1688)]
     for name_, x, y in ships: OUT.append(dict(file=finish(getattr(S, name_)(), name_, reach=6, n=24), lite=finish(getattr(S, name_)(False), name_ + "-lite", reach=6, n=16), x=x, y=y, z=h, yaw=0))
     wharf(h)
+    OUT.append(dict(file=finish(S.pontoon(), "pontoon", reach=3, n=24), lite=finish(S.pontoon(False), "pontoon-lite", reach=3, n=16), x=313.4, y=1670.2, z=h, yaw=-14))
     r = random.Random(11); spots = []                                          # at anchor, thickest around the barge, with an open lane in front of the picture
     while len(spots) < 120:
         a, d = r.uniform(0, TAU), 130 + 520 * r.random() ** .8; x, y = 395 + d * math.sin(a) * .8, 2560 + d * math.cos(a)
