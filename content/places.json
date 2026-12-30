@@ -39,11 +39,6 @@
   "bytes": 3332608,
   "sha256": "51e7173bebce91062c5f990f64d64dce2243a1a78d6fd33ae1d345b467e4c10f"
  },
- "cave-models/bc99d897": {
-  "file": "cave-models-bc99d897.tar",
-  "bytes": 1013760,
-  "sha256": "d25611b4d916c81cf1a8f22c73c95bf9649e7d8c9bdeebf3b783c689bc8c4935"
- },
  "christmas-2025/1c1a4d8c": {
   "file": "christmas-2025-1c1a4d8c.tar",
   "bytes": 3409920,
@@ -73,11 +68,6 @@
   "file": "cr24-0a0d5de5.tar",
   "bytes": 6855680,
   "sha256": "2273ffa0986fb89045e94f7cae5f6766d0118190a4ba2e0cfd6a3d9172186237"
- },
- "cr24/dd643f7f": {
-  "file": "cr24-dd643f7f.tar",
-  "bytes": 4229120,
-  "sha256": "4c28bcf497d24540095e55ec66c53a36c4e1cfdec51c926c30c82099f642746c"
  },
  "cr25-models/0a4d7ee4": {
   "file": "cr25-models-0a4d7ee4.tar",
