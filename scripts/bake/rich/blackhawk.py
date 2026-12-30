@@ -117,8 +117,8 @@ def blackhawk(fine=True, number="675", flying=False, open_=True, rotors=True):
     box, P = shapely.box, shapely.Polygon; step = .15 if fine else .3; soft = lambda pts, r=.07: P(pts).buffer(-r).buffer(r, quad_segs=4)
     way = soft([(1.74, .76), (3.10, .76), (3.10, 2.44), (2.46, 2.44), (1.84, 1.62)], .06); pilot = way if open_ else soft([(1.92, 1.60), (2.55, 2.42), (3.02, 2.42), (3.02, 1.50), (2.05, 1.50)]); gun = soft([(3.36, 1.48), (3.98, 1.48), (3.98, 2.30), (3.36, 2.30)]); panes = [soft([(a, 1.45), (a + .72, 1.45), (a + .72, 2.20), (a, 2.20)], .12) for a in ((6.0, 6.84) if open_ else (5.18, 6.02))]
     openings = [pilot, gun, *panes, *([soft([(4.22, .74), (5.72, .74), (5.72, 2.34), (4.22, 2.34)], .05)] if open_ else [])]; holes = shapely.union_all([body.around(g, x) for g in openings for x in (-1, 1)])
-    s = np.concatenate([[0, .02, .06, .12, .2, .32, .48, .7, .95, 1.2, 1.45, 1.62], np.linspace(1.8, 3.4, 11), np.linspace(3.7, 14.7, 34)]) if fine else np.concatenate([[0, .06, .2, .45, .8, 1.2, 1.62, 1.9, 2.3, 2.7, 3.1, 3.6], np.linspace(4.4, 14.7, 13)])
-    body.draw(m, s, 48 if fine else 32, OLIVE, holes=holes); body.draw(m, np.linspace(1.5, 8.2, 14 if fine else 8), 40 if fine else 24, WEBBING, holes=holes, off=-.05, inside=True); [body.rim(m, g, x, .05, OLIVE_DARK) for g in openings for x in (-1, 1)]
+    s = np.concatenate([[0, .02, .06, .12, .2, .32, .48, .7, .95, 1.2, 1.45, 1.62], np.linspace(1.8, 3.4, 11), np.linspace(3.7, 14.7, 34)]) if fine else np.concatenate([[0, .02, .06, .12, .2, .32, .48, .7, .95, 1.2, 1.45, 1.62, 1.9, 2.3, 2.7, 3.1, 3.6], np.linspace(4.4, 14.7, 13)])
+    body.draw(m, s, 48 if fine else 44, OLIVE, holes=holes); body.draw(m, np.linspace(1.5, 8.2, 14 if fine else 8), 40 if fine else 24, WEBBING, holes=holes, off=-.05, inside=True); [body.rim(m, g, x, .05, OLIVE_DARK) for g in openings for x in (-1, 1)]
     deck.draw(m, np.linspace(2.75, 9.6, 30 if fine else 14), 32 if fine else 18, OLIVE, half=True); inside(m, fine)
     # ---- glass. The side is drawn on (metres from the nose, height), the front on (metres to the right, metres from the nose)
     screens = [soft([(-.98, 1.74), (-.30, 1.62), (-.28, 2.50), (-.80, 2.52)]), soft([(.30, 1.62), (.98, 1.74), (.80, 2.52), (.28, 2.50)]), soft([(-.23, 1.62), (.23, 1.62), (.21, 2.50), (-.21, 2.50)], .04)]
@@ -129,7 +129,7 @@ def blackhawk(fine=True, number="675", flying=False, open_=True, rotors=True):
         chin = soft([(.62, 1.52), (1.30, 1.60), (1.42, 1.50), (1.36, 1.05), (1.05, .86), (.74, 1.05)], .12)
         for g in (chin, gun, *panes, *([] if open_ else [pilot])):
             body.side(m, g.buffer(.045).difference(g), OLIVE_DARK, x, .014, step)
-        body.side(m, chin, COCKPIT, x, .012, step)
+        body.side(m, chin, COCKPIT, x, .012 if fine else .022, step)
         if open_:
             pilot_door(m, x, fine)
             if fine: body.side(m, box(4.22, .70, 5.72, .76), STEEL, x, .02, step)
