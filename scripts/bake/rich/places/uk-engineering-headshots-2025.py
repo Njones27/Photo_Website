@@ -4,4 +4,5 @@ from engineering import *
 from kit import *
 
 E = engineering(globals())
+street_life(reach=260, off=E["off"])
 done(plants=E["plants"])

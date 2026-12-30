@@ -163,6 +163,7 @@ def engineering(kit):
     court = next(a["g"] for a in load("land_use") if a["class"] == "pedestrian" and name(a) == "" and a["g"].area > 2500 and a["g"].contains(shapely.Point(-190, 488)) or a["class"] == "pedestrian" and a["g"].distance(shapely.Point(-203, 500)) < 5)
     solid = shapely.union_all([shapely.Polygon(r) for r in (TOWER, RALPH, RAYMOND, *BEDS)]); plaza = shapely.Polygon([(-204, 499.5), (-217, 513.6), (-226.5, 524), (-224, 536), (-216, 540), (-206, 541), (-199, 533), (-199.2, 530.4), (-190, 519)]); floor_ = court.union(plaza).buffer(.3, join_style=2).difference(solid.buffer(-.1))
     m = paved(Mesh(), floor_, z, .07, RED_WALK); world("brick-court", m, n=12, reach=5, longest=9, yaw=-41.5)
+    strip_ = shapely.Polygon([(-151.5, 522.9), (-113.8, 480.1), (-111.7, 483.4), (-115.8, 487.6), (-150.8, 526.2), (-153.5, 527.5)]).difference(solid); m = paved(Mesh(), strip_, z, .06, PALE); world("arcade-walk", m, n=12, reach=4, longest=9)
     m = beds(floor); world("court-beds", m, n=20, reach=4)
     m = Mesh()
     for w in WALKS:
@@ -175,4 +176,4 @@ def engineering(kit):
     many("litter-bin", [(-168.8, 510.4, 0, 1, .07), (-143.2, 482.6, 0, 1, .07)], bin_(), n=16, reach=2)
     T = [(-233, 531, 15, 13), (-238, 547, 12, 10), (-227, 549, 10, 8), (-248, 527, 13, 11), (-128, 521, 15, 13), (-114, 505, 13, 11), (-103, 492, 12, 10), (-142, 540, 12, 10)]
     mid = lambda r: tuple(np.mean(r, 0)); locust = [(*mid(r), 7.4, 5.2) for r in BEDS if shapely.Polygon(r).area < 20] + [(-170.4, 466, 7, 5), (-165.4, 468.6, 7, 5), (-193.6, 496.6, 7.6, 5.4), (-188.6, 493.3, 7.2, 5)]
-    return dict(floor=floor, plants=dict(grove=[[round(x, 2), round(y, 2), h, w, round(z(x, y), 2)] for x, y, h, w in T] + [[round(x, 2), round(y, 2), h, w, floor + .3] for x, y, h, w in locust], clear=[[[round(a, 1), round(b, 1)] for a, b in g.exterior.coords[:-1]] for g in (floor_.buffer(2).convex_hull.simplify(1),)]))
+    return dict(floor=floor, off=floor_.union(strip_).buffer(1), plants=dict(grove=[[round(x, 2), round(y, 2), h, w, round(z(x, y), 2)] for x, y, h, w in T] + [[round(x, 2), round(y, 2), h, w, floor + .3] for x, y, h, w in locust], clear=[[[round(a, 1), round(b, 1)] for a, b in g.exterior.coords[:-1]] for g in (floor_.buffer(2).convex_hull.simplify(1),)]))
