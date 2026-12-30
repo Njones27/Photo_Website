@@ -54,7 +54,15 @@ def hilton():
     for w in walls(m, ring, z0):
         if w.L < 4: w.quad(0, w.L, -3, 24, TAN); continue
         holes = [shapely.box(2.2, 4.6 + 4.3 * f, w.L - 2.2, 6.4 + 4.3 * f) for f in range(4)]; w.pierced(holes, -3, 24, TAN); [w.reveal(h, .7, TAN, GLASS) for h in holes]; [w.block(0, w.L, 8.1 + 5. * f, 8.14 + 5. * f, .03, DARK) for f in range(3)]
-        for k in range(int(w.L / 9)): c = 6 + k * 9; w.quad(c - 2.2, c + 2.2, .2, 3.3, SIGN if r.random() < .6 else GLASS, .03); w.block(c - 2.6, c + 2.6, 3.4, 3.7, 1.5, AWNING); w.block(c - 2.6, c + 2.6, 2.95, 3.4, 1.5, AWNING, 1.4)
+        for f in range(5):                                                       # joints between the concrete panels, and the frames of the bands of windows
+            b, t = (3.9 if f == 0 else 2.1 + 4.3 * f), min(4.6 + 4.3 * f, 24); w.quad(0, w.L, (b + t) / 2 - .022, (b + t) / 2 + .022, DARK, .012)
+            for c in np.arange(3., w.L - 1, 3.): w.quad(c - .022, c + .022, b if f else -.5, t, DARK, .012)
+            w.block(2.0, w.L - 2.0, t - .16, t, .10, CONCRETE) if f < 4 else None
+        for h in holes:
+            x0, y0, x1, y1 = h.bounds; n = max(1, round((x1 - x0) / 1.9))
+            for k in range(n + 1): c = x0 + (x1 - x0) * k / n; w.block(c - .05, c + .05, y0, y1, -.52, DARK_METAL, -.68)
+            for y in (y0 + .05, y0 + .62, y1 - .05): w.block(x0, x1, y - .04, y + .04, -.53, DARK_METAL, -.68)
+        for k in range(int(w.L / 9)): c = 6 + k * 9; w.quad(c - 2.2, c + 2.2, .2, 3.3, SIGN if r.random() < .6 else GLASS, .03); [w.block(c + e - .05, c + e + .05, .1, 3.35, .08, DARK_METAL) for e in (-2.2, -.75, .75, 2.2)]; [w.block(c - 2.2, c + 2.2, y, y + .09, .08, DARK_METAL) for y in (.12, 2.3)]; w.block(c - 2.6, c + 2.6, 3.4, 3.7, 1.5, AWNING); w.block(c - 2.6, c + 2.6, 2.95, 3.4, 1.5, AWNING, 1.4)
     roof(m, ring, z0 + 24, ASPHALT); g = shapely.Polygon(ring); c = np.array(g.centroid.coords[0]); u = unit((198, 1704), (275, 1768)); v = np.array((u[1], -u[0])); slab_ = [tuple(c + u * p + v * q + v * 14) for p, q in ((-30, -9), (30, -9), (30, 9), (-30, 9))]; block(m, slab_, z0 + 22, 56, (TAN, TAN, 3.6, .5, .5, 2.95, .2, .6), True, shops=False, lit=.2, first=2, belts=(), seed=5)
     return m, ring, z0
 
@@ -80,6 +88,7 @@ def skyway():
 
 def city_center(fine=True):
     """The offices of City Center: glass floors, a grille along each of them washed in color, a blue corner of upright fins and a white line around the roof."""
+    from decals import words
     m = Mesh(); a = next(q for q in load("building") if q["g"].contains(shapely.Point(471, 1472))); ring = [(510., 1478.), (480., 1509.), (438., 1465.), (468., 1434.)]; g = a["g"].minimum_rotated_rectangle; ring = outline(g, 0, .1); z0 = float(np.percentile([z(*p) for p in ring], 30)); H, F = 50., 12; st = H / F; r = random.Random(4); AREAS.append([[round(v, 1) for v in p] for p in outline(a["g"], 0, .5)])
     roof(m, ring, z0 + H, ASPHALT, cap=DARK_METAL)
     for w in walls(m, ring, z0):
@@ -100,7 +109,7 @@ def city_center(fine=True):
             for k in range(n): s = (w.L - .4 - k * .42) if street else .4 + k * .42; w.block(s - .04, s + .04, 1. * st, H, .95, (BL, BL, V_, BL, W_, BL)[k % 6], .55)
         w.block(-.1, w.L + .1, H - .1, H + .12, 1.0, W_)
         if street:
-            w.text("CITY CENTER", w.L * .62, H + .9, 3.0, W_, .3); c = np.array((w.L * .44, H + 1.0))
+            w.text("CITY CENTER", w.L * .62, H + .9, 3.0, W_, .3); c = np.array((w.L * .62 + min(q.bounds[0] for q in words("CITY CENTER", 3.0)) - 3.7, H + 1.0))
             for k in range(11): t = math.pi * (k + .5) / 11; w.shape(shapely.Polygon([tuple(c + (math.cos(t + e) * R, math.sin(t + e) * R)) for e, R in ((-.05, 1.), (-.11, 3.4), (.11, 3.4), (.05, 1.))]), ORG, .3)
             y = 7 * st + 1.6; w.text("RUBICON", w.L * .68, y, 1.5, W_, 1.0)
             for k in range(3): t = TAU * k / 3; q = np.array((w.L * .68 - 6.6, y + .75)); w.shape(shapely.LineString([tuple(q + .5 * np.array((math.cos(t + e), math.sin(t + e))) * (1.8 if e else 1.1)) for e in (0, .5, 1.1)]).buffer(.16), GR if k else BL, 1.0)
@@ -248,7 +257,7 @@ def lexington():
     def tail(m): m.v = [(*p[:6], R_) if p[6] == RED and p[1] < -2.2 else p for p in m.v]; return m
     def drive(a, b, side_, gap, seed, start=8):
         d = unit(a, b); o = np.array((d[1], -d[0])); h = math.degrees(math.atan2(*d)); r = random.Random(seed); return [(*(np.array(a) + d * (s + r.uniform(-2, 2)) + o * side_), h % 360, 1, .06) for s in np.arange(start, math.dist(a, b), gap)]
-    many("sedan", [(281.4, 1770.4, 320, 1, .06)], car(RED, True, True), car(RED, False, True)); up, down = (198, 1704), (-60, 1472)
+    warm(266.5, 1758.5, 5.2, 1.9, 17); up, down = (198, 1704), (-60, 1472)
     A = drive((268, 1762), (198, 1704), 2., 9, 1, 14) + drive(up, down, 2., 9, 2) + drive(up, down, 5.2, 11, 3); B = drive(down, up, 2., 13, 4) + drive(down, up, 5.2, 17, 5); C_ = drive((447, 1572), (285, 1757), 4.6, 21, 6) + drive((275, 1768), (213, 1838), 4., 14, 7)
     many("going", [p for p in A if math.dist(p[:2], (281, 1770)) > 9][::2], tail(car(DARK)), tail(car(DARK, False)), few=8); many("going-b", [p for p in A if math.dist(p[:2], (281, 1770)) > 9][1::2], tail(car(WHITE)), tail(car(WHITE, False)), few=8); many("coming", B[::2] + C_[::2], car(BRIGHT, True, True), car(BRIGHT, False, True), few=8); many("coming-b", B[1::2] + C_[1::2], car(DARK, True, True), car(DARK, False, True), few=8)
     # the railroad
