@@ -14,9 +14,9 @@ if at <= 0: wait(run("overture.py"))
 from data import CFG, P, ROOM, WORK      # noqa: E402
 SKY = {"day": "kloofendal_48d_partly_cloudy_puresky", "golden": "qwantani_late_afternoon_puresky", "dusk": "kloppenheim_06_puresky", "night": "qwantani_dusk_2_puresky"}.get(P["sky"], "qwantani_puresky"); CFG.setdefault("sky_from", [SKY, round(math.degrees(math.atan2(*P["light"]["dir"][:2])) % 360, 1)])      # false in the settings: no photographed sky
 if at <= 1: wait(run("paths.py"), run("kind.py"))
-if at <= 2 and CFG["sky_from"]:                                             # [a pure sky on polyhaven.com, heading of the sun, how much evening color it gets]
-    sky, sun, *much = CFG["sky_from"]; f = f"{ROOM}/skies/{sky}_4k.hdr"; os.makedirs(f"{ROOM}/skies", exist_ok=True)
+for k, (sky, sun, *much) in enumerate([CFG["sky_from"], *CFG.get("skies", [])] if at <= 2 and CFG["sky_from"] else [], 1):      # [a pure sky on polyhaven.com, heading of the sun, how much evening color it gets]
+    f = f"{ROOM}/skies/{sky}_4k.hdr"; to = f"{WORK}/sky{k}" if k > 1 else WORK; os.makedirs(f"{ROOM}/skies", exist_ok=True); os.makedirs(to, exist_ok=True)
     if not os.path.exists(f): d = urllib.request.urlopen(urllib.request.Request(f"https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/{sky}_4k.hdr", headers={"User-Agent": "asset-fetch/1.0"})).read(); open(f, "wb").write(d)
-    wait(run(os.path.join(HERE, "../../../site/shared/scene/dev/skies.py"), f, str(sun), WORK, *map(str, much)))
+    wait(run(os.path.join(HERE, "../../../site/shared/scene/dev/skies.py"), f, str(sun), to, *map(str, much)))
 if at <= 3: own = f"places/{place}.py"; wait(run(own) if os.path.exists(os.path.join(HERE, own)) else run("-c", "from kit import *; street_life() if not P.get('wide') else None; done()"))
 wait(run("pack.py"))
