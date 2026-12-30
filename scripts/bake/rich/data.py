@@ -42,6 +42,10 @@ lo = np.frombuffer(b, "u1", n, o).astype(int); hi = np.frombuffer(b, "u1", n, o 
 X_, Y_ = np.meshgrid(xs, ys)
 for x0, y0, x1, y1, how, h in CFG.get("ground", []):                    # where the survey is wrong, such as a drained pool: "at" that height, or at least ("min") or at most ("max") that high
     q = (X_ > x0) & (X_ < x1) & (Y_ > y0) & (Y_ < y1); H[q] = h if how == "at" else np.maximum(H[q], h) if how == "min" else np.minimum(H[q], h)
+if CFG.get("shore"):                                                   # [x1, y1, x2, y2]: where the survey and the drawn water disagree, the bank is brought to the water's edge
+    from PIL import Image
+    x0, y0, x1, y1 = CFG["shore"]; M_ = np.asarray(Image.open(S + "water.png").convert("L"), float); inside = lambda x, y: (M_[np.clip(((.5 - y / P["size_m"]) * M_.shape[0]).astype(int), 0, M_.shape[0] - 1), np.clip(((x / P["size_m"] + .5) * M_.shape[1]).astype(int), 0, M_.shape[1] - 1)] - 128) / 2.2      # metres into the water
+    q = (X_ > x0) & (X_ < x1) & (Y_ > y0) & (Y_ < y1); s_ = inside(X_, Y_); H = np.where(q & (s_ < 0), np.maximum(H, P["base_m"] + .15 - np.maximum(s_, -60) * .045), np.where(q & (s_ > 2), np.minimum(H, P["base_m"] - .10 - s_ * .06), H))
 H = np.round(H * 8) / 8
 
 
