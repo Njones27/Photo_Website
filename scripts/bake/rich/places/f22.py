@@ -1,7 +1,7 @@
 """The F-22 over North Avenue Beach, Chicago: the beach house in the shape of a ship, its deck, the volleyball courts, the boats that anchor off the beach on air show days, and the towers of the Gold Coast."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from kit import *
-from places.airshow import *
+from places.terrace import *
 
 S = P["spots"][0]; X, Y = S["x"], S["y"]; LAKE = P["base_m"]; land = lambda x, y: z(x, y) > LAKE + .35
 
@@ -68,9 +68,11 @@ STAND_AT = at(-35.5, 1.5)
 for u in np.arange(-44, 44, 3.3):
     for v in np.arange(-12, 12.1, 3.1):
         p = at(u + rnd.uniform(-.3, .3), v + rnd.uniform(-.3, .3)); q = shapely.Point(p)
-        if shape.contains(q) and not keep_.contains(q) and np.hypot(*(p - STAND_AT)) > 3.4 and not (np.hypot(*(p - STAND_AT)) < 16 and abs((math.degrees(math.atan2(*(p - STAND_AT))) - 172 + 540) % 360 - 180) < 27) and shapely.LineString([(X + 17, Y + 12), (X + 11, Y - 14), STAND_AT]).distance(q) > 2.2: seat.append((*p, rnd.uniform(0, 90), 1, DECK))
-print("tables", len(seat)); rnd.shuffle(seat); third = len(seat) // 2
-for n, L, a in (("table-red", seat[:third], RED), ("table-blue", seat[third:], BLUE)): OUT.append(dict(file=finish(umbrella(a), n, ground=0, reach=3, n=24), lite=finish(umbrella(a, fine=False), n + "-lite", ground=0, reach=3, n=16), at=[[round(float(c), 2) for c in p] for p in L], level=True))
+        if shape.contains(q) and not keep_.contains(q) and np.hypot(*(p - STAND_AT)) > 3.4 and not (np.hypot(*(p - STAND_AT)) < 9 and abs((math.degrees(math.atan2(*(p - STAND_AT))) - 172 + 540) % 360 - 180) < 40) and not (np.hypot(*(p - STAND_AT)) < 16 and abs((math.degrees(math.atan2(*(p - STAND_AT))) - 172 + 540) % 360 - 180) < 27) and shapely.LineString([(X + 17, Y + 12), (X + 11, Y - 14), STAND_AT]).distance(q) > 6.5: seat.append((*p, rnd.uniform(0, 90), 1, DECK))
+for w, d in ((172 - 23, 6.3), (172 + 35, 5.4)): seat = [(*(STAND_AT + d * np.array((math.sin(math.radians(w)), math.cos(math.radians(w))))), 20 + w, 1, DECK)] + [q for q in seat if np.hypot(*(np.array(q[:2]) - STAND_AT)) > 7.5 or abs(q[2] - 20 - 149) < .1]      # two beside the view
+print("tables", len(seat), sorted(round(shapely.LineString([(X + 17, Y + 12), (X + 11, Y - 14), STAND_AT]).distance(shapely.Point(q[:2])), 1) for q in seat)[:4]); seat.sort(key=lambda p: np.hypot(*(np.array(p[:2]) - STAND_AT)))
+for n, L, big, small in (("near", seat[:14], 2, 1), ("far", seat[14:], 1, 0)):      # the closest ones have the finest cloth
+    for k, a in enumerate((RED, BLUE)): OUT.append(dict(file=finish(table(a, fine=big), f"table-{n}-{k}", ground=0, reach=3, n=32), lite=finish(table(a, fine=small), f"table-{n}-{k}-lite", ground=0, reach=3, n=20), at=[[round(float(c), 2) for c in p] for p in L[k::2]], level=True))
 
 # ---- the sand: volleyball courts, lifeguard chairs, umbrellas, towels, tents
 courts = [a["g"] for a in load("land_use") if a.get("class") == "pitch" and near(*pt(a)) < 420 and land(*pt(a)) and 80 < a["g"].area < 260]; N = []; m = Mesh(); A, B2 = (X + 34, Y + 6), (X + 5, Y + 27); WALK = shapely.LineString([(X + 12, Y - 36), (X + 12, Y - 22), (X + 16, Y - 2), A, (X + 30, Y + 22), B2, (X + 17, Y + 12)])      # where the camera goes
@@ -85,7 +87,7 @@ for _ in range(6000):
     a, d = rnd.random() * TAU, 9 + 260 * rnd.random() ** .8; x, y = X + d * math.cos(a), Y + d * math.sin(a); q = shapely.Point(x, y)
     if len(B_) < 210 and sand.contains(q) and WALK.distance(q) > 8 and not taken.contains(q) and z(x, y) > LAKE + .7 and all(math.hypot(x - o[0], y - o[1]) > 4.2 for o in B_): B_.append((x, y, rnd.uniform(0, 360), 1, 0))
 print("on the sand", len(B_)); g = B_; pick = lambda k, n: g[k::n]
-for k, (a, b) in enumerate(((BLUE, CLOTH), (RED, CLOTH), (YELLOW, TEAL))): many(f"parasol-{k}", pick(k, 6), umbrella(a, b, False, r=1.05, h=2.0), umbrella(a, b, False, False, r=1.05, h=2.0), reach=2, n=16)
+for k, (a, b) in enumerate(((BLUE, CLOTH), (RED, CLOTH), (YELLOW, TEAL))): many(f"parasol-{k}", pick(k, 6), parasol(a, b), parasol(a, b, 0), reach=2, n=16)
 many("tent", pick(3, 6)[:22], tent(), tent(fine=False), reach=3, n=20); many("tent-blue", pick(4, 6)[:16], tent(roof=BLUE), tent(roof=BLUE, fine=False), reach=3, n=20)
 side = [(x + 1.3 * math.cos(math.radians(w)), y + 1.3 * math.sin(math.radians(w)), w + 180, 1, 0) for x, y, w, *_ in g]; many("lounger", side[::2], lounger(), few=50, reach=1, n=16); many("towel", side[1::2], towel(), few=50, reach=.5, n=8); many("towel-blue", [(x + 1.6, y + .5, w + 12, 1, 0) for x, y, w, *_ in side[::3]], towel(BLUE), few=30, reach=.5, n=8)
 shore = [(x, y, w) for k in range(9) for t in [k / 9] for x, y, w in [(X + 30 + 32 * k * .8, Y + 45 - 7 * k, 20)] if land(x, y)]
@@ -149,5 +151,5 @@ SP = [spot("f22-lakefront", ["f22-planform", "f22-ad0a0035"], X + 12, Y - 22, g_
       spot("f22-courts", ["f22-vertical", "f22-ad0a0209", "f22-ad0a0302", "f22-burner"], *A, g_(*A), 38, 9, 62, early=.3, via=[[X + 16, Y - 2, 2.2, 100, 9, 62]]),
       spot("f22-ship", ["f22-flares", "f22-ad0a9766"], *B2, g_(*B2), 236, 11, 64, early=.3, via=[[X + 30, Y + 22, 2.4, 330, 7, 62]]),
       spot("f22-deck", [i for i in ids if i in ("f22-belly", "f22-ad0a9896", "f22-ad0a9991")] + ids[11:], *D, hi, 172, 9, 64, sky=True,      # no mirror picture from here, where red umbrellas would shine in every tower
-           early=.3, via=[[X + 17, Y + 12, 7.5, 215, 4, 62], [X + 11, Y - 14, 9.2, 200, 4, 62]])]
+           early=.3, via=[[X + 17, Y + 12, 8.5, 215, 4, 62], [X + 11, Y - 14, 11.5, 200, 2, 62]])]
 done(spots=SP, plants=dict(rich=dict(paints=PAINTS)))      # no aircraft: only his photos show them
