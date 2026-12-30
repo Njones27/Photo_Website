@@ -18,6 +18,7 @@ def webp(im, q): b = io.BytesIO(); im.save(b, "webp", quality=q, method=6); retu
 def graded(im, n):      # `grade` in the settings: [red, green, blue, how vivid, contrast], the same of `far.webp` in `grade_far`
     g = CFG.get("grade_far" if n == "far.webp" else "grade") or CFG.get("grade")
     if not g: return im
+    if len(g) == 4: g = [*g[1:], 1 - g[0], 1]      # the short form: [how much color goes, red, green, blue]
     c = np.asarray(im).astype("f4") / 255; l = (c @ np.array([.3, .6, .1], "f4"))[..., None]; c = (l + (c - l) * g[3]) * np.array(g[:3], "f4"); m = c.mean(); c = m + (c - m) * g[4]; return Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype("u1"))
 
 
@@ -40,6 +41,7 @@ def clear(r): x, y = np.frombuffer(r[:4], "<i2") / 4 + [ox, oy]; return not GARD
 
 
 T = [struct.pack("<hhHBBBB", round((x - ox) * 4), round((y - oy) * 4), round((z - old["trees"]["z0"]) * 32), round(h * 4), round(w * 8), (k * 7) & 31, (2 if k % 3 else 4) << 5 | 24) for k, (x, y, h, w, z) in enumerate(GROVE)] + [r for r in (b[body + k * 10:body + k * 10 + 10] for k in range(tn)) if clear(r)]
+if have("trees.bin"): t_ = get(W + "/trees.bin"); T = [t_[k:k + 10] for k in range(0, len(t_), 10)]; tn = len(T); old["trees"]["palette"] = saved("palette.json", old["trees"]["palette"])      # a forest from woods.py
 T = T[:tn]; T += T[len(T) - tn:] if len(T) < tn else []                         # the count stays as it was: where more were cleared than planted, the last few are listed twice
 if CFG.get("crowns"):      # [width, height] of the trees in a wood and [width, height] of the others, against what the survey says: scanned trees are thinner than drawn ones, and from high above the ground shows between them
     A = np.frombuffer(b"".join(T), np.dtype([("x", "<i2"), ("y", "<i2"), ("z", "<u2"), ("h", "u1"), ("w", "u1"), ("k", "u1", 2)])).copy(); K = np.asarray(Image.open(io.BytesIO(out["kind.png"]))); e = old["near"]; i, j = ((A["x"] / 4 + ox - e["x"]) / e["size_m"] * len(K)).astype(int), ((e["y"] - A["y"] / 4 - oy) / e["size_m"] * len(K)).astype(int); inside = (i >= 0) & (j >= 0) & (i < len(K)) & (j < len(K)); wood = ~inside; wood[inside] = K[j[inside], i[inside]] == 2

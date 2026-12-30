@@ -23,7 +23,7 @@ function mesh({ index, instances, attributes }) {
   for (const [k, a] of Object.entries(attributes)) g.setAttribute(k, new (a.each ? T.InstancedBufferAttribute : T.BufferAttribute)(a.array, a.size, a.normalized)); return g;
 }
 /** The materials, trees and noise every place shares. Fetched once, however many places are shown. */
-let packed = null, scanned = null, sketched = null; const shareds = () => packed ??= work('shared').catch(e => { packed = null; throw e; }), scans = hd => scanned ??= work('scans', { hd }).catch(e => { scanned = null; throw e; }), sketches = () => sketched ??= work('drawn').catch(e => { sketched = null; throw e; });
+let packed = null, scanned = null, sketched = null, wooded = null; const crowns = hd => wooded ??= work('crowns', { hd }).catch(e => { wooded = null; throw e; }); const shareds = () => packed ??= work('shared').catch(e => { packed = null; throw e; }), scans = hd => scanned ??= work('scans', { hd }).catch(e => { scanned = null; throw e; }), sketches = () => sketched ??= work('drawn').catch(e => { sketched = null; throw e; });
 
 /** Can this device draw, smoothed, into numbers above 1? Then lamps and glints can glow. */
 function halfFloats(gl) {
@@ -52,7 +52,7 @@ export function createStage(canvas, box) {
     uCloudMap: val(cloudMap.texture), uEnv: val(envMap.texture), uShadeNear: val(shadeNear.depthTexture), uShadeAll: val(shadeAll.depthTexture), uToNear: val(new T.Matrix4()), uToAll: val(new T.Matrix4()), uShadeOn: val(new T.Vector2(0, 0)) };
   const mirror = target(4, 4, hdr); mirror.depthBuffer = true;
   const own = {
-    uGrow: num(), uOpen: num(), uLow01: num(), uCrown: num(), uEdge: num(), uBox: vec(), uNear: val(blank), uKind: val(blank), uPaths: val(blank), uWays: val(new T.Vector4()), uSharp: val([0, 1, 2, 3].map(() => new T.Vector4())), uSharpAt: val([0, 1, 2, 3].map(() => new T.Vector2())), uSheet: val(new T.Vector2()), uMural: val(new T.Vector4()), uField: val(new T.Vector4()), uRun: val([0, 1, 2].map(() => new T.Vector4())), uRich: num(), uWild: num(), uShore: num(), uDetail: val(flatStack), uScan: val(flatStack), uHero: val(new T.Vector4()), uHeroWay: val(new T.Vector2()), uTrees: val(blank), uReach: val(new T.Vector2(...LOOK.detail)), uFine: num(1), uGrade: vec(), uPhoto: vec(), uScale: num(1), uFarSize: num(1), uLeaf: vec(), uWindows: num(), uWall: val(new T.Vector4()),
+    uGrow: num(), uOpen: num(), uLow01: num(), uCrown: num(), uEdge: num(), uBox: vec(), uNear: val(blank), uKind: val(blank), uPaths: val(blank), uWays: val(new T.Vector4()), uSharp: val([0, 1, 2, 3].map(() => new T.Vector4())), uSharpAt: val([0, 1, 2, 3].map(() => new T.Vector2())), uSheet: val(new T.Vector2()), uMural: val(new T.Vector4()), uField: val(new T.Vector4()), uRun: val([0, 1, 2].map(() => new T.Vector4())), uRich: num(), uWild: num(), uShore: num(), uDetail: val(flatStack), uScan: val(flatStack), uHero: val(new T.Vector4()), uHeroWay: val(new T.Vector2()), uTrees: val(blank), uForest: val(new T.Vector4()), uRock: vec(), uFall: vec(), uReach: val(new T.Vector2(...LOOK.detail)), uFine: num(1), uGrade: vec(), uPhoto: vec(), uScale: num(1), uFarSize: num(1), uLeaf: vec(), uWindows: num(), uWall: val(new T.Vector4()),
     uMask: val(blank), uDeep: vec(), uDeep2: vec(), uBank: vec(), uShallow: vec(), uGlint: vec(), uA: num(1), uPx: num(1), uMirror: val(mirror.texture), uMirrorOn: val(new T.Vector2()), uRes: val(new T.Vector2()), uZoom: val(new T.Vector2()), uTrailA: num(), uJet: num(),
   };
   Object.assign(own, { uNight: val(flatStack), uNightBox: val(new T.Vector4(0, 0, 0, 0)), uShineAt: val(Array.from({ length: 6 }, () => new T.Vector4())), uShine: val(Array.from({ length: 6 }, () => new T.Vector3())), uFlood: val(Array.from({ length: 6 }, () => new T.Vector4())), uFloodLow: val(Array.from({ length: 6 }, () => new T.Vector4())), uFloodHigh: val(Array.from({ length: 6 }, () => new T.Vector3())) }); // see night.js
@@ -76,7 +76,7 @@ export function createStage(canvas, box) {
   surface('stems', 5, T.LineSegments, { fragmentShader: S.stems, transparent: true, depthWrite: false });
   surface('dots', 5, T.Points, { ...S.dots, transparent: true, depthWrite: false });
   const casters = new T.Scene(), casting = {};
-  for (const [name, o] of [['ground', S.casters.plain], ['solid', S.casters.plain], ['trees', S.casters.trees]]) { const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: { uTrees: own.uTrees, uHero: val(new T.Vector4()), uHeroWay: val(new T.Vector2()) }, vertexShader: o.vertexShader, fragmentShader: 'precision highp float; out vec4 outC; ' + o.fragmentShader, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }), x = casting[name] = new T.Mesh(empty, m); x.frustumCulled = false; casters.add(x); }
+  for (const [name, o] of [['ground', S.casters.plain], ['solid', S.casters.plain], ['trees', S.casters.trees]]) { const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: { uTrees: own.uTrees, uForest: own.uForest, uHero: val(new T.Vector4()), uHeroWay: val(new T.Vector2()) }, vertexShader: o.vertexShader, fragmentShader: 'precision highp float; out vec4 outC; ' + o.fragmentShader, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }), x = casting[name] = new T.Mesh(empty, m); x.frustumCulled = false; casters.add(x); }
   const skyBall = new T.SphereGeometry(300, 32, 20);
 
   const rt = target(4, 4, hdr, 4), glowMap = target(4, 4, hdr), nookMap = target(4, 4, T.UnsignedByteType); if (quality.nooks) { rt.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType); nookMap.texture.generateMipmaps = false; nookMap.texture.minFilter = T.LinearFilter; }
@@ -89,7 +89,7 @@ export function createStage(canvas, box) {
   const nookU = { uD: val(rt.depthTexture ?? blank), uBack: val(new T.Matrix4()), uView: val(new T.Vector4()), uPart: val(new T.Vector2()) }, nookScene = paint(S.nooks, nookU);
   const flat = new T.PerspectiveCamera(), cam = new T.PerspectiveCamera(), low = new T.PerspectiveCamera();
 
-  let size = box, dpr = 1, dprCap = quality.dpr, now = null, gone = false, drawnTrees = blank, grove = blank; // the two sets of tree pictures: drawn ones, and scans for places with a rich part
+  let size = box, dpr = 1, dprCap = quality.dpr, now = null, gone = false, drawnTrees = blank, grove = blank, wood = blank; // the two sets of tree pictures: drawn ones, and scans for places with a rich part
   const can = { glow: true, nooks: !!quality.nooks, mirror: true, farTrees: true, near: true }; // what a slow device has not had to give up yet
 
   /* ---------- work in small pieces, so that the page keeps scrolling ---------- */
@@ -118,7 +118,7 @@ export function createStage(canvas, box) {
   /* ---------- places ---------- */
   /** Download a place and build its meshes. Nothing is on the graphics card until show(). Pass a signal to give up early. */
   async function load(url, signal) {
-    shareds().catch(() => {}); const p = await work('place', { url: new URL(url, location.href).href, quality }, signal), { meta, pictures } = p, geo = {}, tex = {}, made = {}; await shareds(); await (meta.rich ? scans(quality.hd) : sketches());
+    shareds().catch(() => {}); const p = await work('place', { url: new URL(url, location.href).href, quality }, signal), { meta, pictures } = p, geo = {}, tex = {}, made = {}; await shareds(); await (meta.rich ? scans(quality.hd) : sketches()); if (meta.rich?.forest) await crowns(quality.hd);
     const free = () => { made.jets?.dispose(); made.sparks?.dispose(); for (const g of Object.values(geo)) g.dispose(); for (const t of Object.values(tex)) t.dispose(); for (const x of Object.values(pictures)) for (const { p } of x.list) p.close(); };
     try {
       for (const [k, g] of Object.entries(p.geo)) if (k !== 'groundLow') geo[k] = mesh(g); geo.groundLow = mesh({ index: p.geo.groundLow.index, attributes: {} }); geo.groundLow.setAttribute('position', geo.ground.attributes.position); // the same corners
@@ -147,7 +147,8 @@ export function createStage(canvas, box) {
       }
       if (meta.rich && own.uScan.value === flatStack) { const { stone: a, trees: b } = await scans(quality.hd), t = full(new T.DataArrayTexture(null, a.w, a.h, a.n)), l = full(new T.DataTexture(null, b.w, b.h)); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = l.anisotropy = aniso; try { await putNumbers(t, a.data, signal); await putNumbers(l, b.data, signal); } catch (e) { t.dispose(); l.dispose(); throw e; } own.uScan.value = t; grove = l; }
       if (!meta.rich && drawnTrees === blank) { const b = await sketches(), l = full(new T.DataTexture(null, b.w, b.h)); l.anisotropy = aniso; try { await putNumbers(l, b.data, signal); } catch (e) { l.dispose(); throw e; } drawnTrees = l; }
-      own.uTrees.value = meta.rich ? grove : drawnTrees;
+      if (meta.rich?.forest && wood === blank) { const b = await crowns(quality.hd), l = full(new T.DataTexture(null, b.w, b.h)); l.anisotropy = aniso; try { await putNumbers(l, b.data, signal); } catch (e) { l.dispose(); throw e; } wood = l; }
+      own.uTrees.value = meta.rich?.forest ? wood : meta.rich ? grove : drawnTrees; { const f = meta.rich?.forest; own.uForest.value.set(f ? 1 : 0, f?.shore ?? 0, meta.rich?.country ? 1 : 0, f?.litter ?? .7); set(own.uRock, f?.rock ?? [.30, .245, .185]); set(own.uFall, f?.far ?? [0, 0, 0]); }
       if (p.kind) { const { data, w, h } = p.kind, t = tex.kind = new T.DataTexture(data, w, h, T.RedFormat); t.unpackAlignment = 1; t.needsUpdate = true; renderer.initTexture(t); await pause(signal); } // read exactly, never blended
       if (p.paths) { const { data, w, h } = p.paths, t = tex.paths = new T.DataTexture(null, w, h, 1030 /* RGFormat, which the trimmed three.js does not name */); t.magFilter = t.minFilter = T.LinearFilter; t.unpackAlignment = 1; await putNumbers(t, data, signal, 2); p.paths = null; }
       if (p.night?.data) { const { data, w, h } = p.night, t = tex.night = new T.DataArrayTexture(null, w, h, 2); t.magFilter = t.minFilter = T.LinearFilter; await putNumbers(t, data, signal); p.night.data = null; }
@@ -345,7 +346,7 @@ export function createStage(canvas, box) {
     if (gone) return; gone = true; now?.free(); now = null;
     for (const m of Object.values(meshes)) m.material.dispose();
     for (const m of Object.values(casting)) m.material.dispose(); for (const x of [cloudScene, settleScene, envScene, probeScene, nookScene, brightScene, post]) for (const q of x.children) { q.geometry.dispose(); q.material.dispose(); }
-    for (const x of [skyBall, empty, shared.uNoise.value, blank, flatStack, own.uDetail.value, own.uScan.value, drawnTrees, grove, rt, mirror, glowMap, nookMap, cloudMap, envMap, faces, shadeNear, shadeAll, shadeNear.depthTexture, shadeAll.depthTexture, renderer]) x.dispose();
+    for (const x of [skyBall, empty, shared.uNoise.value, blank, flatStack, own.uDetail.value, own.uScan.value, drawnTrees, grove, wood, rt, mirror, glowMap, nookMap, cloudMap, envMap, faces, shadeNear, shadeAll, shadeNear.depthTexture, shadeAll.depthTexture, renderer]) x.dispose();
   }
   resize(box);
   return { load, ahead: (url, signal) => fetchAhead(url, signal, quality.hd), show, finish, draw, resize, lighten, keepUp, dispose, renderer, can, bright, phone, pause, putTiles, picture, get cost() { return cost; }, get place() { return now; } };
