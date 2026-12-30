@@ -105,5 +105,5 @@ export function hangar({ scene, shared, own, get, place, isPhone, seen }) {
   const r1 = new T.Vector3(), u1 = new T.Vector3(), P0 = new T.Vector3(), F0 = new T.Vector3(), R0 = new T.Vector3(), U0 = new T.Vector3();
   const hide = () => { for (const a of flights) { for (const x of a.craft) x.visible = false; a.smoke.visible = false; } };
   const dispose = () => { for (const a of flights) for (const x of [...a.craft, a.smoke]) scene.remove(x); for (const x of owned) x.dispose(); flights.length = owned.length = 0; };
-  return { board, fly, hide, dispose, near: leg => flights.some(a => leg > a.from && leg < a.to) };
+  return { board, fly, hide, dispose, get ready() { return flights.length; }, near: leg => flights.some(a => leg > a.from && leg < a.to) };
 }
