@@ -1,0 +1,18 @@
+{
+ "models": "seattle-city",
+ "sky_from": [
+  "qwantani_late_afternoon_puresky",
+  108,
+  0.35
+ ],
+ "skies": [
+  [
+   "qwantani_dusk_2_puresky",
+   325,
+   0.2
+  ]
+ ],
+ "sky": {
+  "hazeKm": 26
+ }
+}
