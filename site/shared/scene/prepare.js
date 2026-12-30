@@ -75,4 +75,6 @@ async function map({ url, hd }, signal) {
 }
 /** Stone, concrete, bronze and brick, and pictures of scanned trees, for places with a rich part. */
 const scans = async ({ hd }) => { const [stone, trees] = await Promise.all([columns('scans.webp', 7, 'none'), columns(hd ? 'trees-real-hd.webp' : 'trees-real.webp', 1, 'flipY')]); return { stone, trees }; };
-export const jobs = { place, shared, drawn, scans, map };
+/** The same trees and more kinds of them from the side, at an angle and from above, for places with `rich.forest`. */
+const crowns = async ({ hd }) => columns(hd ? 'forest-hd.webp' : 'forest.webp', 1, 'flipY');
+export const jobs = { place, shared, drawn, scans, crowns, map };
