@@ -220,7 +220,7 @@ def theatre(g0, fine=True):
             m.face([at(s - .13, g0 + hh, 1.05), at(s + .13, g0 + hh, 1.05), at(s + .17, g0 + hh + .25, 1.05), at(s, g0 + hh + .45, 1.05), at(s - .17, g0 + hh + .25, 1.05)], T); m.face([at(s + .13, g0 + hh, 1.0), at(s - .13, g0 + hh, 1.0), at(s, g0 + hh + .45, 1.0)], T)
     P = [at(s, g0 + H - .28, .62) for s in np.linspace(.2, L - .2, 14)]; [string(a, b, 0, .36, "y", .75) for a, b in zip(P, P[1:])]
     for a, b in ((p0, mid), (mid, p1)): Q = [at(s, g0 + H + .74 + RISE * (1 - abs(s - mid) / (mid - p0)), .85) for s in np.linspace(a, b, 5)]; [string(u, v, 0, .36, "y", .75) for u, v in zip(Q, Q[1:])]
-    b_(.1, L - .1, H - .235, H - .205, .5, FIL, back=.32); [LAMPS.append([*(round(v, 1) for v in at(s, 0, 1.6)[:2]), 10, 7.5, 5.8, 3.8, 12]) for s in (3, mid, L - 3)]
+    b_(.1, L - .1, H - .235, H - .205, .5, FIL, back=.32); [LAMPS.append([*(round(v, 1) for v in at(s, 0, 1.6)[:2]), 4, 3.4, 2.6, 1.7, 9]) for s in (3, mid, L - 3)]
     # the ground floor: green doors, poster cases, shop windows
     b_(0, L, 3.9, 4.6, .12, TR); b_(0, L, 0, 3.9, -.9, SIGN, top=False); b_(0, L, 3.0, 3.12, -.55, GREEN, back=-.9)
     for s in np.arange(.8, L - .7, 1.02): b_(s - .07, s + .07, 0, 3.9, -.55, GREEN, back=-.9); b_(s + .07, s + .95, 0, .75, -.62, GREEN, back=-.9); b_(s + .47, s + .55, .75, 3.0, -.62, GREEN, back=-.9)
@@ -234,10 +234,10 @@ def theatre(g0, fine=True):
         for s in np.arange(a0 + .15, a1, .52):                                                               # scallops along its edge
             m.face([at(s + .22 * math.cos(a), g0 + Z + .95 + .3 * math.sin(a), E_) for a in np.linspace(math.pi, 0, 7)], GREEN); m.face([at(s + .22 * math.cos(a), g0 + Z + .95 + .3 * math.sin(a), E_ - .04) for a in np.linspace(0, math.pi, 7)], GREEN)
         for e in np.arange(.3, E_, .52): [m.face([at(s, g0 + Z + .95 + .3 * math.sin(a), e + .22 * math.cos(a)) for a in np.linspace(*(t if s == a0 else t[::-1]), 7)], GREEN) for s in (a0, a1) for t in ((0, math.pi), (math.pi, 0))]
-    for s in np.linspace(a0 + .1, a1 - .1, 8): string(at(s, g0 + Z - .06, .5), at(s, g0 + Z - .06, E_ - .1), 0, .24, "y", .62)
-    Q = [at(s, g0 + Z - .06, E_ - .05) for s in np.linspace(a0 + .1, a1 - .1, 8)]; [string(u, v, 0, .24, "y", .62) for u, v in zip(Q, Q[1:])]
+    for s in np.linspace(a0 + .1, a1 - .1, 8): string(at(s, g0 + Z - .06, .5), at(s, g0 + Z - .06, E_ - .1), 0, .21, "y", 1.5)
+    Q = [at(s, g0 + Z - .06, E_ - .05) for s in np.linspace(a0 + .1, a1 - .1, 8)]; [string(u, v, 0, .21, "y", 1.5) for u, v in zip(Q, Q[1:])]
     for s in (a0 + 1.4, a1 - 1.4): tube(m, at(s, g0 + Z + .9, E_ - .4), at(s, g0 + 8.9, .1), .07, .07, DARK_METAL); m.dome(.22, g0 + 8.75, .3, 8, DARK_METAL, *at(s, 0, .12)[:2], 3)
-    for s in (a0 + 2, mid, a1 - 2): LAMPS.append([*(round(v, 1) for v in at(s, 0, 3.2)[:2]), 4.4, 5.2, 3.7, 2.1, 17])
+    for s in (a0 + 2, mid, a1 - 2): LAMPS.append([*(round(v, 1) for v in at(s, 0, 3.2)[:2]), 4.4, 4.0, 2.8, 1.6, 17])
     q0, q1 = a0 + 2.0, a1 - 1.2; qm = q0 + (q1 - q0) * .62; b_(q0, qm, Z - 1.25, Z - .08, E_ - .1, PAINT(5), back=E_ - .13); b_(qm, q1, Z - 1.25, Z - .08, E_ - .1, WHITE, back=E_ - .13)                             # the banner under it
     def words(text, tall, s, h, e, mat, deep=.02):
         t = letters(text, tall, deep); o = len(m.v); m.i += [i + o for i in t.i]; p = lambda x, e_: at(s - x, 0, e_)[:2]; m.v += [(*p(x, e + y), h + g0 + zz, *(np.array(at(s, 0, 1)[:2]) - at(s, 0, 0)[:2]) * ny, nz, mat) for x, y, zz, nx, ny, nz, _ in t.v]
@@ -390,8 +390,8 @@ def downtown(tree_bulbs="y"):
     for i in range(52):                                                                                      # the garlands
         t = TAU * i / 52; e = 3.55 / max(abs(math.sin(t)), abs(math.cos(t))); far = 34.; string((*polar(e, t), G + BAL + 1.2), (*polar(far, t), G + 3.4), 3.0, .62, "vvvarvgwavbvawrv", .62)
     many("candelabrum", [(x, y, 0, 1, 0) for x, y in ((840.3, 27.5), (863.9, 27.5), (840.3, 88.6), (863.9, 88.6))], candelabrum(), candelabrum(False))
-    for x, y in ((840.3, 27.5), (863.9, 27.5), (840.3, 88.6), (863.9, 88.6)): LAMPS.append([x, y, 9., 4.4, 4.7, 6.2, 26])
-    for t in range(6): x, y = polar(41, TAU * t / 6); LAMPS.append([round(x, 1), round(y, 1), 14, .55, .14, 1.15, 75])                                     # the violet of the monument lies on everything around
+    for x, y in ((840.3, 27.5), (863.9, 27.5), (840.3, 88.6), (863.9, 88.6)): LAMPS.append([x, y, 4.5, 4.4, 4.7, 6.2, 26])
+    for t in range(6): x, y = polar(41, TAU * t / 6); LAMPS.append([round(x, 1), round(y, 1), 4.5, .40, .10, .85, 75])                                     # the violet of the monument lies on everything around
     P = [(*pt(a), 0) for a in I if a["class"] == "street_lamp" and 40 < math.hypot(pt(a)[0] - C[0], pt(a)[1] - C[1]) < 80]; L = [(x, y, math.degrees(math.atan2(x - C[0], y - C[1])), 1, 0) for x, y, _ in P]
     for s in (-1, 1): L += [(x, MARKET(x) + s * 10.2, 90, 1, 0) for x in [*np.arange(520., 780, 27), *np.arange(935., 1040, 27)] if not 688 < x < 712 and not 536 < x < 548]
     many("twin-lamp", L, twin_lamp(), twin_lamp(False)); [warm(x, y, 4.1, 1.25, 25) for x, y, *_ in L]
@@ -451,8 +451,9 @@ def paved():
 def night(more=(), floods=(), foot=(1.5, .34, 2.7)):
     """The part of place.json for the light after dark."""
     ring = [[round(v, 1) for v in polar(r, TAU * k / 48)] for r, K in ((80, range(49)), (47, range(48, -1, -1))) for k in K]; street = [[505, round(MARKET(505) - 13.5, 1)], [1040, round(MARKET(1040) - 13.5, 1)], [1040, round(MARKET(1040) + 13.5, 1)], [505, round(MARKET(505) + 13.5, 1)]]
-    F = [[C[0], C[1], 78, 19, *foot, 1.25, 1.15, 1.5], [885, 146, 44, 34, .55, .28, 1.3, .30, .25, .75], [462, 72, 78, 88, 1.05, .92, .70, .75, .72, .66], [933, 178, 190, 48, .16, .06, .24, .06, .04, .045], [908, 4, 24, 26, .95, .66, .40, 1.15, .84, .56], *floods]
+    F = [[C[0], C[1], 78, 19, *foot, 1.25, 1.15, 1.5], [885, 146, 44, 34, .55, .28, 1.3, .30, .25, .75], [462, 72, 78, 88, 1.05, .92, .70, .75, .72, .66], [933, 178, 190, 48, .16, .06, .24, .06, .04, .045], [908.1, 4.9, 24, 10.6, 1.85, 1.30, .83, 2.5, 1.82, 1.24], *floods]
     plain = lambda v: [plain(q) for q in v] if isinstance(v, list) else v if isinstance(v, str) else round(float(v), 2)
+    LAMPS[:] = [[x, y, 3.0, 3.0, 1.72, .76, reach] if up == 4.1 and 780 < x < 920 else [x, y, up, *rgb, reach] for x, y, up, *rgb, reach in LAMPS]   # dim around the Circle: the walls there sink into the dark above the third floor
     return dict(lamps=plain(LAMPS), strings=plain(STRINGS), brick=[ring, street, *more], floods=F)
 
 
