@@ -142,14 +142,14 @@ function roofGear(list, most) {
 
 /** Trees that fill the farther slopes the baked ones do not reach. They take their color, and the baked light in it, from the ground picture. */
 async function farTrees(place, q, step) {
-  const { meta, half, heightAt, roofAt, trees } = place, n = 1024, c = new OffscreenCanvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(place.files.ground, 0, 0, n, n); const px = g.getImageData(0, 0, n, n).data;
+  const { meta, half, heightAt, roofAt, trees } = place, field = meta.rich?.airfield, n = 1024, c = new OffscreenCanvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(place.files.ground, 0, 0, n, n); const px = g.getImageData(0, 0, n, n).data;
   const colorAt = (x, y) => { const k = (clamp((y + half) / meta.size_m * n | 0, 0, n - 1) * n + clamp((x + half) / meta.size_m * n | 0, 0, n - 1)) * 4; return [px[k] / 255, px[k + 1] / 255, px[k + 2] / 255]; };
   const blueLight = meta.sky === 'night' || meta.sky === 'dusk', leafy = ([r, g, b]) => { const hi = Math.max(r, g, b); return (hi - Math.min(r, g, b)) / (hi + .01) >= (hi < .34 ? .24 : .34) && !(blueLight && b >= g) && b < g * 1.15; }; // not roads, fields, rock or water
   const out = [], STEP = q.farTreeStep, edge = half * .98, shore = meta.water ? 3 : 0, cell = 220, planted = new Set(), key = (x, y) => Math.floor(x / cell) * 4096 + Math.floor(y / cell);
   for (let i = 0; i < Math.min(trees.n, q.trees); i++) for (const a of [-1, 1]) for (const b of [-1, 1]) planted.add(key(trees.x[i] + a * cell / 2, trees.y[i] + b * cell / 2)); // near real ones, an empty spot is a real clearing
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   let row = 0; for (let gy = -edge; gy < edge; gy += STEP) { if (++row % 24 === 0) await step(); for (let gx = -edge; gx < edge; gx += STEP) {
-    const x = gx + rnd() * STEP, y = gy + rnd() * STEP, thin = rnd(); let want = 0; if (planted.has(key(x, y))) continue;
+    const x = gx + rnd() * STEP, y = gy + rnd() * STEP, thin = rnd(); let want = 0; if (planted.has(key(x, y)) || field && x > field[0] && y > field[1] && x < field[2] && y < field[3]) continue; // an airfield is open grass
     for (const s of meta.spots) { const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy); if (d > 4600) continue; const turn = Math.abs(((Math.atan2(dx, dy) / Math.PI * 180 - s.yaw + 540) % 360) - 180); if (turn < 55) want = Math.max(want, 2600 / d); }
     if (thin > want) continue;
     const h = heightAt(x, y); if (h < shore || roofAt(x, y) > 0) continue;

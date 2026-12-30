@@ -64,12 +64,16 @@ export function hangar({ scene, shared, own, get, place, isPhone, seen }) {
     q.copy(r).multiplyScalar(Math.cos(b)).addScaledVector(u, -Math.sin(b)); u.multiplyScalar(Math.cos(b)).addScaledVector(r, Math.sin(b)); r.copy(q); q.copy(f).multiplyScalar(Math.cos(lean)).addScaledVector(u, Math.sin(lean)); u.multiplyScalar(Math.cos(lean)).addScaledVector(f, -Math.sin(lean)); f.copy(q);
   }
 
+  /** On the ramp, once and for all. */
+  function stand(a) { if (!a.stands) a.group.forEach((_, k) => { pose(a, k, 0); a.craft[k].matrix.set(r.x * U, f.x * U, u.x * U, p.x * U, r.y * U, f.y * U, u.y * U, p.y * U, r.z * U, f.z * U, u.z * U, p.z * U, 0, 0, 0, 1); a.craft[k].matrixWorldNeedsUpdate = true; }); a.stands = true; }
+  /** Nothing in the air: only what is parked, also on the way down to the first place. It moves nothing, so the page can be still. */
+  const rest = leg => { for (const a of flights) { const on = !!a.parked && leg > a.from && leg < a.to; if (on) stand(a); for (const x of a.craft) x.visible = on; a.smoke.visible = false; } };
   /** Put everything where it belongs for a place in the scroll. Returns whether something is in the air. */
   function fly(leg, hold, dt, cam, time) {
     let any = false; eye.copy(cam.position).multiplyScalar(1 / U);
     for (const a of flights) {
       const on = leg > a.from && leg < a.to; for (const x of a.craft) x.visible = on; a.smoke.visible = on && !a.parked; if (!on) { a.drift = 0; continue; }
-      if (a.parked) { if (!a.stands) a.group.forEach((_, k) => { pose(a, k, 0); a.craft[k].matrix.set(r.x * U, f.x * U, u.x * U, p.x * U, r.y * U, f.y * U, u.y * U, p.y * U, r.z * U, f.z * U, u.z * U, p.z * U, 0, 0, 0, 1); a.craft[k].matrixWorldNeedsUpdate = true; }); a.stands = true; continue; } // on the ramp, once and for all
+      if (a.parked) { stand(a); continue; }
       any = true; if (hold < .5) a.drift = Math.min(a.drift + dt * (a.slow ?? 7), 40); // it never quite stops when the page does
       const along = lengthAt(a, leg) + a.drift; let quad = 0; const show = smooth(a.from, a.from + .04, leg);
       const corner = (i, c, x, y, kind, power) => { const o = (i * 4 + c) * 3, l = (i * 4 + c) * 4; a.at[o] = v.x * U; a.at[o + 1] = v.y * U; a.at[o + 2] = v.z * U; a.look[l] = x; a.look[l + 1] = y; a.look[l + 2] = kind; a.look[l + 3] = power; };
@@ -107,5 +111,5 @@ export function hangar({ scene, shared, own, get, place, isPhone, seen }) {
   const r1 = new T.Vector3(), u1 = new T.Vector3(), P0 = new T.Vector3(), F0 = new T.Vector3(), R0 = new T.Vector3(), U0 = new T.Vector3();
   const hide = () => { for (const a of flights) { for (const x of a.craft) x.visible = false; a.smoke.visible = false; } };
   const dispose = () => { for (const a of flights) for (const x of [...a.craft, a.smoke]) scene.remove(x); for (const x of owned) x.dispose(); flights.length = owned.length = 0; };
-  return { board, fly, hide, dispose, get ready() { return flights.length; }, near: leg => flights.some(a => !a.parked && leg > a.from && leg < a.to) };
+  return { board, fly, rest, hide, dispose, get ready() { return flights.length; }, near: leg => flights.some(a => !a.parked && leg > a.from && leg < a.to) };
 }
