@@ -187,6 +187,8 @@ Each place has up to three files, and `make.py` works without them:
 | `lightness` | how light walls and roofs are, 1 as measured. A town seen from high above turns nearly white without it, about .55 |
 | `grade`, `grade_far` | `[red, green, blue, how vivid, contrast]`, a change to the pictures from the air, and to that of the land around the block. `ground.webp` needs a `quality` for it |
 | `wild` | 0 to 1: how much woods and fields keep the aerial photo instead of drawn ground. For places seen from high above |
+| `scrub` | 0 to 1: dark bushes and paler grass, drawn over an aerial photo that is too coarse for a low flight. For open land without buildings |
+| `film` | 0 to 1, 1 when left out: how far the picture gets the edit of the photos, with firm blacks, clean whites and deep blues. It weakens by itself at night. Washington has 0 |
 | `quality` | WebP quality of the pictures from the air, by file name. This is where most of the weight is |
 | `shore` | `[x1, y1, x2, y2]`, where the ground is brought to the edge of the drawn water |
 | `airfield`, `runways`, `rich`, `spots`, `place`, `credit` | see the table below. `rich` adds anything to the rich part, `spots` replaces the list of spots, `place` replaces other values of `place.json` |
