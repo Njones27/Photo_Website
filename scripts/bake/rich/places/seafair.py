@@ -2,6 +2,7 @@
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from kit import *
 from places.airshow import *
+from places.terrace import *
 import seattle_models as S_
 from far_shore import suburbs, HILL
 
@@ -59,6 +60,34 @@ if __name__ == "__main__":
     post = Mesh()
     for k in range(9): post.box(-.22, .22, -.22, .22, 1.1 * k, 1.1 * k + 1.1, (RED, WHITE)[k % 2])
     post.box(-1.1, 1.1, -.3, .3, 9.9, 10.3, PALE); many("banded-post", [(*at(163, b), YAW, 1, 0) for b in (-140, -78, -34, 34)] + [(*at(a, -145), YAW + 90, 1, 0) for a in (-40, 10, 60, 110)], post, reach=2, n=14)
+    # ---- what stands at the edge of the ramp in each view: hangars with round roofs, tents, light towers, carts and trucks
+    def round_hangar(w=38., d=30., h=7.5, fine=True):
+        m = Mesh(); n = 24 if fine else 12; arc = [(w / 2 * math.cos(t), h + 5.2 * math.sin(t)) for t in np.linspace(0, math.pi, n + 1)]; out = [(x * 1.02, u + .25) for x, u in arc]
+        loft(m, [[(x, y, u) for x, u in out] for y in np.linspace(-d / 2 - .8, d / 2 + .8, 9)], BROWN, flip=True)
+        for y, q in ((d / 2, 1), (-d / 2, -1)): both(m, [(x, y, u) for x, u in arc], TAN)
+        for x in (-w / 2, w / 2): both(m, [(x, -d / 2, 0), (x, d / 2, 0), (x, d / 2, h), (x, -d / 2, h)], TAN)
+        both(m, [(-w / 2, -d / 2, 0), (w / 2, -d / 2, 0), (w / 2, -d / 2, h), (-w / 2, -d / 2, h)], TAN)
+        for k in range(8):                                                                    # tall sliding doors, two of them pushed aside
+            x0 = -w / 2 + w / 8 * k; dark = k in (3, 4); m.box(x0 + .06, x0 + w / 8 - .06, d / 2 - (.9 if dark else .1), d / 2 + (.02 if dark else .12 + .10 * (k % 2)), 0, h - .5, DARK if dark else CLOTH if k % 2 else PALE)
+            if not dark: m.box(x0 + .5, x0 + w / 8 - .5, d / 2 + .1, d / 2 + .26 + .10 * (k % 2) - .1, h - 2.4, h - 1.1, GLASS)
+        both(m, [(-w / 2, d / 2 + .02, 0), (w / 2, d / 2 + .02, 0), (w / 2, d / 2 + .02, h), (-w / 2, d / 2 + .02, h)], TAN) if not fine else None; m.box(-w / 2, w / 2, d / 2, d / 2 + .3, h - .5, h, PALE); return m
+    TAN = PAINT(len(PAINTS) + 12); MORE.append([.52, .43, .30, 0]); run = [shapely.LineString([(a, b), (c, d)]) for a, b, c, d in ((-379.2, -3075, -1890.3, -428.2), (-1038, -1689.8, -1598.9, -709.5))]; solid = [a["g"] for a in B]
+    def seen(k, side, far):
+        a, b, w, _ = ST[k]; q = math.radians(YAW + w + side); x, y = at(a, b); return x + far * math.sin(q), y + far * math.cos(q), (YAW + w + side + 180) % 360
+    def fits(x, y, r_): g = shapely.Point(x, y).buffer(r_); return all(g.distance(q) > 45 for q in run) and not any(g.intersects(q) for q in solid)
+    Hs = []
+    for k, side, far in ((0, -17, 215), (0, 2, 235), (0, 24, 205), (1, -20, 225), (1, 6, 240), (1, 19, 215), (3, -24, 230), (3, 27, 235)):
+        for f_ in (0, 25, 50, 80, -25):
+            x, y, w = seen(k, side, far + f_); good = fits(x, y, 21) and all(math.hypot(x - u, y - v) > 44 for u, v, *_ in Hs)
+            if good: break
+        print("hangar", k, side, far + f_, good); Hs += [(x, y, w, 1, 0)] if good else []
+    many("round-hangar", Hs, round_hangar(), round_hangar(fine=False), reach=8, n=16)
+    many("ramp-tent", [(*seen(k, s_, f_), 1, 0) for k, s_, f_ in ((0, -21, 74), (0, -16, 76), (1, 14, 92), (1, 18.5, 94), (3, -22, 88))], tent(6, 6, CLOTH), tent(6, 6, CLOTH, False), reach=4, n=22); many("ramp-tent-blue", [(*seen(k, s_, f_), 1, 0) for k, s_, f_ in ((0, -11, 79), (1, 23, 97))], tent(6, 6, BLUE), tent(6, 6, BLUE, False), reach=4, n=22)
+    tower_ = Mesh(); tower_.box(-.7, .7, -1.3, 1.3, .45, 1.5, YELLOW, bottom=True); tube(tower_, (0, 0, 1.5), (0, 0, 7.2), .09, .06, BRIGHT); tower_.box(-1.0, 1.0, -.06, .06, 7.1, 7.2, DARK_METAL, bottom=True)
+    for x in (-.8, -.27, .27, .8): tower_.box(x - .2, x + .2, .06, .22, 7.2, 7.6, WHITE, bottom=True)
+    for s_ in (-1, 1): disc(tower_, (s_ * .78, 0, .34), (s_, 0, 0), .34, DARK, 14); tower_.box(min(s_ * .6, s_ * .78), max(s_ * .6, s_ * .78), -.3, .3, .1, .6, DARK, bottom=True)
+    many("light-cart", [(*seen(k, s_, f_), 1, 0) for k, s_, f_ in ((0, 15, 58), (0, -5, 82), (1, -13, 70), (1, 9, 84), (2, 13, 66), (3, 14, 72))], tower_, reach=2, n=20); many("ramp-cart", [(p[0], p[1], p[2] + 70, 1, 0) for p in (seen(0, 7, 52), seen(1, -5, 60), seen(2, -12, 58), seen(3, -9, 64))], cart(), reach=2, n=20)
+    many("ramp-truck", [(p[0], p[1], p[2] + 80, 1, 0) for p in (seen(0, 19, 118), seen(1, -16, 130), seen(3, 20, 125))], truck(), reach=3, n=20)
     OUT.append(dict(file=finish(rainier(), "rainier", reach=.1, n=2), x=0, y=0, z=0, yaw=0)); w = [(rnd.uniform(.05, .5), rnd.uniform(0, 6)) for _ in range(7)]; OUT.append(dict(file=finish(S_.ridge(C, 104, 204, 12600, lambda a: 165 + 14 * sum(math.sin(a * q * 2 + p) for q, p in w), base=-30), "foothills", reach=.1, n=2), x=0, y=0, z=0, yaw=0))
     # ---- the lake: boats tied up along the log boom, and what people bring to the lawn
     K = []; r = random.Random(5)
@@ -90,14 +119,15 @@ if __name__ == "__main__":
     OUT.append(dict(file=finish(lid, "floating-bridges", reach=.1, n=2), x=0, y=0, z=0, yaw=0)); suburbs((766, 2878), (-62, 62), (-3600, 7000), (-600, 9400), len(PAINTS) + 4, most=620, near=2600)
     LAKE = [(766.1, 2878.4, 0, 4), (770., 2873., 14, 6), (760., 2875., 350, 7)]; ok = lambda x, y: -60 < soft(x, y) < -9 and all(math.hypot(x - a, y - b) > 4 for a, b, *_ in LAKE); L = [(r.uniform(690, 800), r.uniform(2850, 2935)) for _ in range(260)]; L = spread([p for p in L if ok(*p)], 4.2, 46); far_ = [p for p in L if all(math.hypot(p[0] - a, p[1] - b) > 11 for a, b, *_ in LAKE)]; put = lambda q: [(x, y, r.uniform(55, 105), 1, 0) for x, y in q]
     NEAR = [(761, 2888.5), (755, 2884)], [(776, 2884.5)], [(762.6, 2887), (768.6, 2888.2), (774.4, 2884), (756.6, 2883)]; print('near', [round(soft(*p), 1) for q in NEAR for p in q])
-    many("umbrella", put(NEAR[0] + far_[0::6]), umbrella(RED, WHITE, False), umbrella(RED, WHITE, False, False), reach=2, n=20); many("umbrella-blue", put(NEAR[1] + far_[1::6]), umbrella(BLUE, YELLOW, False), umbrella(BLUE, YELLOW, False, False), reach=2, n=20); many("lawn-chair", [(x + d, y + e, w, 1, 0) for x, y, w, *_ in put(NEAR[2] + L[2:]) for d, e in ((0, 0), (.15, .8))], chair(), few=40, reach=.8, n=12); many("towel", put(L[3::6]), towel(), reach=1, n=8); many("sun-tent", put([p for p in far_[4::12] if math.hypot(p[0] - 766, p[1] - 2875) > 24]), tent(3, 3, BLUE), tent(3, 3, BLUE, False), reach=3, n=20)
+    near_u = [(x, y, r.uniform(0, 45), 1, 0) for x, y in NEAR[0]]; many("umbrella-near", near_u, parasol(RED, WHITE, 2), parasol(RED, WHITE, 1), reach=2, n=26); many("umbrella-near-blue", [(*NEAR[1][0], 20, 1, 0)], parasol(BLUE, YELLOW, 2), parasol(BLUE, YELLOW, 1), reach=2, n=26)
+    many("umbrella", put(far_[0::6]), parasol(RED, WHITE, 1), parasol(RED, WHITE, 0), reach=2, n=16); many("umbrella-blue", put(far_[1::6]), parasol(BLUE, YELLOW, 1), parasol(BLUE, YELLOW, 0), reach=2, n=16); many("lawn-chair", [(x + d, y + e, w, 1, 0) for x, y, w, *_ in put(NEAR[2] + L[2:]) for d, e in ((0, 0), (.15, .8))], chair(), few=40, reach=.8, n=12); many("towel", put(L[3::6]), towel(), reach=1, n=8); many("sun-tent", put([p for p in far_[4::12] if math.hypot(p[0] - 766, p[1] - 2875) > 24]), tent(3, 3, BLUE), tent(3, 3, BLUE, False), reach=3, n=20)
     street_life(380, off=RAMP.buffer(15), lamps=False)
     # ---- where he stands, and what flies
     eye = lambda a, b, h=1.75: (*(round(v, 2) for v in at(a, b)), round(z(*at(a, b)) + h, 2)); num = lambda i: IDS.index(i) if i in IDS else 0; F1, F2 = P["spots"][0]["photos"], P["spots"][1]["photos"]; short = lambda i: i.replace("seafair-img-", "").replace("-enhanced-nr", ""); AIR = {"1556", "1331", "1334", "1343", "1419", "1513", "1514", "1517", "1524", "1527", "1562-2", "1562"}; LINE = {"1544", "1541", "1278", "1433", "1450", "1463", "1498", "1499", "1504", "1505"}; CREW = {"1178", "1470", "1203", "1205", "1345", "1348", "1351", "1354", "1365", "1369", "1375", "1388", "1394", "1396", "1399", "1434", "1436", "1437", "blues-smoke", "1438", "1440", "1441", "1442", "1446", "1473", "1477"}
     kind = lambda i: 3 if short(i) in AIR else 2 if short(i) in LINE else 1 if short(i) in CREW else 0; G_ = [[i for i in F1 if kind(i) == k] for k in range(4)]; H_ = [[i for i in F2 if short(i) in q] for q in (("2002", "1783", "1800"), ("2019", "2158"))]; H_.append([i for i in F2 if not any(i in q for q in H_)])
     way = lambda *L: [[*at(a, b)[:2], h, YAW + w, 5, 62] for a, b, h, w in L]; SP = []
-    for k, (n, (a, b, w, p)) in enumerate(zip(("boeing-field", "crew", "rainier", "diamond"), ST)): x, y, h = eye(a, b); SP.append(dict(id="seafair-" + n, photos=G_[k], x=x, y=y, z=h, yaw=(YAW + w) % 360, pitch=p, hfov=(56, 52, 38, 62)[k], expose=1.15, estimated=["x", "y", "yaw", "pitch", "hfov"], **(dict(early=.34) if k else {})))
-    for n, q, (x, y, w, p) in zip(("lake", "catalina", "apache"), H_, LAKE): SP.append(dict(id="seafair-" + n, photos=q, x=x, y=y, z=round(z(x, y) + 1.75, 2), yaw=w, pitch=p, hfov=62, expose=1.1, estimated=["pitch", "hfov"] if n == "lake" else ["x", "y", "yaw", "pitch", "hfov"], **(dict(early=.34) if n != "lake" else {})))
+    for k, (n, (a, b, w, p)) in enumerate(zip(("boeing-field", "crew", "rainier", "diamond"), ST)): x, y, h = eye(a, b); SP.append(dict(id="seafair-" + n, photos=G_[k], x=x, y=y, z=h, yaw=(YAW + w) % 360, pitch=p, hfov=(56, 52, 38, 62)[k], expose=1.15, mood=dict(sky=dict(hazeKm=(1.5, 1.7, 15, 2.2)[k], air=[.90, .97, 1.06], leaf=[.60, .66, .62], land=[.92, .90, .84])), estimated=["x", "y", "yaw", "pitch", "hfov"], **(dict(early=.34) if k else {})))
+    for n, q, (x, y, w, p) in zip(("lake", "catalina", "apache"), H_, LAKE): SP.append(dict(id="seafair-" + n, photos=q, x=x, y=y, z=round(z(x, y) + 1.75, 2), yaw=w, pitch=p, hfov=62, expose=1.1, mood=dict(sky=dict(leaf=[.74, .80, .70])), estimated=["pitch", "hfov"] if n == "lake" else ["x", "y", "yaw", "pitch", "hfov"], **(dict(early=.34) if n != "lake" else {})))
     print([(s["id"], len(s["photos"])) for s in SP], sum(len(s["photos"]) for s in SP), len(IDS))
     over = lambda *L: [[leg, x, y, h, b, 1] for leg, x, y, h, b in L]      # on the map, over the lake
     F = [dict(file=finish(hydroplane(), "hydroplane", ground=0, reach=2, n=24), lite=finish(hydroplane(False), "hydroplane-lite", ground=0, reach=2, n=16), slow=9, trails=dict(pipes=[], engine=-4.6, fire=0, soot=0, show=[0, -5, .5, 7]), path=over(*[(g, x, y, WL + .12, b) for g, x, y, b in ((3.80, 1010, 3560, 0), (3.93, 890, 3200, 0), (4.02, 800, 3085, -3), (4.12, 700, 3075, -6), (4.30, 590, 3180, -6))]))]                 # no aircraft: only his photos show them (Nathan, December 30)

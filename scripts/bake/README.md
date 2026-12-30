@@ -240,6 +240,10 @@ What `rich` adds to format 2:
 | `rich.domes` | how many photographed skies the place has: `sky.webp`, `sky2.webp` and so on. Made from `sky_from` and the list `skies` in the settings, which has the same form |
 | `spots[].mood` | another hour at this spot: `{sky, light, dome}`, values that replace those of the place, and which photographed sky (0 is the first). The camera blends from one to the next on its way |
 | `rich.sky.air`, `rich.sky.photo` | `[red, green, blue]`, by which the photographed sky and the pictures from the air are multiplied, also inside a `mood`. A photographed sky always arrives as bright as day, so a night needs both: about `air [.05, .06, .10]`, `photo [.10, .11, .18]`, `windows .6`, `land [.10, .11, .16]`, `leaf [.5, .55, .7]`, `light.sun [.02, .02, .03]`, `light.sky [.05, .06, .10]`. Blue hour: `air [.8, .75, .8]`, `photo [.45, .42, .5]`, `windows .38`, `light.sky [.20, .22, .34]` |
+| `rich.glass` | 0 to 1, for a city of glass towers by day: neighboring panes hardly differ, they mirror more sky, and slim fins and pale floors divide them. 0 when left out |
+| `rich.waves` | how steep the ripples of the water are, 1 when left out. Above 1 they also glitter in lanes |
+| `rich.apron` | the color of an airfield's concrete and asphalt by day, gray when left out |
+| `rich.sky.water` | a color the sky's reflection in the water is multiplied with, less so far away |
 | `rich.sky.dusk` | 0 to 1, how far the street lamps and bulbs are on, also inside a `mood`. They follow `windows`, the share of lit windows, when it is left out |
 | `light.sun`, `light.sky` | how strong the light of the sun and of the sky is, red, green and blue |
 | `spots[].mirrorBelow`, `spots[].streaks`, `spots[].minLens` | from how high up the water still mirrors (`[full, none]` in metres above it), how far lights are drawn out over dark water, as a share of the picture (.22), and the tightest lens the scene may use there, in degrees |

@@ -108,12 +108,12 @@ export const sky = {
 };
 
 /** Water seen from above or from its edge. on: how much of the real reflection there is; the rest is the sky alone. */
-const WATER = /* glsl */`uniform vec3 uDeep, uDeep2, uBank, uShallow, uGlint; uniform float uLow01, uStreak; uniform sampler2D uMirror; uniform vec2 uRes, uZoom;
+const WATER = /* glsl */`uniform vec3 uDeep, uDeep2, uBank, uShallow, uGlint, uWater; uniform float uLow01, uStreak, uWaves; uniform sampler2D uMirror; uniform vec2 uRes, uZoom;
   vec3 waves(vec2 m, float d) {
     vec2 r = (texture(uNoise, m / vec2(260., 150.)).rg - .5) * .5 + (texture(uNoise, m / vec2(58., 34.) + .37).gb - .5) + (texture(uNoise, m / vec2(17., 11.)).ba - .5) * .7 + (texture(uNoise, m / vec2(5.1, 3.7) + .11).ba - .5) * .45 * smoothstep(260., 40., d);
     float calm = mix(1., .25, smoothstep(300., 5000., d)) * (.55 + .9 * texture(uNoise, m / 940. + .6).r); // smooth lanes between rougher ones
     if (uCam > .5) { r = (texture(uNoise, m / vec2(58., 34.) + .37).gb - .5) * .16 + (texture(uNoise, m / vec2(17., 11.)).ba - .5) * .30 + (texture(uNoise, m / vec2(5.1, 3.7) + .11).ba - .5) * .42 * smoothstep(400., 60., d) + (texture(uNoise, mat2(.8, .6, -.6, .8) * m / vec2(1.9, 1.3)).ba - .5) * .34 * smoothstep(90., 10., d); calm *= .62; }
-    return normalize(vec3(r.x * .055 * calm, 1., r.y * .055 * calm));
+    calm *= uWaves; return normalize(vec3(r.x * .055 * calm, 1., r.y * .055 * calm));
   }
   vec3 waterAt(vec2 m, vec3 rel, float s, float on) {
     float d = length(rel) * 100.; vec3 v = normalize(rel), n = waves(m, d), R = reflect(v, n); R.y = abs(R.y);
@@ -127,11 +127,13 @@ const WATER = /* glsl */`uniform vec3 uDeep, uDeep2, uBank, uShallow, uGlint; un
         a = a * .8 + b * .55 * smoothstep(.34, .62, w); }
       sk = mix(sk, a, on);
     }
+    sk *= mix(uWater, vec3(1.), smoothstep(1900., 3900., d) * .8); // the reflected sky, deeper near by
     vec3 deep = mix(uDeep, uDeep2, texture(uNoise, m / 2600.).r); deep = mix(deep, uShallow, .75 * exp(-max(s, 0.) / 9.));
     vec3 c = mix(deep, sk, min(1., f * mix(.75, 1.05, uSky)));
     vec2 q = (texture(uNoise, m / 2.3).ab - .5) + (texture(uNoise, mat2(.8, .6, -.6, .8) * m / 7.9).ba - .5); vec3 g = normalize(vec3(n.x + q.x * .085, 1., n.z + q.y * .085)); // sparks where a small wave happens to face the sun
     float far = smoothstep(60., 1500., d), spark = pow(max(dot(reflect(v, g), normalize(uSun + vec3(0., .02, 0.))), 0.), mix(1400., 260., far));
     c += uGlint * (spark * mix(5., .9, far) + pow(max(dot(R, uSun), 0.), 180.) * .5) * step(-.05, uSun.y) * min(1., f * 9.);
+    if (uWaves > 1.) { float a = texture(uNoise, m / vec2(1.7, .9)).a * .5 + texture(uNoise, m.yx / vec2(.71, 1.3) + .3).b * .5, lane_ = texture(uNoise, m / vec2(90., 37.)).r; c += uGlint * .55 * smoothstep(.54, .63, a) * smoothstep(.36, .56, lane_) * smoothstep(3., 14., d) * smoothstep(900., 120., d); } // small bright faces of the ripples, in drifting lanes
     return c;
   }`;
 export const water = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMask; uniform vec2 uMirrorOn; ${WATER}
@@ -165,7 +167,7 @@ const NIGHT = /* glsl */`uniform sampler2DArray uNight; uniform vec4 uNightBox; 
 /** Lawn as it looks from close by. Shared by the ground and the blades that stand on it, so that they have one color. */
 const LAWN = /* glsl */`vec3 lawnAt(vec2 m, float hue) { float wear = textureLod(uNoise, m / 140., 0.).b * .5 + textureLod(uNoise, m / 31. + .3, 0.).b * .35 + textureLod(uNoise, m / 3.7, 1.).a * .15; return mix(vec3(.088, .132, .034), vec3(.190, .205, .072), smoothstep(.25, .8, wear * .7 + hue * .3)) * mix(vec3(1.), vec3(.58, .60, .68), uCrisp); }`;
 
-export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear, uKind; uniform sampler2DArray uDetail; uniform vec3 uBox; uniform vec2 uReach; uniform float uGrow, uCrown, uEdge, uLow01, uFine, uRich, uShore, uWild, uScrub; uniform vec3 uGrade, uPhoto, uRock; ${CANOPY} uniform sampler2D uPaths, uMask; uniform vec4 uWays, uField, uRun[3], uSharp[4]; uniform vec2 uSharpAt[4], uSheet; uniform vec4 uShineAt[6]; uniform vec3 uShine[6]; ${NIGHT}
+export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear, uKind; uniform sampler2DArray uDetail; uniform vec3 uBox; uniform vec2 uReach; uniform float uGrow, uCrown, uEdge, uLow01, uFine, uRich, uShore, uWild, uScrub; uniform vec3 uGrade, uPhoto, uRock, uApron; ${CANOPY} uniform sampler2D uPaths, uMask; uniform vec4 uWays, uField, uRun[3], uSharp[4]; uniform vec2 uSharpAt[4], uSheet; uniform vec4 uShineAt[6]; uniform vec3 uShine[6]; ${NIGHT}
   vec3 picture(vec2 m, float soft) {
     vec3 c = texture(uMap, m / uSize + .5, soft).rgb;
     vec2 n = vec2(m.x - uBox.x, m.y - (uBox.y - uBox.z)) / max(uBox.z, 1.), e = min(n, 1. - n); vec3 close = texture(uNear, clamp(n, 0., 1.), soft).rgb;
@@ -216,7 +218,7 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
     float wide = smoothstep(2.4, 3.4, w.y), size = field ? 7.6 : 1.5; vec2 slab = floor(m / size), gap = abs(fract(m / size) - .5) * size - size * .5, thin = fwidth(m);                        // gap: 0 at a joint
     float seam = max(smoothstep(thin.x + .015, 0., -gap.x) * min(1., .05 / thin.x), smoothstep(thin.y + .015, 0., -gap.y) * min(1., .05 / thin.y)), one = texture(uNoise, (slab + .5) * vec2(.137, .291)).a;
     stone *= (1. - .50 * seam * mix(.5, 1., wide)) * (1. + (one - .5) * .55 * smoothstep(size, size * .2, max(thin.x, thin.y)) * wide);                                                     // slabs, each a little different, and the joints between them
-    vec3 cool = field ? mix(vec3(1.), vec3(.74, .98, 1.30), smoothstep(.4, .6, uLight.y)) : vec3(1.); // by day the concrete and asphalt of an airfield are gray
+    vec3 cool = field ? mix(vec3(1.), uApron, smoothstep(.4, .6, uLight.y)) : vec3(1.); // by day the concrete and asphalt of an airfield are gray
     if (field) { stone *= .74 * cool; stone *= 1. - .45 * smoothstep(.50, .74, texture(uNoise, m / vec2(37., 11.)).b * .55 + small * .45); }                                                    // fuel and rubber on an apron
     stone *= 1. + (grit.r - .5) * .55 + (grit2.r - .5) * .45; stone *= mix(1., .80, band(w.y, .16, .16, aa) * float(!field));                                                              // the darker border course
     if (uForest.z > .5) stone = mix(vec3(.235, .195, .145), vec3(.36, .31, .24), mid * .6 + small * .4) * (.62 + .5 * grit.r + .35 * grit2.r); // gravel and dirt
@@ -297,7 +299,7 @@ export const cut = {
 export const solid = {
   vertexShader: /* glsl */`in float aFoot; in vec4 aN, aC, aFace, aInfo; uniform float uEx; out vec3 vM, vRel, vN; out float vUp, vOpen; flat out vec4 vC, vFace, vInfo; flat out vec3 vStart;
     void main() { vM = vStart = position; vN = aN.xyz; vFace = aFace; vOpen = aFace.w; vC = aC; vInfo = aInfo; vUp = position.y - aFoot; vec4 w = ${POINT}; vRel = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: /* glsl */`in vec3 vM, vRel, vN; in float vUp, vOpen; flat in vec4 vC, vFace, vInfo; flat in vec3 vStart; uniform float uWindows, uRich; uniform sampler2DArray uScan; uniform sampler2D uMirror; uniform vec4 uWall, uMural, uFlood[6], uFloodLow[6]; uniform vec3 uFloodHigh[6]; uniform vec4 uPitch[4], uPitchSize[4]; uniform vec2 uRes; ${NIGHT}
+  fragmentShader: /* glsl */`in vec3 vM, vRel, vN; in float vUp, vOpen; flat in vec4 vC, vFace, vInfo; flat in vec3 vStart; uniform float uWindows, uRich, uGlass; uniform sampler2DArray uScan; uniform sampler2D uMirror; uniform vec4 uWall, uMural, uFlood[6], uFloodLow[6]; uniform vec3 uFloodHigh[6]; uniform vec4 uPitch[4], uPitchSize[4]; uniform vec2 uRes; ${NIGHT}
     /** A photo scan laid around a shape from three sides. x: light and dark, y: worn. bump: which way its grain leans. */
     vec2 wrap(vec3 m, vec3 N, float size, float layer, out vec3 bump) { vec3 w = pow(abs(N), vec3(5.)); w /= w.x + w.y + w.z; vec4 x = texture(uScan, vec3(m.zy / size, layer)), y = texture(uScan, vec3(m.xz / size + .37, layer)), z = texture(uScan, vec3(m.xy / size + .71, layer)); x.zw -= .5; y.zw -= .5; z.zw -= .5;
       bump = (vec3(0., x.w, x.z) * w.x + vec3(y.z, 0., -y.w) * w.y + vec3(z.z, z.w, 0.) * w.z) * 2.; return x.xy * w.x + y.xy * w.y + z.xy * w.z; }
@@ -385,18 +387,21 @@ export const solid = {
         c = mix(c, c * mix(.42, .9, sunIn), (hole - pane) * clear);                                                              // the reveal
         float bar = curtain ? 0. : uRich > .5 ? max(max(smoothstep(.022 + aa.x, .022, abs(back.x)) * step(1., mod(seed, 4.)), smoothstep(.020 + aa.y, .020, abs(back.y - .06)) * step(1., mod(seed, 3.))), max(smoothstep(half_.x - .022 - aa.x, half_.x - .022, abs(back.x)), smoothstep(half_.y - .022 - aa.y, half_.y - .022, abs(back.y)))) * clear : max(smoothstep(.02 + aa.x, .02, abs(back.x)), smoothstep(.016 + aa.y, .016, abs(back.y - .06))) * clear; // the frame's cross bars
         vec3 room_ = mix(vec3(.018, .021, .026), vec3(.24, .22, .19), step(.62, r1) * smoothstep(half_.y * (r2 * 2. - 1.), half_.y * (r2 * 2. - 1.) + .03, back.y)) * (sky * 1.2 + sun * lit * sunIn * .35); // some blinds are half down
-        vec3 M = normalize(NW + (vec3(r1, r2, hash(vec3(id, seed + 3.))) - .5) * (curtain ? .035 : .02) * clear); vec3 R = reflect(V, M); float f0 = curtain ? uRich > .5 ? .30 : .16 : .07, fr = f0 + (1. - f0) * pow(1. - clamp(-dot(V, M), 0., 1.), 5.);
-        vec3 seen = around(R, .12); seen = mix(seen, seen * vec3(.32, .33, .36), smoothstep(.12, -.06, R.y - .25 * (1. - low)));       // streets and other buildings near the horizon are darker than sky
+        vec3 M = normalize(NW + (vec3(r1, r2, hash(vec3(id, seed + 3.))) - .5) * (curtain ? mix(.035, .012, uGlass) : .02) * clear); vec3 R = reflect(V, M); float f0 = curtain ? uRich > .5 ? mix(.30, .50, uGlass) : .16 : mix(.07, .20, uGlass), fr = f0 + (1. - f0) * pow(1. - clamp(-dot(V, M), 0., 1.), 5.);
+        vec3 seen = around(R, .12); seen = mix(seen, seen * mix(vec3(.32, .33, .36), vec3(.55, .56, .58), curtain ? uGlass : 0.), smoothstep(.12, -.06, R.y - .25 * (1. - low))); if (uGlass > 0.) { float g1 = dot(seen, vec3(.3, .6, .1)); seen = mix(seen, max(mix(vec3(g1), seen, .6) * 1.25, sky * (.20 + .42 * smoothstep(-.1, .6, R.y))), uGlass); }       // streets and other buildings near the horizon are darker than sky
         if (curtain) room_ = base * .16 * (sky + sun * lit * .3); float inside = 1., spandrel = 0.;
         if (uRich > .5) { // what is behind the glass: a room with its walls, floor and ceiling lamps, where the eye is near enough
-          float in_ = clear * smoothstep(420., 220., d), tone_ = hash(vec3(id, seed + 5.)); vec3 to = vec3(dot(V.xz, T), V.y, max(-dot(V, NW), .05)), size = vec3(cell * (curtain ? vec2(2., 1.) : vec2(1.)), 4.5); vec2 at = back * cell; vec3 t3 = vec3((sign(to.x) * size.x * .5 - at.x) / (abs(to.x) < 1e-3 ? 1e-3 : to.x), (sign(to.y) * size.y * .5 - at.y) / (abs(to.y) < 1e-3 ? 1e-3 : to.y), size.z / to.z); float t = max(min(t3.x, min(t3.y, t3.z)), 0.); vec3 hit = vec3(at, 0.) + to * t;
+          float in_ = clear * smoothstep(420., 220., d), tone_ = mix(hash(vec3(id, seed + 5.)), .5, curtain ? uGlass * .75 : 0.); vec3 to = vec3(dot(V.xz, T), V.y, max(-dot(V, NW), .05)), size = vec3(cell * (curtain ? vec2(2., 1.) : vec2(1.)), 4.5); vec2 at = back * cell; vec3 t3 = vec3((sign(to.x) * size.x * .5 - at.x) / (abs(to.x) < 1e-3 ? 1e-3 : to.x), (sign(to.y) * size.y * .5 - at.y) / (abs(to.y) < 1e-3 ? 1e-3 : to.y), size.z / to.z); float t = max(min(t3.x, min(t3.y, t3.z)), 0.); vec3 hit = vec3(at, 0.) + to * t;
           bool over = t3.y <= min(t3.x, t3.z), rear = t3.z < min(t3.x, t3.y); float lamp = over && to.y > 0. ? smoothstep(.10, .04, abs(fract(hit.z / 2.2) - .5)) * smoothstep(size.x * .42, size.x * .36, abs(hit.x)) : 0., deepness = hit.z / size.z;
           vec3 paint = mix(vec3(.50, .47, .42), vec3(.34, .36, .38), tone_) * (over ? to.y > 0. ? 1.25 : .42 : rear ? .9 : .72); float things = rear || !over ? smoothstep(-.10, -.16, hit.y / size.y + .24 * step(.35, hash(vec3(floor(hit.x * 1.3 + hit.z * 1.1), id.x, seed)))) : 0.; paint *= 1. - .6 * things;
-          float blind = step(.55, r1) * smoothstep(-.01, .01, back.y / half_.y - (r2 * 1.7 - .9)); vec3 slat = vec3(.55, .52, .47) * (.80 + .2 * step(.5, fract(back.y * cell.y / .10))); vec3 day = paint * sky * (.34 * exp(-deepness * 2.2) + .03) + paint * lamp * .25; day = mix(day, slat * (sky * .62 + sun * lit * sunIn * .5), blind);
+          float blind = step(.55, r1) * smoothstep(-.01, .01, back.y / half_.y - (r2 * 1.7 - .9)) * (curtain ? 1. - .84 * uGlass : 1.); vec3 slat = vec3(.55, .52, .47) * (.80 + .2 * step(.5, fract(back.y * cell.y / .10))); vec3 day = paint * sky * (.34 * exp(-deepness * 2.2) + .03) + paint * lamp * .25; day = mix(day, slat * (sky * .62 + sun * lit * sunIn * .5), blind);
           room_ = mix(room_, day, in_); inside = mix(1., mix(dot(paint, vec3(.8)) * (.55 + .75 * smoothstep(-.5, .5, hit.y / size.y)) + lamp * 2.2, .55 + .15 * step(.5, fract(back.y * cell.y / .10)), blind), in_); inside *= .30 + .70 * tone_;
           if (curtain) { spandrel = smoothstep(.27 + aa.y, .27, f.y + .5) * step(.35, fract(seed * .37)); vec3 tint = mod(seed, 3.) < 1. ? vec3(.80, .95, 1.05) : mod(seed, 3.) < 2. ? vec3(1.) : vec3(1.08, 1., .88); seen *= tint * (.88 + .24 * tone_); room_ = mix(room_, base * (sky + sun * lit * .5) * .8, spandrel); }
         }
         vec3 g_ = mix(room_, seen, fr) ; g_ = mix(g_, (uRich > .5 ? mod(seed, 7.) < 3. ? vec3(.50, .49, .46) : mod(seed, 7.) < 5. ? vec3(.045, .045, .05) : vec3(.16, .12, .09) : base) * (sky + sun * lit * sunIn) * 1.1, bar * .8); c = mix(c, g_, glass);
+        if (curtain && uGlass > 0.) { // slim fins stand out between the panes, wider the more they are seen from the side, and in some towers a pale edge of concrete at every floor
+          float side_ = abs(dot(V.xz, T)) / max(-dot(V, NW), .12), fat = min(.045 + .055 * side_, .30), fin = max(smoothstep(fat + aa.x, fat, .5 + f.x), smoothstep(fat * .4 + aa.x, fat * .4, .5 - f.x)) * mix(1., .55, smoothstep(.2, .9, w.x)), way = mod(seed, 4.); vec3 lit_ = sky + sun * lit * .8, metal_ = way < 1. ? vec3(.30, .27, .23) : way < 2. ? vec3(.10, .105, .115) : way < 3. ? vec3(.24, .25, .26) : vec3(.15, .12, .095);
+          float slab = way < 1. || way >= 2. && way < 3. ? smoothstep(.13 + aa.y, .13, .5 + f.y) : 0.; c = mix(c, metal_ * lit_, fin * .85 * uGlass); c = mix(c, vec3(.44, .425, .395) * lit_, slab * uGlass); glass *= 1. - max(fin * .85, slab) * uGlass; }
         vec3 S = reflect(V, M); c += sun * shade * glass * smoothstep(.9985, .9998, dot(S, uLight)) * 6.;
         float on = step(1. - uWindows * (uRich > .5 && curtain ? .45 : 1.), r1) * (.45 + .55 * r2); lampOn = glass * (1. - bar) * mix(uWindows * .72, on, clear); glow = mix(vec3(1., .66, .33), vec3(.95, .88, .74), step(.72, hash(vec3(seed, id.y, 7.))));
         glow *= mix(1., .55 + .7 * smoothstep(-half_.y, half_.y, back.y), clear);                                                 // brighter toward the ceiling lamps
