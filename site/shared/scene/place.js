@@ -115,7 +115,7 @@ function forDevice(meta, hd) {
   meta.models = meta.models.filter(m => hd || !m.hd).map(m => hd || !m.lite ? m : { ...m, file: m.lite }); return meta;
 }
 /** The files a place needs besides place.json. hd: the larger ground pictures, which only computers get. */
-const filesOf = (meta, hd) => ({ bin: meta.rich?.lite && !hd ? 'place-lite.bin' : 'place.bin', paths: meta.rich && (hd ? 'paths-hd.webp' : 'paths.webp'), ground: hd ? 'ground-hd.webp' : 'ground.webp', near: meta.near && (hd ? 'near-hd.webp' : 'near.webp'), far: meta.far && 'far.webp', dome: meta.rich?.dome && (hd ? 'sky-hd.webp' : 'sky.webp'), kind: meta.near && 'kind.png',
+const filesOf = (meta, hd) => ({ bin: meta.rich?.lite && !hd ? 'place-lite.bin' : 'place.bin', paths: meta.rich && (hd ? 'paths-hd.webp' : 'paths.webp'), ground: hd ? 'ground-hd.webp' : 'ground.webp', near: meta.near && (hd ? 'near-hd.webp' : 'near.webp'), far: meta.far && 'far.webp', dome: meta.rich?.dome && (hd ? 'sky-hd.webp' : 'sky.webp'), ...Object.fromEntries([2, 3, 4].filter(k => k <= (meta.rich?.domes ?? 1)).map(k => [`dome${k}`, `sky${k}${hd ? '-hd' : ''}.webp`])), kind: meta.near && 'kind.png',
   water: meta.water && 'water.png', blocks: meta.buildings && (meta.rich?.lite && !hd ? 'buildings-lite.bin' : 'buildings.bin') });
 
 /** Bring a place's files into the browser's cache, one at a time and behind everything else, so that showing it later starts at once. */
@@ -141,7 +141,7 @@ export async function readPlace(url, signal, hd) {
     models: Promise.all((meta.models ?? []).map(async m => ({ ...m, ...await (once[m.file] ??= get(m.file, 'arrayBuffer').then(readModel)) }))) };
   const keys = Object.keys(wanted), got = await Promise.allSettled(Object.values(wanted)), files = {};
   got.forEach((r, i) => { files[keys[i]] = r.value || null; });
-  const close = () => { for (const k of ['ground', 'near', 'far', 'water', 'kind', 'paths', 'dome']) files[k]?.close?.(); };
+  const close = () => { for (const k of ['ground', 'near', 'far', 'water', 'kind', 'paths', 'dome', 'dome2', 'dome3', 'dome4']) files[k]?.close?.(); };
   try {
     const failed = got.find(r => r.status === 'rejected'); if (failed) throw failed.reason;
     const { bin } = files, [gw, gh] = meta.grid, fn = meta.far?.n ?? 0, tn = meta.trees?.count ?? 0;

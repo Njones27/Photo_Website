@@ -3,11 +3,11 @@
 export const U = .01; // 1 scene unit = 100 m
 export const COMMON = /* glsl */`
   precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray;
-  uniform vec3 uSun, uLight, uLow, uMid, uHigh, uGlow, uTint, uSunC, uAmbC, uCloudLit, uCloudDark; uniform float uSky, uGlowAmount, uHazeM, uSize, uStars, uCam; uniform sampler2D uNoise, uCloudMap, uEnv;
+  uniform vec3 uSun, uLight, uLow, uMid, uHigh, uGlow, uTint, uSunC, uAmbC, uCloudLit, uCloudDark, uAir; uniform float uSky, uGlowAmount, uHazeM, uSize, uStars, uCam, uDomes; uniform sampler2D uNoise, uCloudMap, uCloudMap2, uEnv;
   uniform sampler2DShadow uShadeNear, uShadeAll; uniform mat4 uToNear, uToAll; uniform vec2 uShadeOn;
   vec2 onMap(vec3 d) { return vec2(atan(d.x, d.z) / 6.2831853 + .5, sqrt(clamp(asin(clamp(d.y, 0., 1.)) / 1.5707963, 0., 1.))); }
   /** uCam 1: the sky is a photograph, see dev/skies.py, and shaders write light instead of display values, as its root of 2.2. The last pass develops it as a camera would. */
-  vec3 dome(vec3 d, float soft) { return pow(textureLod(uCloudMap, onMap(d), soft).rgb, vec3(1.0909)) * 2.2579; }
+  vec3 dome(vec3 d, float soft) { vec3 c = pow(textureLod(uCloudMap, onMap(d), soft).rgb, vec3(1.0909)); if (uDomes > 0.) c = mix(c, pow(textureLod(uCloudMap2, onMap(d), soft).rgb, vec3(1.0909)), uDomes); return c * 2.2579 * uAir; }      // two skies on the way between hours
   vec3 skyAt(vec3 d) {
     if (uCam > .5) return dome(normalize(vec3(d.x, max(d.y, .02), d.z)), 5.);
     float y = max(d.y, 0.);
@@ -134,8 +134,8 @@ export const water = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMas
 export const pools = /* glsl */`in vec3 vM; in vec3 vRel; uniform vec2 uMirrorOn; ${WATER}
   void main() { vec3 c = waterAt(vec2(vM.x, -vM.z), vRel, 14., uMirrorOn.x * smoothstep(1.2, .4, abs(vM.y - uMirrorOn.y))); outC = vec4(haze(c, vRel), 1.); }`;
 
-export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; uniform float uFarSize, uOpen; uniform vec3 uDeep, uDeep2;
-  void main() { vec3 c = texture(uMap, vec2(vM.x, -vM.z) / uFarSize + .5).rgb;
+export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; uniform vec3 uPhoto; uniform float uFarSize, uOpen; uniform vec3 uDeep, uDeep2;
+  void main() { vec3 c = texture(uMap, vec2(vM.x, -vM.z) / uFarSize + .5).rgb * uPhoto;
     if (uOpen > 0. && vM.y < -1.) { // a sea or great lake carries on past the block
       vec3 v = normalize(vRel), sk = cloudy(vec3(v.x, abs(v.y), v.z), 3.); c = mix(c, mix(mix(uDeep, uDeep2, .5), sk, min(1., (.025 + .975 * pow(1. - min(abs(v.y), 1.), 5.)) * 1.05)), smoothstep(-1., -2., vM.y));
     }
@@ -144,7 +144,7 @@ export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; 
 /** Lawn as it looks from close by. Shared by the ground and the blades that stand on it, so that they have one color. */
 const LAWN = /* glsl */`vec3 lawnAt(vec2 m, float hue) { float wear = textureLod(uNoise, m / 140., 0.).b * .5 + textureLod(uNoise, m / 31. + .3, 0.).b * .35 + textureLod(uNoise, m / 3.7, 1.).a * .15; return mix(vec3(.088, .132, .034), vec3(.190, .205, .072), smoothstep(.25, .8, wear * .7 + hue * .3)); }`;
 
-export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear, uKind; uniform sampler2DArray uDetail; uniform vec3 uBox; uniform vec2 uReach; uniform float uGrow, uCrown, uEdge, uLow01, uFine, uRich, uShore; uniform vec3 uGrade; uniform sampler2D uPaths, uMask; uniform vec4 uWays, uField, uRun[3], uSharp[4]; uniform vec2 uSharpAt[4], uSheet;
+export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear, uKind; uniform sampler2DArray uDetail; uniform vec3 uBox; uniform vec2 uReach; uniform float uGrow, uCrown, uEdge, uLow01, uFine, uRich, uShore; uniform vec3 uGrade, uPhoto; uniform sampler2D uPaths, uMask; uniform vec4 uWays, uField, uRun[3], uSharp[4]; uniform vec2 uSharpAt[4], uSheet;
   vec3 picture(vec2 m, float soft) {
     vec3 c = texture(uMap, m / uSize + .5, soft).rgb;
     vec2 n = vec2(m.x - uBox.x, m.y - (uBox.y - uBox.z)) / max(uBox.z, 1.), e = min(n, 1. - n); vec3 close = texture(uNear, clamp(n, 0., 1.), soft).rgb;
@@ -209,12 +209,12 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
   }
   /** The picture has a pixel for every half metre or two. Closer than that, the real material takes over the detail and the picture keeps the color. */
   vec3 underfoot(vec2 m, vec3 plain, float d) {
-    int made = 0; float on = 0.; if (uRich > .5 && uBox.z > 0.) { made = kindAt(m, picture(m, 3.)); vec3 b = built(m, plain, d, made, on); plain = mix(plain, b, on); if (on < .05) made = 0; }
+    int made = 0; float on = 0.; plain *= uPhoto; if (uRich > .5 && uBox.z > 0.) { made = kindAt(m, picture(m, 3.)); vec3 b = built(m, plain, d, made, on); plain = mix(plain, b, on); if (on < .05) made = 0; }
     float near = smoothstep(uReach.y, uReach.x, d); if (near <= 0.) return plain;
     float low = uLow01 * smoothstep(420., 40., d);
     vec2 wob = (texture(uNoise, m / 21.).ba - .5) * 3. + (texture(uNoise, m / 5.3 + .2).ba - .5) * 1.2;
-    vec3 c = made > 0 ? plain : mix(plain, picture(m + wob * uFine, 0.), low), soft = picture(m, 3.); if (made == 0) c = max(c + (c - soft) * .22 * near, c * .75);
-    int k = made > 0 ? made : kindAt(m, soft); float layer = float(k - 1), rough = k == 1 ? 1. : k == 2 ? 1.15 : k == 5 ? 1.2 : k == 6 ? mix(.55, .45, step(1., float(made))) : k == 3 ? .8 : .9;
+    vec3 c = made > 0 ? plain : mix(plain, picture(m + wob * uFine, 0.) * uPhoto, low), soft_ = picture(m, 3.), soft = soft_ * uPhoto; if (made == 0) c = max(c + (c - soft) * .22 * near, c * .75);
+    int k = made > 0 ? made : kindAt(m, soft_); float layer = float(k - 1), rough = k == 1 ? 1. : k == 2 ? 1.15 : k == 5 ? 1.2 : k == 6 ? mix(.55, .45, step(1., float(made))) : k == 3 ? .8 : .9;
     vec4 a = loose(m / 2.9, layer, m), b = loose(mat2(.6, .8, -.8, .6) * m / 11.3, layer, m + 31.), e = texture(uDetail, vec3(mat2(.8, -.6, .6, .8) * m / 41., layer)); // each size fades by itself once its grains are smaller than a pixel
     float l = (a.r - .5) * 1.15 + (b.r - .5) * .6 + (e.r - .5) * .45, tint = (a.g - .5) * .45 + (b.g - .5) * .4 + (e.g - .5) * .3;
     vec2 slope = (a.ba - .5) * 1.1 + (mat2(.6, -.8, .8, .6) * (b.ba - .5)) * .8; vec2 s = normalize(vec2(uLight.x, -uLight.z) + 1e-5);
@@ -257,18 +257,18 @@ export const solid = {
     float line(float x, float every, float wide) { float f = abs(fract(x / every + .5) - .5) * every, w = fwidth(x) + 1e-4; return smoothstep(wide + w, wide, f) * smoothstep(every * .55, every * .18, w); } // a joint, gone before it would flicker
     void main() {
       int kind = int(vC.a + .5), flags = int(vInfo.z + .5); vec3 V = normalize(vRel), N = normalize(vN), base = vC.rgb / 255.; base *= base; bool turf = kind == 38; if (turf) { kind = 0; vec2 m = vec2(vM.x, -vM.z); float tuft = texture(uNoise, m / 9.3 + .7).a * .30 + texture(uNoise, m / 2.3).a * .34 + texture(uNoise, m / .87 + .2).a * .36; base = lawnAt(m, .5) * (.52 + .96 * tuft); base = mix(base, vec3(.175, .165, .072) * (.7 + .6 * tuft), smoothstep(.56, .70, texture(uNoise, m / 17. + .15).b * .6 + tuft * .4) * .55); } vec3 grown = base;
-      bool statue = kind == 37, lamplit = kind == 35 || statue, spray = kind == 36; if (statue) kind = 14; else if (lamplit) kind = 11; else if (spray) kind = 14;
-      bool wall = kind < 10 && vFace.z > 0.; vec2 face = vFace.xy / 32767.;
+      bool painted = kind > 49, astro = kind == 39; float gloss = float(kind - 50) / 13.; if (painted || astro) kind = 14; bool statue = kind == 37, lamplit = kind == 35 || statue, spray = kind == 36; if (statue) kind = 14; else if (lamplit) kind = 11; else if (spray) kind = 14;
+      bool wall = kind < 10 && vFace.z > 0.; vec3 flat_ = N; vec2 face = vFace.xy / 32767.;
       if (kind == 10 && vInfo.w > .5) { vec3 g = normalize(cross(dFdx(vM), dFdy(vM))); if (abs(g.y) < .5) { N = vec3(face.x, 0., face.y); kind = 3; } }                       // the inside of a raised roof edge
       else if (wall && (flags & 4) == 0) N = normalize(vec3(face.x, vN.y / max(length(vN.xz), .01), face.y));                                                             // walls use their stored direction, which stays steady through a long lens
-      if (dot(N, V) > 0. && !wall) N = -N;
+      if (dot(N, V) > 0. && !wall) N = -N; flat_ = N;
       float d = length(vRel) * 100., low = smoothstep(0., 24., vUp), seed = vInfo.x, rough = .9, shine = .04, glass = 0., lampOn = 0., foot = 1., open_ = !wall && kind > 10 && vOpen > 0. ? vOpen / 32767. : 1.; open_ *= open_ * .35 + .65; vec3 glow = vec3(0.);
       vec2 T = wall ? vec2(-face.y, face.x) : normalize(vec2(-N.z, N.x) + 1e-5); float along = wall ? dot(vM.xz - vStart.xz, T) : dot(vM.xz, T), shade = sunny(vM, N);
       along = abs(along); vec2 g = vec2(along, vUp);
       float grime = texture(uNoise, vec2(along, vUp * .35) / 61. + seed * .13).b, fine = texture(uNoise, g / 7.3 + seed * .31).a;
       float close = uRich > .5 ? smoothstep(900., 60., d) : 0.; vec3 bump = vec3(0.); vec2 worn = vec2(.5);
-      if (uRich > .5 && wall && kind < 4) { // a wall of brick, stone or concrete as a camera saw one
-        vec4 a = texture(uScan, vec3(g / (kind == 1 ? 2.2 : 3.4) + seed * .37, kind == 1 ? 3. : kind == 3 ? 1. : 0.)), b = texture(uScan, vec3(g.yx / 13.7 + seed * .13, 0.)); base *= 1. + close * ((a.r - .5) * (kind == 1 ? 1.5 : 1.1) + (b.r - .5) * .7); base *= mix(vec3(1.), vec3(.86, .80, .72), clamp((b.g - .5) * 2.4, 0., 1.) * .6); N = normalize(N + (vec3(T.x, 0., T.y) * (a.b - .5) + vec3(0., 1., 0.) * (a.a - .5)) * 1.5 * close); rough = .85; }
+      if (uRich > .5 && (wall ? kind < 4 : kind == 1 && abs(N.y) < .5)) { // a wall of brick, stone or concrete as a camera saw one
+        vec4 a = texture(uScan, vec3(g / (kind == 1 ? wall ? 2.2 : 1.3 : 3.4) + seed * .37, kind == 1 ? 3. : kind == 3 ? 1. : 0.)), b = texture(uScan, vec3(g.yx / 13.7 + seed * .13, 0.)); base *= 1. + close * ((a.r - .5) * (kind == 1 ? 1.5 : 1.1) + (b.r - .5) * .7); base *= mix(vec3(1.), vec3(.86, .80, .72), clamp((b.g - .5) * 2.4, 0., 1.) * .6); N = normalize(N + (vec3(T.x, 0., T.y) * (a.b - .5) + vec3(0., 1., 0.) * (a.a - .5)) * 1.5 * close); rough = .85; }
       if (kind == 1 && uRich > .5) {} else if (kind == 1) { float course = line(g.y, .32, .03), row = floor(g.y / .32), joint = line(g.x + mod(row, 2.) * .42, .84, .03); base *= (.84 + .32 * mix(.5, hash(vec3(floor((g.x + mod(row, 2.) * .42) / .84), row, seed)), smoothstep(.4, .1, fwidth(g.y)))) * (1. - .22 * max(course, joint)); }
       else if (kind == 2) { float row = floor(g.y / .9), j = max(line(g.y, .9, .025), line(g.x + mod(row, 2.) * .8, 1.6, .025)); base *= (.965 + .07 * hash(vec3(floor((g.x + mod(row, 2.) * .8) / 1.6), row, seed)) * smoothstep(.6, .15, fwidth(g.y))) * (1. - .13 * j); rough = .75; }
       else if (kind == 3) { base *= 1. - .22 * max(line(g.y, vInfo.y * .1, .04), line(g.x, 6., .03)); rough = .8; }
@@ -296,7 +296,7 @@ export const solid = {
           else if (!plain && abs(N.y) < .3 && vM.y > -50. && vUp > -90.) { float row = vM.y / .062, line_ = floor(row), across = dot(vM.xz, T) / .021, word = hash(vec3(floor(across / 13.), line_, 3.)); float px = fwidth(row); // the names: rows of small cut letters, not readable, five to a line
             float letter = step(.18, hash(vec3(floor(across), line_, 9.))) * step(.12, word) * smoothstep(.12, .3, fract(row)) * smoothstep(.88, .7, fract(row)), stroke = .55 + .45 * step(.5, hash(vec3(floor(across * 2.), floor(row * 4.), 5.))); float part = smoothstep(.0, .04, abs(fract(dot(vM.xz, T) / 1.02) - .5) - .035); base += vec3(.16, .155, .145) * mix(.30, letter * stroke, smoothstep(1.1, .25, px)) * part * smoothstep(.04, .10, open_) * smoothstep(60., 14., d); } } } // polished black granite
       else if (kind == 11) { base *= 1. - .10 * line(g.y, 1.2, .02); rough = .45; shine = .05; } else if (kind == 12) { rough = .03; glass = 1.; } else if (kind == 24) { // glass from floor to ceiling, in a frame of white steel
-        float fw = max(fwidth(g.x), fwidth(vUp)), frame = max(line(g.x, 1.55, .045), max(line(vUp - .9, 2.05, .045), line(g.x, 6.2, .10))), one = hash(vec3(floor(g.x / 1.55 + .5), floor((vUp - .9) / 2.05 + .5), 3.)); frame = max(frame, .10); kind = frame > .5 ? 14 : 12; base = mix(base * (.6 + .8 * one * smoothstep(.8, .1, fw)), vec3(.66, .65, .62), frame); rough = mix(.03, .4, frame); glass = 1. - frame; } else if (kind == 13) { rough = .25; shine = .6; } else if (kind == 14) { rough = .35; }
+        float fw = max(fwidth(g.x), fwidth(vUp)), frame = max(line(g.x, 1.55, .045), max(line(vUp - .9, 2.05, .045), line(g.x, 6.2, .10))), one = hash(vec3(floor(g.x / 1.55 + .5), floor((vUp - .9) / 2.05 + .5), 3.)); frame = max(frame, .10); kind = frame > .5 ? 14 : 12; base = mix(base * (.6 + .8 * one * smoothstep(.8, .1, fw)), vec3(.66, .65, .62), frame); rough = mix(.03, .4, frame); glass = 1. - frame; } else if (kind == 13) { rough = .25; shine = .6; } else if (kind == 14) { rough = .35; if (painted) { rough = mix(.92, .14, gloss); shine = mix(.02, .06, gloss); vec2 s1 = wrap(vM, N, 1.7, 0., bump); base *= 1. + (s1.x - .5) * mix(.9, .25, gloss) * close; } if (astro) { rough = .95; shine = .01; vec2 m = vM.xz; float tuft = texture(uNoise, m / 1.1).a * .5 + texture(uNoise, m / .37 + .3).a * .5, pass = texture(uNoise, m / 47.).b; base *= (.66 + .68 * mix(.5, tuft, smoothstep(140., 20., d))) * (.92 + .16 * pass) * (1. - .05 * step(.5, fract(m.x / 9.2))); N = normalize(N + vec3(tuft - .5, 0., .5 - tuft) * .25 * smoothstep(40., 6., d)); } }
       if (uRich > .5 && wall && vFace.w > 40.) { // what gives a plain wall its scale: a cornice, a base of heavier stone, and bands between floors
         float under = vFace.w * .1 - vUp, px = fwidth(vUp) + .02, storey = vInfo.y * .1, keep = smoothstep(1.6, .3, px); float lip = smoothstep(1.0 + px, 1.0, under), gap = smoothstep(1.0, 1.0 + px, under) * smoothstep(1.7 + px, 1.5, under), belt = smoothstep(.22 + px, .22, abs(vUp - storey * 1.35)), shadowed = smoothstep(.22, .22 + px, storey * 1.35 - vUp) * smoothstep(.75 + px, .6, storey * 1.35 - vUp);
         if (kind != 4 && kind != 5) { base *= 1. + keep * (.16 * lip - .42 * gap + .14 * belt - .26 * shadowed); if (vUp < storey * 1.3) base *= 1. - .16 * keep * max(line(vUp, .75, .05), 0.); }
@@ -322,20 +322,29 @@ export const solid = {
         if (len < 1.6) half_ = vec2(0.);
         float clear = 1. - smoothstep(.22, .6, max(w.x, w.y)), deep = curtain ? .06 : .28;
         // where the line of sight meets the pane behind the opening, and whether the sun gets there past the edge
-        vec2 view = vec2(dot(V.xz, T), V.y) / max(-dot(V, N), .12) * deep / cell, back = f + view * smoothstep(.3, .05, max(w.x, w.y)); vec2 ray = vec2(dot(uLight.xz, T), uLight.y) / max(dot(uLight, N), .08) * deep / cell;
+        vec3 NW = uRich > .5 ? flat_ : N; vec2 view = vec2(dot(V.xz, T), V.y) / max(-dot(V, NW), .12) * deep / cell, back = f + view * smoothstep(.3, .05, max(w.x, w.y)); vec2 ray = vec2(dot(uLight.xz, T), uLight.y) / max(dot(uLight, NW), .08) * deep / cell;
         vec2 aa = w * .6 + .004, o2 = smoothstep(half_ + aa, half_ - aa, abs(f)), i2 = smoothstep(half_ + aa, half_ - aa, abs(back)), s2 = smoothstep(half_ + aa, half_ - aa, abs(back + ray)); float hole = o2.x * o2.y, pane = hole * i2.x * i2.y, sunIn = s2.x * s2.y;
         float r1 = hash(vec3(id, seed)), r2 = hash(vec3(id.yx, seed + 9.)); glass = mix(half_.x * half_.y * 4. * .92, pane, clear);
         if (uRich > .5 && !curtain) { vec2 trim = smoothstep(half_ + .16 / cell + aa, half_ + .16 / cell - aa, abs(f)); float frame = trim.x * trim.y * (1. - hole) * clear, sill = step(f.y, -half_.y) ; c *= 1. + frame * .22; c *= 1. - .22 * clear * smoothstep(half_.x + .02, half_.x - .02, abs(f.x)) * smoothstep(half_.y + .5, half_.y + .16, -f.y) * step(half_.y, -f.y); }
         c = mix(c, c * mix(.42, .9, sunIn), (hole - pane) * clear);                                                              // the reveal
-        float bar = curtain ? 0. : max(smoothstep(.02 + aa.x, .02, abs(back.x)), smoothstep(.016 + aa.y, .016, abs(back.y - .06))) * clear; // the frame's cross bars
+        float bar = curtain ? 0. : uRich > .5 ? max(max(smoothstep(.022 + aa.x, .022, abs(back.x)) * step(1., mod(seed, 4.)), smoothstep(.020 + aa.y, .020, abs(back.y - .06)) * step(1., mod(seed, 3.))), max(smoothstep(half_.x - .022 - aa.x, half_.x - .022, abs(back.x)), smoothstep(half_.y - .022 - aa.y, half_.y - .022, abs(back.y)))) * clear : max(smoothstep(.02 + aa.x, .02, abs(back.x)), smoothstep(.016 + aa.y, .016, abs(back.y - .06))) * clear; // the frame's cross bars
         vec3 room_ = mix(vec3(.018, .021, .026), vec3(.24, .22, .19), step(.62, r1) * smoothstep(half_.y * (r2 * 2. - 1.), half_.y * (r2 * 2. - 1.) + .03, back.y)) * (sky * 1.2 + sun * lit * sunIn * .35); // some blinds are half down
-        vec3 M = normalize(N + (vec3(r1, r2, hash(vec3(id, seed + 3.))) - .5) * (curtain ? .035 : .02) * clear); vec3 R = reflect(V, M); float f0 = curtain ? .16 : .07, fr = f0 + (1. - f0) * pow(1. - clamp(-dot(V, M), 0., 1.), 5.);
+        vec3 M = normalize(NW + (vec3(r1, r2, hash(vec3(id, seed + 3.))) - .5) * (curtain ? .035 : .02) * clear); vec3 R = reflect(V, M); float f0 = curtain ? uRich > .5 ? .30 : .16 : .07, fr = f0 + (1. - f0) * pow(1. - clamp(-dot(V, M), 0., 1.), 5.);
         vec3 seen = around(R, .12); seen = mix(seen, seen * vec3(.32, .33, .36), smoothstep(.12, -.06, R.y - .25 * (1. - low)));       // streets and other buildings near the horizon are darker than sky
-        if (curtain) room_ = base * .16 * (sky + sun * lit * .3);
-        vec3 g_ = mix(room_, seen, fr) ; g_ = mix(g_, base * (sky + sun * lit * sunIn) * 1.1, bar * .8); c = mix(c, g_, glass);
+        if (curtain) room_ = base * .16 * (sky + sun * lit * .3); float inside = 1., spandrel = 0.;
+        if (uRich > .5) { // what is behind the glass: a room with its walls, floor and ceiling lamps, where the eye is near enough
+          float in_ = clear * smoothstep(420., 220., d), tone_ = hash(vec3(id, seed + 5.)); vec3 to = vec3(dot(V.xz, T), V.y, max(-dot(V, NW), .05)), size = vec3(cell * (curtain ? vec2(2., 1.) : vec2(1.)), 4.5); vec2 at = back * cell; vec3 t3 = vec3((sign(to.x) * size.x * .5 - at.x) / (abs(to.x) < 1e-3 ? 1e-3 : to.x), (sign(to.y) * size.y * .5 - at.y) / (abs(to.y) < 1e-3 ? 1e-3 : to.y), size.z / to.z); float t = max(min(t3.x, min(t3.y, t3.z)), 0.); vec3 hit = vec3(at, 0.) + to * t;
+          bool over = t3.y <= min(t3.x, t3.z), rear = t3.z < min(t3.x, t3.y); float lamp = over && to.y > 0. ? smoothstep(.10, .04, abs(fract(hit.z / 2.2) - .5)) * smoothstep(size.x * .42, size.x * .36, abs(hit.x)) : 0., deepness = hit.z / size.z;
+          vec3 paint = mix(vec3(.50, .47, .42), vec3(.34, .36, .38), tone_) * (over ? to.y > 0. ? 1.25 : .42 : rear ? .9 : .72); float things = rear || !over ? smoothstep(-.10, -.16, hit.y / size.y + .24 * step(.35, hash(vec3(floor(hit.x * 1.3 + hit.z * 1.1), id.x, seed)))) : 0.; paint *= 1. - .6 * things;
+          float blind = step(.55, r1) * smoothstep(-.01, .01, back.y / half_.y - (r2 * 1.7 - .9)); vec3 slat = vec3(.55, .52, .47) * (.80 + .2 * step(.5, fract(back.y * cell.y / .10))); vec3 day = paint * sky * (.34 * exp(-deepness * 2.2) + .03) + paint * lamp * .25; day = mix(day, slat * (sky * .62 + sun * lit * sunIn * .5), blind);
+          room_ = mix(room_, day, in_); inside = mix(1., mix(dot(paint, vec3(.8)) * (.55 + .75 * smoothstep(-.5, .5, hit.y / size.y)) + lamp * 2.2, .55 + .15 * step(.5, fract(back.y * cell.y / .10)), blind), in_); inside *= .30 + .70 * tone_;
+          if (curtain) { spandrel = smoothstep(.27 + aa.y, .27, f.y + .5) * step(.35, fract(seed * .37)); vec3 tint = mod(seed, 3.) < 1. ? vec3(.80, .95, 1.05) : mod(seed, 3.) < 2. ? vec3(1.) : vec3(1.08, 1., .88); seen *= tint * (.88 + .24 * tone_); room_ = mix(room_, base * (sky + sun * lit * .5) * .8, spandrel); }
+        }
+        vec3 g_ = mix(room_, seen, fr) ; g_ = mix(g_, (uRich > .5 ? mod(seed, 7.) < 3. ? vec3(.50, .49, .46) : mod(seed, 7.) < 5. ? vec3(.045, .045, .05) : vec3(.16, .12, .09) : base) * (sky + sun * lit * sunIn) * 1.1, bar * .8); c = mix(c, g_, glass);
         vec3 S = reflect(V, M); c += sun * shade * glass * smoothstep(.9985, .9998, dot(S, uLight)) * 6.;
         float on = step(1. - uWindows * (uRich > .5 && curtain ? .45 : 1.), r1) * (.45 + .55 * r2); lampOn = glass * (1. - bar) * mix(uWindows * .72, on, clear); glow = mix(vec3(1., .66, .33), vec3(.95, .88, .74), step(.72, hash(vec3(seed, id.y, 7.))));
         glow *= mix(1., .55 + .7 * smoothstep(-half_.y, half_.y, back.y), clear);                                                 // brighter toward the ceiling lamps
+        if (uRich > .5) { glow *= inside * .8; lampOn *= 1. - spandrel; }
       } else if (uCam > .5 && (kind >= 10 || kind == 5)) { // what it reflects, by how a real surface of its kind does: metals in their own color, the rest more the flatter you look at them
         vec3 R = reflect(V, N); if (R.y < 0. && kind != 17) R.y *= .7; float face_ = max(-dot(V, N), 0.), fr = pow(1. - face_, 5.) * (1. - rough * .85), hidden = smoothstep(.05, .75, open_ + (1. - rough) * .15); vec3 seen = around(R, rough) * mix(hidden, 1., kind == 12 ? 1. : .12);
         if (kind == 16 || kind == 18 || kind == 13 || kind == 5) { vec3 own = kind == 13 || kind == 5 ? base * 1.3 : base * (kind == 16 ? 2.6 : 1.25); c = c * (kind == 13 ? .35 : .62) + seen * mix(own, vec3(1.), fr) * (kind == 18 ? .55 : .85); }
@@ -437,21 +446,32 @@ export const trail = {
 export const jets = {
   how: { side: 2 },
   vertexShader: /* glsl */`in vec4 aN, aC; out vec3 vM, vN, vL, vRel; out float vOpen; flat out vec4 vC; void main() { vM = position; vL = aN.xyz; vOpen = aN.w; vC = aC; vN = mat3(modelMatrix) * aN.xyz; vec4 w = modelMatrix * vec4(position, 1.); vRel = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: /* glsl */`in vec3 vM, vN, vL, vRel; in float vOpen; flat in vec4 vC; uniform sampler2D uSkin; uniform float uSkinned; uniform vec3 uGrade;
-    void main() { vec3 N = normalize(vN), V = normalize(vRel), L = normalize(vL), base = vC.rgb * vC.rgb; if (dot(N, V) > 0.) N = -N; int kind = int(vC.a * 255. + .5); float rough = .34, shine = .05, open_ = .45 + .55 * vOpen; vec3 tint = vec3(1.), hot = vec3(0.);
-      if (kind == 30 && uSkinned > .5) { // three views of the skin in one picture: from above, below and the side
+  fragmentShader: /* glsl */`in vec3 vM, vN, vL, vRel; in float vOpen; flat in vec4 vC; uniform sampler2D uSkin; uniform float uSkinned; uniform vec3 uGrade; uniform vec4 uPaint, uHull, uNumber, uPipe; uniform vec3 uTail;
+    /** The painted skin at this point: four views under each other, see aircraft.py. */
+    vec3 paintAt(vec3 L) {
+      float s = uTail.x - vM.y, all = 4. * uHull.y + 2. * uHull.w + uTail.y; vec3 far = fwidth(vM); float lod = log2(max(max(far.x, max(far.y, far.z)) * float(textureSize(uSkin, 0).x) / uHull.x, 1e-4)) - .4; vec2 at; bool side = abs(L.x) > .72;
+      if (side) { bool right_ = L.x > 0.; at = vec2(right_ ? uHull.x - s : s, 4. * uHull.y + (right_ ? uHull.w : 0.) + uHull.z - vM.z);
+        if (uNumber.w > .5) { vec2 b = vec2(s - uNumber.x, uNumber.y - vM.z) / uNumber.z; b.x = right_ ? .5 - b.x : .5 + b.x; b.y += .5; if (b.x > 0. && b.x < 1. && b.y > 0. && b.y < 1.) at = vec2(uNumber.w - 1. + b.x, b.y) * uNumber.z + vec2(0., all - uTail.y); } }
+      else at = vec2(s, L.z < 0. ? 3. * uHull.y + vM.x : uHull.y - vM.x);
+      vec3 c = textureLod(uSkin, vec2(at.x / uHull.x, at.y / all), clamp(lod, 0., 8.)).rgb; return c * c; }
+    void main() { vec3 N = normalize(vN), V = normalize(vRel), L = normalize(vL), base = vC.rgb * vC.rgb; if (dot(N, V) > 0.) N = -N; int kind = int(vC.a * 255. + .5); float rough = .34, shine = .05, open_ = .45 + .55 * vOpen; vec3 tint = vec3(1.), hot = vec3(0.); vec3 q = vM; float burn = 1.; if (uPaint.x > .5) { q = vec3(abs(vM.x) - uPipe.x, vM.y - uPipe.y - 7.3, vM.z - uPipe.z); q.xz *= .585 / uPipe.w; burn = uTail.z; }
+      if (kind == 30 && uPaint.x > .5) { // glossy, dull or bare metal, as the aircraft is
+        base = paintAt(L); float gray_ = 1. - smoothstep(.06, .22, (max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b))) / max(max(base.r, max(base.g, base.b)), .02)), metal = uPaint.z * gray_; rough = mix(mix(.62, .12, uPaint.y), .22, metal); shine = mix(mix(.035, .055, uPaint.y), .55, metal); tint = mix(vec3(1.), base * 1.5, metal); base *= 1. - .55 * metal; base *= .93 + .14 * texture(uNoise, vM.yx * .11 + vM.z * .07).a; }
+      else if (kind == 31 && uPaint.x > .5 && uPaint.w < .5) { base = paintAt(L) * .55; rough = .04; shine = .075; } // clear glass over whoever sits inside
+      else if (kind == 30 && uSkinned > .5) { // three views of the skin in one picture: from above, below and the side
         vec2 at = vec2((7.85 - vM.y) / 15.7, abs(vM.x) / 5.35 / 3.); if (abs(L.x) > .72) at.y = 2. / 3. + clamp(1.9 - vM.z, 0., 5.3) / 5.35 / 3.; else if (L.z < 0.) at.y += 1. / 3.; vec3 s = texture(uSkin, at).rgb; float tone_ = (s.r - .5) * 2.; base *= clamp(1. + tone_ * 2.6, .25, 1.9) * (1. - .55 * s.b); base = mix(base, base * vec3(1.10, 1., .86), s.b);
         rough = mix(.62, .30, s.g * 1.6) + s.b * .2; shine = .09; vec2 d = vec2(dFdx(s.r), dFdy(s.r)); N = normalize(N - (d.x * normalize(dFdx(vRel)) + d.y * normalize(dFdy(vRel))) * 1.4); }                    // coated, with worn edges and seams that catch the light
       else if (kind == 31) { rough = .05; shine = .22; tint = vec3(1., .82, .52); }
-      else if (kind == 32) { float back = clamp((-5.85 - vM.y) / 1.5, 0., 1.), a = atan(vM.x, vM.z) * 15. / 6.2831853, leaf_ = abs(fract(a) - .5) * 2.; base = mix(mix(vec3(.21, .20, .19), vec3(.30, .20, .10), smoothstep(.05, .45, back)), vec3(.13, .11, .19), smoothstep(.45, .85, back)) * (1. - .6 * smoothstep(.90, .98, leaf_)) * (.75 + .5 * texture(uNoise, vec2(a * .31, vM.y * .5)).a); shine = .55; tint = base * 3.; rough = .36; hot = vec3(1., .22, .04) * .12 * smoothstep(.7, 1., back); }
-      else if (kind == 33) { float deep = clamp((vM.y + 7.3) / 1.2, 0., 1.), mid = 1. - smoothstep(0., .55, length(vM.xz)); base = vec3(.02); shine = 0.; hot = mix(vec3(1.4, .36, .06), vec3(2.6, 1.7, .9), deep * .7 + mid * .5) * (.35 + .9 * deep); }
+      else if (kind == 32) { float back = clamp((-5.85 - q.y) / 1.5, 0., 1.), a = atan(q.x, q.z) * 15. / 6.2831853, leaf_ = abs(fract(a) - .5) * 2.; base = mix(mix(vec3(.21, .20, .19), vec3(.30, .20, .10), smoothstep(.05, .45, back)), vec3(.13, .11, .19), smoothstep(.45, .85, back)) * (1. - .6 * smoothstep(.90, .98, leaf_)) * (.75 + .5 * texture(uNoise, vec2(a * .31, q.y * .5)).a); shine = .55; tint = base * 3.; rough = .36; hot = vec3(1., .22, .04) * .12 * smoothstep(.7, 1., back) * burn; }
+      else if (kind == 33) { float deep = clamp((q.y + 7.3) / 1.2, 0., 1.), mid = 1. - smoothstep(0., .55, length(q.xz)); base = vec3(.02); shine = 0.; hot = mix(vec3(1.4, .36, .06), vec3(2.6, 1.7, .9), deep * .7 + mid * .5) * (.35 + .9 * deep) * burn; }
       else if (kind == 34) { shine = 0.; open_ = .2; }
       else if (kind == 13 || kind == 5) { shine = .5; tint = base * 1.5; rough = .3; } else if (kind == 14) shine = .06; else if (kind == 15) hot = vec3(2.2, 1.9, 1.4);
       float sun = max(dot(N, uLight), 0.), up_ = N.y * .5 + .5; vec3 below = uAmbC * vec3(.30, .31, .25) + uSunC * .03, c = base * (uSunC * sun * smoothstep(.2, .6, vOpen) + mix(below, uAmbC, up_) * open_);
       vec3 R = reflect(V, N); float fr = shine + (1. - shine) * pow(1. - clamp(-dot(V, N), 0., 1.), 5.) * (1. - rough * .8); vec3 seen = mix(below * .5, pow(dome(normalize(vec3(R.x, max(R.y, .02), R.z)), rough * 7.), vec3(2.2)), smoothstep(-.12, .10, R.y)); c = c * (1. - fr) + seen * tint * fr * open_;
       vec3 H = normalize(uLight - V); float e = exp2(9. * (1. - rough)); c += uSunC * tint * sun * pow(max(dot(N, H), 0.), e) * shine * e * .08; outC = vec4(haze(tone(c) + hot, vRel), 1.); }`,
 };
-/** What an aircraft leaves in the air and the lights on it. aK: across, along, kind (1 landing light, 2 wingtip vapor, 3 exhaust, 4 fire, 5 glow of the engine, 6 red, 7 green, 8 white flash), strength. */
+/** What an aircraft leaves in the air and the lights on it. aK: across, along, kind (1 landing light, 2 wingtip vapor, 3 exhaust, 4 fire, 5 glow of the engine, 6 red, 7 green, 8 white flash,
+    10 a turning propeller, 11 and a part of the noise it starts at: show smoke, 12 vapor over the wings, 13 a flare, 14 its smoke, 15 the flame of a rocket), strength. */
 export const plumes = {
   how: { side: 2, transparent: true, depthWrite: false, premultipliedAlpha: true },
   vertexShader: /* glsl */`in vec4 aK; out vec4 vK; out vec3 vRel; void main() { vK = aK; vRel = position - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
@@ -459,8 +479,12 @@ export const plumes = {
       if (kind == 2 || kind == 3) { float n = texture(uNoise, vec2(vK.y * 2.6 - uTime * .05, vK.x * .16 + .3)).a * .6 + texture(uNoise, vec2(vK.y * 8., vK.x * .3 + uTime * .02)).a * .4, e = 1. - vK.x * vK.x; // vapor and exhaust thin out behind
         a = smoothstep(.1, 1., e * (.45 + n)) * p * pow(1. - back, kind == 2 ? .9 : 1.6) * smoothstep(0., kind == 2 ? .012 : .05, vK.y); c = kind == 2 ? tone(vec3(.80) * (uSunC * .30 + uAmbC * .9)) : tone(vec3(.17, .15, .14) * (uSunC * .3 + uAmbC)); if (kind == 3) a *= .42; c = haze(c, vRel) * a; }
       else if (kind == 4) { float e = max(1. - vK.x * vK.x, 0.), beads = .55 + .45 * cos(vK.y * 26. - .5); vec3 fire = mix(vec3(1.5, .95, .55), vec3(.75, .26, .10), smoothstep(0., .6, vK.y)); c = fire * e * e * beads * pow(1. - back, 1.5) * p * .8 * (.9 + .1 * sin(uTime * 40.)); }
+      else if (kind == 10) { float d = length(vK.xy), t = atan(vK.y, vK.x), blade = pow(max(.5 + .5 * cos(t * p - uTime * 7.), 0.), 3.); a = smoothstep(1., .96, d) * smoothstep(.10, .20, d) * (.07 + .20 * blade * (1.2 - d)); vec3 paint = mix(vec3(.03), vec3(.75, .50, .03), smoothstep(.90, .93, d)); c = haze(tone(paint * (uSunC * .5 + uAmbC)), vRel) * a; }
+      else if (kind == 11 || kind == 12 || kind == 14) { float along = kind == 11 ? back * 14. - (vK.z - 11.) * 2.5 : vK.y * 1.7 - uTime * .3, n = texture(uNoise, vec2(along, vK.x * .22 + .3)).a * .55 + texture(uNoise, vec2(along * 3., vK.x * .45 + .1)).a * .45, e = max(1. - vK.x * vK.x, 0.); // white smoke in the sun, lumpy at its edges
+        float lit = clamp(.62 + .30 * vK.x * sign(uLight.y) + (n - .5) * 1.1, 0., 1.2); a = smoothstep(.10, .62, e * (.35 + 1.25 * n)) * p * (kind == 11 ? smoothstep(0., .006, back) * pow(max(1. - back, 0.), .8) * .92 : kind == 14 ? .62 * (1. - .5 * back) : .60 * smoothstep(0., .12, back) * pow(max(1. - back, 0.), 1.3)); c = haze(tone(vec3(.86) * (uSunC * .34 * lit + uAmbC * (.62 + .3 * lit))), vRel) * a; }
+      else if (kind == 15) { float e = max(1. - vK.x * vK.x, 0.), n = texture(uNoise, vec2(vK.y * 3. - uTime * 1.3, vK.x * .3)).a, f = max(1. - back, 0.); c = mix(vec3(2.9, 1.5, .45), vec3(3.4, 2.9, 2.1), e * e * f) * pow(e, 1.4) * pow(f, .8) * (.65 + .7 * n) * p; a = clamp(e * f * .9, 0., 1.) * p; }
       else { float d = length(vK.xy), core = exp(-d * d * 26.), veil = pow(max(1. - d, 0.), 2.6); if (kind == 1) { float t = atan(vK.y, vK.x), star = pow(abs(cos(t * 4. + .3)), 60.) * max(1. - d, 0.) * .5 + pow(abs(cos(t * 7.)), 90.) * pow(max(1. - d, 0.), 2.) * .35; c = vec3(1.5, 1.25, .85) * (core * 2.6 + star * exp(-d * 2.) * 1.3 + veil * .20); }
-        else c = (kind == 5 ? vec3(1.1, .42, .12) : kind == 6 ? vec3(1.6, .12, .06) : kind == 7 ? vec3(.10, 1.3, .45) : kind == 9 ? vec3(1.2) : vec3(1.6)) * (core * (kind == 5 ? .7 : 1.8) + veil * (kind == 5 ? .34 : .25)); c *= p; }
+        else c = (kind == 5 ? vec3(1.1, .42, .12) : kind == 6 ? vec3(1.6, .12, .06) : kind == 7 ? vec3(.10, 1.3, .45) : kind == 9 ? vec3(1.2) : kind == 13 ? vec3(3.2, 2.1, 1.1) : vec3(1.6)) * (core * (kind == 5 ? .7 : 1.8) + veil * (kind == 5 ? .34 : .25)); c *= p; }
       outC = vec4(max(c, 0.), a); }`,
 };
 
