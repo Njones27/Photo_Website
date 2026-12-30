@@ -247,7 +247,7 @@ export const cut = {
 export const solid = {
   vertexShader: /* glsl */`in float aFoot; in vec4 aN, aC, aFace, aInfo; uniform float uEx; out vec3 vM, vRel, vN; out float vUp, vOpen; flat out vec4 vC, vFace, vInfo; flat out vec3 vStart;
     void main() { vM = vStart = position; vN = aN.xyz; vFace = aFace; vOpen = aFace.w; vC = aC; vInfo = aInfo; vUp = position.y - aFoot; vec4 w = ${POINT}; vRel = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: /* glsl */`in vec3 vM, vRel, vN; in float vUp, vOpen; flat in vec4 vC, vFace, vInfo; flat in vec3 vStart; uniform float uWindows, uRich; uniform sampler2DArray uScan; uniform sampler2D uMirror; uniform vec4 uWall; uniform vec2 uRes;
+  fragmentShader: /* glsl */`in vec3 vM, vRel, vN; in float vUp, vOpen; flat in vec4 vC, vFace, vInfo; flat in vec3 vStart; uniform float uWindows, uRich; uniform sampler2DArray uScan; uniform sampler2D uMirror; uniform vec4 uWall, uMural; uniform vec2 uRes;
     /** A photo scan laid around a shape from three sides. x: light and dark, y: worn. bump: which way its grain leans. */
     vec2 wrap(vec3 m, vec3 N, float size, float layer, out vec3 bump) { vec3 w = pow(abs(N), vec3(5.)); w /= w.x + w.y + w.z; vec4 x = texture(uScan, vec3(m.zy / size, layer)), y = texture(uScan, vec3(m.xz / size + .37, layer)), z = texture(uScan, vec3(m.xy / size + .71, layer)); x.zw -= .5; y.zw -= .5; z.zw -= .5;
       bump = (vec3(0., x.w, x.z) * w.x + vec3(y.z, 0., -y.w) * w.y + vec3(z.z, z.w, 0.) * w.z) * 2.; return x.xy * w.x + y.xy * w.y + z.xy * w.z; }
@@ -259,7 +259,7 @@ export const solid = {
       if (kind == 10 && vInfo.w > .5) { vec3 g = normalize(cross(dFdx(vM), dFdy(vM))); if (abs(g.y) < .5) { N = vec3(face.x, 0., face.y); kind = 3; } }                       // the inside of a raised roof edge
       else if (wall && (flags & 4) == 0) N = normalize(vec3(face.x, vN.y / max(length(vN.xz), .01), face.y));                                                             // walls use their stored direction, which stays steady through a long lens
       if (dot(N, V) > 0. && !wall) N = -N;
-      float d = length(vRel) * 100., low = smoothstep(0., 24., vUp), seed = vInfo.x, rough = .9, shine = .04, glass = 0., lampOn = 0., open_ = !wall && kind > 10 && vOpen > 0. ? vOpen / 32767. : 1.; open_ *= open_ * .35 + .65; vec3 glow = vec3(0.);
+      float d = length(vRel) * 100., low = smoothstep(0., 24., vUp), seed = vInfo.x, rough = .9, shine = .04, glass = 0., lampOn = 0., foot = 1., open_ = !wall && kind > 10 && vOpen > 0. ? vOpen / 32767. : 1.; open_ *= open_ * .35 + .65; vec3 glow = vec3(0.);
       vec2 T = wall ? vec2(-face.y, face.x) : normalize(vec2(-N.z, N.x) + 1e-5); float along = wall ? dot(vM.xz - vStart.xz, T) : dot(vM.xz, T), shade = sunny(vM, N);
       along = abs(along); vec2 g = vec2(along, vUp);
       float grime = texture(uNoise, vec2(along, vUp * .35) / 61. + seed * .13).b, fine = texture(uNoise, g / 7.3 + seed * .31).a;
@@ -286,8 +286,11 @@ export const solid = {
       else if (kind == 16 || kind == 18) { vec2 q = vec2(vM.x + vM.z, vM.y * .55); vec3 fold = vec3(texture(uNoise, q * .11).g, texture(uNoise, q.yx * .17 + .3).g, texture(uNoise, q * .23 + vM.z * .1).g) - .5; N = normalize(N + fold * vec3(.7, .4, .7)); base *= kind == 16 ? mix(vec3(.85, .85, .85), vec3(1.05, 1.2, 1.05), texture(uNoise, q * .13).g) : vec3(.85 + .3 * texture(uNoise, q * .15).g); if (uCam < .5) base += around(reflect(V, N), .35) * .05; rough = kind == 16 ? .46 : .5; shine = kind == 16 ? .30 : .34;
         if (uRich > .5) { vec2 s1 = wrap(vM, N, kind == 16 ? 1.5 : 1.9, 2., bump), s2; vec3 b2; s2 = wrap(vM, N, .55, 0., b2); float held = smoothstep(.30, .85, open_), pat = smoothstep(.34, .62, s1.y * .55 + (1. - held) * .26 + max(N.y, 0.) * .12); // bronze goes green in folds and where rain runs, and stays brown where it is worn
           vec3 metal = kind == 16 ? vec3(.160, .112, .066) : vec3(.47, .48, .46), aged = kind == 16 ? vec3(.125, .160, .105) : vec3(.29, .30, .27); base = mix(metal, aged, pat) * (.80 + .7 * (s1.x - .5) + .6 * (s2.x - .5)) * mix(.62, 1.1, held); if (uCam > .5) { base *= kind == 18 ? vec3(.60, .61, .56) : vec3(.63, .73, .74); base *= .50 + 1.1 * smoothstep(.25, .75, s1.x * .6 + s2.x * .4); base *= mix(vec3(1.), kind == 16 ? vec3(.68, .84, .66) : vec3(.62, .60, .50), smoothstep(.45, .75, s1.y * .7 + (1. - held) * .35)); } rough = mix(kind == 18 ? .52 : .42, .76, pat); shine = mix(.22, .06, pat); N = normalize(normalize(vN) * (dot(normalize(vN), V) > 0. ? -1. : 1.) + (bump * .30 + b2 * .45) * close); } } // cast bronze and steel, worked by hand
-      else if (kind == 17) { rough = .06; shine = .10; if (uRich > .5) { vec2 s1 = wrap(vM, N, .8, 4., bump); base *= 1. + (s1.x - .5) * 1.6 * close;
-          if (abs(N.y) < .3 && vM.y > -50. && vUp > -90.) { float row = vM.y / .062, line_ = floor(row), across = dot(vM.xz, T) / .021, word = hash(vec3(floor(across / 13.), line_, 3.)); float px = fwidth(row); // the names: rows of small cut letters, not readable, five to a line
+      else if (kind == 17 || kind == 25 || kind == 26) { rough = .06; shine = .10; bool faces = kind == 25, plain = kind == 26; kind = 17; if (uRich > .5) { vec2 s1 = wrap(vM, N, .8, 4., bump); base *= 1. + (s1.x - .5) * 1.6 * close;
+          if (faces) { float u = dot(vM.xz - vec2(uMural.x, -uMural.y), vec2(1., 0.)), top = uMural.z + uMural.w * u - vM.y; vec2 t = vec2(u / 5.1, top / 2.45 + .02); t.x = N.z > 0. ? -t.x : t.x; // soldiers etched into the polish, five metres of them and then again
+            vec2 half_ = vec2(fract(t.x) * 2., t.y), x = dFdx(t) * vec2(2., 1.), y = dFdy(t) * vec2(2., 1.); vec4 q = textureGrad(uScan, vec3(fract(half_.x), half_.y, 6.), x, y); float etched = half_.x < 1. ? q.r : q.g, joint = smoothstep(.010, .004, abs(fract(u / 1.224 + .5) - .5) * 1.224);
+            base += vec3(.088, .088, .086) * smoothstep(.10, .95, etched) * smoothstep(.0, .5, top) * smoothstep(2.45, 1.7, top) * smoothstep(80., 25., d); base *= 1. - .7 * joint; rough = mix(rough, .30, etched); foot = smoothstep(2.47, 2.36, top); }
+          else if (!plain && abs(N.y) < .3 && vM.y > -50. && vUp > -90.) { float row = vM.y / .062, line_ = floor(row), across = dot(vM.xz, T) / .021, word = hash(vec3(floor(across / 13.), line_, 3.)); float px = fwidth(row); // the names: rows of small cut letters, not readable, five to a line
             float letter = step(.18, hash(vec3(floor(across), line_, 9.))) * step(.12, word) * smoothstep(.12, .3, fract(row)) * smoothstep(.88, .7, fract(row)), stroke = .55 + .45 * step(.5, hash(vec3(floor(across * 2.), floor(row * 4.), 5.))); float part = smoothstep(.0, .04, abs(fract(dot(vM.xz, T) / 1.02) - .5) - .035); base += vec3(.16, .155, .145) * mix(.30, letter * stroke, smoothstep(1.1, .25, px)) * part * smoothstep(.04, .10, open_) * smoothstep(60., 14., d); } } } // polished black granite
       else if (kind == 11) { base *= 1. - .10 * line(g.y, 1.2, .02); rough = .45; shine = .05; } else if (kind == 12) { rough = .03; glass = 1.; } else if (kind == 24) { // glass from floor to ceiling, in a frame of white steel
         float fw = max(fwidth(g.x), fwidth(vUp)), frame = max(line(g.x, 1.55, .045), max(line(vUp - .9, 2.05, .045), line(g.x, 6.2, .10))), one = hash(vec3(floor(g.x / 1.55 + .5), floor((vUp - .9) / 2.05 + .5), 3.)); frame = max(frame, .10); kind = frame > .5 ? 14 : 12; base = mix(base * (.6 + .8 * one * smoothstep(.8, .1, fw)), vec3(.66, .65, .62), frame); rough = mix(.03, .4, frame); glass = 1. - frame; } else if (kind == 13) { rough = .25; shine = .6; } else if (kind == 14) { rough = .35; }
@@ -336,14 +339,15 @@ export const solid = {
         else if (kind == 12) c = mix(base * .2, seen, .10 + .90 * fr);
         else if (kind == 17) { float on = uWall.w * step(abs(dot(vM.xz, uWall.xy) - uWall.z), .12); fr = .06 + .94 * pow(1. - face_, 4.); // black granite, polished until it is a mirror
           if (on > 0.) { vec2 at = gl_FragCoord.xy / uRes, off = (vec2(texture(uNoise, g / 1.9).a, texture(uNoise, g / 1.7 + .4).a) - .5) * .004; at.x = 1. - at.x; vec3 m = vec3(0.); for (int i = 0; i < 4; i++) m += textureLod(uMirror, clamp(at + off + vec2(float(i & 1) - .5, float(i >> 1) - .5) * .0022, .001, .999), 1.).rgb; seen = mix(seen, pow(m * .25, vec3(2.2)), on); }
-          c = c * (1. - fr * .8) + seen * fr; }
+          c = c * (1. - fr * .8) + seen * fr; c = mix(base * .5, c, foot); } // the dark joint where a wall meets the paving
         else c = c * (1. - (shine + fr) * .5) + seen * (shine + fr) * .8;
         vec3 H = normalize(uLight - V); float p = exp2(9. * (1. - rough)); c += sun * lit * pow(max(dot(N, H), 0.), p) * shine * p * .06;
       } else if (kind >= 10 || kind == 5) { vec3 R = reflect(V, N); float fr = shine + (1. - shine) * pow(1. - max(-dot(V, N), 0.), 5.) * (1. - rough * .7); vec3 seen = around(R, rough); if (kind == 12) c = mix(base * .2, seen, .12 + .88 * fr); else if (kind == 13 || kind == 5) c = mix(c, seen * mix(vec3(1.), base * 1.6, .7), fr * .8); else c = mix(c, seen, fr * .35);
         vec3 H = normalize(uLight - V); float p = exp2(9. * (1. - rough)); c += sun * lit * pow(max(dot(N, H), 0.), p) * shine * p * .06; }
       float dark = smoothstep(.0, .3, uWindows), flood = smoothstep(.05, .75, uWindows) * (.62 + .22 * N.x + .16 * N.z) * clamp(1.15 - N.y, .12, 1.); if (uRich > .5) flood *= kind > 15 ? .3 : .62;
       if ((flags & 2) == 2 && kind != 15) c += base * vec3(1., .80, .56) * flood * (.95 * exp(-vUp / 45.) + .25) * (wall || kind > 10 ? 1. : .6) * (.75 + .25 * grime); // lamps at its foot after dark
-      c = tone(c) + glow * lampOn * dark * 1.55; if (kind == 15) c = mix(tone(base), vec3(1.6, 1.25, .8), dark);
+      if (kind == 18 && uCam > .5) c += base * vec3(1., .74, .44) * 3.6 * dark * exp(-max(vUp, 0.) / .5) * (.55 + .45 * abs(N.z)) * (.6 - .4 * N.y); // the small lights at the feet of the soldiers
+      c = tone(c) + glow * lampOn * dark * (uCam > .5 ? 2.5 : 1.55); if (kind == 15) c = mix(tone(base), vec3(1.6, 1.25, .8), dark) * (uCam > .5 ? 1.9 : 1.);
       outC = vec4(haze(c, vRel), 1.); }`,
 };
 
@@ -459,7 +463,8 @@ export const post = {
       else { float r = exp2(uSoft) * 1.6; for (int i = 0; i < 16; i++) { float k = (float(i) + j) / 16., a = k * 40.2; vec2 disc = vec2(cos(a), sin(a)) * sqrt(k) * r * step(.02, uSoft) / uRes; c += textureLod(uT, vU - to * k + disc, uSoft).rgb; } c /= 16.; }
       if (uNooks > 0.) { vec2 p = 1.35 / uRes * 2.; float n = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) n += textureLod(uN, vU + vec2(x, y) * p, 0.).r; c *= mix(1., pow(n / 9., .62), uNooks); }
       if (uGlowOn > 0.) { vec3 g = vec3(0.); for (int l = 0; l < 5; l++) { float r = exp2(float(l)) * 4. * .8; for (int i = 0; i < 4; i++) { float a = (float(i) + j) * 1.5708; g += textureLod(uB, vU + vec2(cos(a), sin(a)) * r / uRes, float(l)).rgb * .25; } } c += g * uGlowOn; }
-      if (uFilm > .5) c = develop(pow(max(c, 0.), vec3(2.2)) * uExpose * 2.05);
+      if (uFilm > .5) { c = develop(pow(max(c, 0.), vec3(2.2)) * uExpose * 2.05); // then the last step of a film: strong greens and oranges calmed, the shadows lifted a little and cooled
+        float s = dot(c, vec3(.2126, .7152, .0722)), strong = smoothstep(.08, .55, max(c.r, c.g) - c.b); c = mix(c, vec3(s), .10 + .26 * strong); c += vec3(.020, .026, .034) * (1. - s) * (1. - s); }
       else c = mix(c, 1. - exp(-(c - .8) * 5.) * .2, step(.8, c));                                  // roll off softly into white
       float l = dot(c, vec3(.3, .6, .1)); c = mix(c, vec3(l), (1. - uDim) * .25) * uDim;
       vec2 q = vU - .5; c *= 1. - dot(q, q) * .55; c = mix(vec3(.035, .043, .055), c, uFade); outC = vec4(c + (j - .5) / 255., 1.); }`,

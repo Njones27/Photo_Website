@@ -152,7 +152,39 @@ def stand(m, who, k, mat, budget, size, x=0., y=0., turn=0., lift=0.):
 def soldier(kind=0, fine=True):
     """A soldier on patrol in a rain poncho, 2.2 m tall, after the figures of the Korean War Veterans Memorial. Front to the north."""
     m = Mesh(); stand(m, "patrol", kind, SILVER, dict(poncho=3000, legs=500, head=900, eyes=0, hands=500, boots=400, helmet=500, gun=300, collar=80, rest=100) if fine else dict(poncho=1000, legs=140, head=280, eyes=0, hands=130, boots=120, helmet=160, gun=90, collar=40, rest=20), 1.17, lift=.05)
-    m.box(-.36, .36, -.75, .60, -.3, .035, WEATHERED); return m
+    m.box(-.30, .30, -.62, .50, -.3, .035, HONED)
+    for x in (-.55, .55): m.lathe([(.07, -.1), (.07, .05), (.055, .07)], 6 if fine else 4, DARK, x, .75); m.face([(x + .05, .80, .071), (x - .05, .80, .071), (x - .05, .70, .071), (x + .05, .70, .071)], LAMP)      # the lights at his feet
+    return m
+
+
+def letters(text, tall, deep=.03):
+    """Raised letters standing up, middle at 0, seen from the north."""
+    c = bpy.data.curves.new("t", "FONT"); c.body = text; c.align_x = "CENTER"; c.size = tall / .70; c.extrude = deep / 2; c.resolution_u = 2; c.space_character = 1.12; o = bpy.data.objects.new("t", c); bpy.context.collection.objects.link(o); bpy.context.view_layer.update()
+    m = Mesh(); from_blender(m, o, STEEL, .5); bpy.data.objects.remove(o); m.v = [(-x, z, y, -nx, nz, ny, k) for x, y, z, nx, ny, nz, k in m.v]; return m
+
+
+def flag(fine=True):
+    """The flag of the United States, 1.5 m by 2.4 m, hanging in still air from a pole of 10.7 m."""
+    m = Mesh(); tube(m, (0, 0, 0), (0, 0, 10.6), .085, .05, STEEL); m.dome(.11, 10.66, .11, 8, LAMP, rings=3); m.lathe([(.45, -.3), (.45, .12), (.12, .2)], 12, POLISH)
+    nu, nv = (26, 26) if fine else (13, 13); W_, H_ = 2.4, 1.5; P = np.zeros((nv + 1, nu + 1, 3))
+    for j in range(nv + 1):
+        v = j / nv; out = np.zeros(2)
+        for k in range(nu + 1):
+            u = k / nu; a = .30 + 1.15 * math.sin(u * 13.5 + v * 1.3) * min(1, u * 5) * (.75 + .25 * v)                                     # it folds as it falls
+            if k: out = out + np.array([math.cos(a), math.sin(a)]) * W_ / nu * (.40 + .10 * v)
+            P[j, k] = (.07 + out[0], out[1], 10.35 - v * H_ - u ** .8 * 1.35 - .10 * u * math.sin(v * 5 + 1))
+    n = np.cross(P[1:, :-1] - P[:-1, :-1], P[:-1, 1:] - P[:-1, :-1]); N = np.zeros_like(P)
+    for a, b in ((0, 0), (0, 1), (1, 0), (1, 1)): N[a:nv + a, b:nu + b] += n
+    N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-9
+    for j in range(nv):
+        for k in range(nu):
+            q = [(j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1)]; canton = k / nu < .4 and j / nv < 7 / 13; star = canton and (j + k) % 2 == 0
+            mat = BLUE if canton else RED if (j * 13 // nv) % 2 == 0 else WHITE
+            m.add([tuple(P[a]) for a in q], [tuple(N[a]) for a in q], [(0, 1, 2), (0, 2, 3)], mat); m.add([tuple(P[a]) for a in q], [tuple(-N[a]) for a in q], [(0, 2, 1), (0, 3, 2)], mat)
+            if star and fine:
+                c = sum(P[a] for a in q) / 4; e, f = (P[j, k + 1] - P[j, k]) * .22, (P[j + 1, k] - P[j, k]) * .32
+                for side in (1, -1): w = N[j, k] * .012 * side; r = [c - e - f + w, c - e + f + w, c + e + f + w, c + e - f + w][::side]; m.add([tuple(x) for x in r], [tuple(N[j, k] * side)] * 4, [(0, 1, 2), (0, 2, 3)], WHITE)
+    return m
 
 
 def servicemen(fine=True):
