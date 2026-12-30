@@ -1,0 +1,94 @@
+{
+ "ways": [
+  -2500,
+  2500,
+  5000,
+  5000
+ ],
+ "phone": {
+  "trees": 26000,
+  "buildings": 6800
+ },
+ "quality": {
+  "ground-hd.webp": 44,
+  "ground.webp": 44,
+  "near-hd.webp": 50,
+  "near.webp": 52,
+  "far.webp": 55
+ },
+ "pixels": {
+  "near-hd.webp": 4096,
+  "near.webp": 2048
+ },
+ "crowns": [
+  [
+   1.45,
+   1.1
+  ],
+  [
+   1.15,
+   1
+  ]
+ ],
+ "wild": 1,
+ "sky_from": [
+  "belfast_sunset_puresky",
+  257.3,
+  0,
+  1.25,
+  1.5,
+  4,
+  95
+ ],
+ "sky": {
+  "deep": [
+   0.05,
+   0.075,
+   0.085
+  ],
+  "deep2": [
+   0.065,
+   0.09,
+   0.1
+  ],
+  "hazeKm": 7,
+  "leaf": [
+   0.8,
+   0.8,
+   0.85
+  ],
+  "windows": 0.7
+ },
+ "leaves": [
+  0.62,
+  0.6
+ ],
+ "models": "high-dark",
+ "light": {
+  "sun": [
+   0.5,
+   0.32,
+   0.26
+  ],
+  "sky": [
+   0.21,
+   0.25,
+   0.37
+  ]
+ },
+ "grade": [
+  0.44,
+  0.44,
+  0.58,
+  0.75,
+  1.1
+ ],
+ "grade_far": [
+  0.4,
+  0.38,
+  0.5,
+  0.7,
+  1.0
+ ],
+ "lightness": 0.6
+}

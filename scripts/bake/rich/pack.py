@@ -13,7 +13,15 @@ Q = {"ground-hd.webp": 23, "ground.webp": 0, "far.webp": 50, "near-hd.webp": 44,
 def webp(im, q): b = io.BytesIO(); im.save(b, "webp", quality=q, method=6); return b.getvalue()
 
 
-out = {n: get(src + n) for n in os.listdir(src)}; photo = lambda n, size=None: (lambda im: im.resize((size, size), Image.LANCZOS) if size else im)(Image.open(src + n).convert("RGB"))
+
+
+def graded(im, n):      # `grade` in the settings: [red, green, blue, how vivid, contrast], the same of `far.webp` in `grade_far`
+    g = CFG.get("grade_far" if n == "far.webp" else "grade") or CFG.get("grade")
+    if not g: return im
+    c = np.asarray(im).astype("f4") / 255; l = (c @ np.array([.3, .6, .1], "f4"))[..., None]; c = (l + (c - l) * g[3]) * np.array(g[:3], "f4"); m = c.mean(); c = m + (c - m) * g[4]; return Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype("u1"))
+
+
+out = {n: get(src + n) for n in os.listdir(src)}; photo = lambda n, size=None: (lambda im: im.resize((size, size), Image.LANCZOS) if size else im)(graded(Image.open(src + n).convert("RGB"), n))
 out["paths.webp"], out["paths-hd.webp"], out["kind.png"] = get(W + "/paths-phone.webp"), get(W + "/paths-hd.webp"), get(W + "/kind.png"); dome = have("sky.webp")
 if dome: out["sky.webp"], out["sky-hd.webp"] = get(W + "/sky.webp"), get(W + "/sky-hd.webp")      # from site/shared/scene/dev/skies.py
 DOMES = 1 + len(CFG.get("skies", [])) if dome else 0
@@ -80,6 +88,7 @@ for s in new["spots"]: s.update(EXTRA["stand"].get(s["id"], {}))
 unknown = set(EXTRA["stand"]) - {s["id"] for s in new["spots"]}; new["spots"] = CFG.get("spots") or EXTRA.get("spots") or new["spots"]; assert not unknown, f"no such spots: {unknown}"
 mute = lambda c: [round(sum(c) / 3 + (v - sum(c) / 3) * min(1, .16 / (max(c) - min(c) + 1e-6)), 3) if max(c) - min(c) > .16 and not c[0] > c[1] > c[2] * .9 else v for v in c] if "mute" not in CFG else [round(sum(c) / 3 + (v - sum(c) / 3) * min(1, CFG["mute"] * (2.2 if c[0] > c[1] > c[2] * .9 else 1) / (max(c) - min(c) + 1e-6)), 3) for v in c]      # `mute` in the settings: the most color a wall may have. Otherwise only paint that no real roof has, such as the pink one on the Mall
 if recs: new["buildings"] = {**old["buildings"], "palette": [mute(c) for c in old["buildings"]["palette"]], "count": len(recs), "bytes": len(out["buildings.bin"])}
+if recs and CFG.get("lightness"): new["buildings"]["palette"] = [[round(v * CFG["lightness"], 4) for v in c] for c in new["buildings"]["palette"]]      # how light walls and roofs are, 1 as measured
 new["models"] = MODELS; new["credit"] = old["credit"] + CFG.get("credit", []); new["trees"]["count"] = tn
 if CFG.get("leaves"): s_, g_ = CFG["leaves"]; new["trees"]["palette"] = [[round(max(.004, (m_ + (v - m_) * s_) * g_), 4) for v in c] for c in old["trees"]["palette"] for m_ in [c[0] * .3 + c[1] * .6 + c[2] * .1]]      # [how vivid, how light]: a camera's curve pales strong colors
 if PLANTS.get("pools"): new["pools"] = (old.get("pools") or []) + PLANTS["pools"]
