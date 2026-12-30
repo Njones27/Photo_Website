@@ -6,7 +6,7 @@ import seattle_models as S_
 from far_shore import suburbs, HILL
 
 C, YAW = (-640., -3130.), 151; at = ground(C, YAW); IDS = [i for s in P["spots"] for i in s["photos"]]; B = load("building"); I = load("infrastructure"); WL = P["base_m"]
-RAMP = shapely.union_all([a["g"].buffer(0) for a in I if a.get("class") == "apron" and a["g"].area > 1 and math.hypot(pt(a)[0] - C[0], pt(a)[1] - C[1]) < 500]); BROWN = PAINT(len(PAINTS)); SNOW, BARE, SAND = (PAINT(len(PAINTS) + k) for k in (1, 2, 3)); MORE = PAINTS + [[.15, .072, .028, .35], [.40, .47, .57, 0], [.115, .165, .245, 0], [.33, .29, .22, 0]] + HILL
+RAMP = shapely.union_all([a["g"].buffer(0) for a in I if a.get("class") == "apron" and a["g"].area > 1 and math.hypot(pt(a)[0] - C[0], pt(a)[1] - C[1]) < 500]); BROWN = PAINT(len(PAINTS)); SNOW, BARE, SAND = (PAINT(len(PAINTS) + k) for k in (1, 2, 3)); MORE = PAINTS + [[.15, .072, .028, .35], [.40, .47, .57, 0], [.115, .165, .245, 0], [.33, .29, .22, 0]] + HILL + [[.44, .43, .41, 0, 3]]; CONCRETE_ = PAINT(len(PAINTS) + 11)
 
 
 def noise_(u, v, seed):
