@@ -19,6 +19,11 @@
   "bytes": 3332608,
   "sha256": "51e7173bebce91062c5f990f64d64dce2243a1a78d6fd33ae1d345b467e4c10f"
  },
+ "christmas-2025/1c1a4d8c": {
+  "file": "christmas-2025-1c1a4d8c.tar",
+  "bytes": 3409920,
+  "sha256": "2bad69701b33697afbecbc178422663ac0bee51ee9c9a286bde54da62ba621c8"
+ },
  "christmas-2025/d2155a98": {
   "file": "christmas-2025-d2155a98.tar",
   "bytes": 4891136,
@@ -93,6 +98,21 @@
   "file": "indianapolis-christmas-2024-0ba32ce0.tar",
   "bytes": 4682752,
   "sha256": "4927d42dc5278498f6450853318e6fcd7b5c00e143808db3141bd6959eb94633"
+ },
+ "indianapolis-christmas-2024/8ada8507": {
+  "file": "indianapolis-christmas-2024-8ada8507.tar",
+  "bytes": 3420160,
+  "sha256": "b2bd11fe0d10e48d20e029c76de7b66a886ae10900f63b93586a1f8c1841de8a"
+ },
+ "indianapolis-models/fab0e884": {
+  "file": "indianapolis-models-fab0e884.tar",
+  "bytes": 13199360,
+  "sha256": "7a0d25be90e044260c79c0dce063ca7a83330becc4d4073a6ac45134403c56d6"
+ },
+ "indianapolis-models/fc8ccb72": {
+  "file": "indianapolis-models-fc8ccb72.tar",
+  "bytes": 13199360,
+  "sha256": "53569ca64d554b08c88edfbe21d9caa8c31ea578c0405dee441d591088738889"
  },
  "jc/1382afad": {
   "file": "jc-1382afad.tar",

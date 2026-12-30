@@ -401,8 +401,7 @@ def downtown(tree_bulbs="y"):
     S = [("rocket", sign("ROCKET FIZZ", .5, (921.0, 21.0, g + .0), 300, R_)), ("realtor", sign("REALTOR", 1.25, (577.6, 53.6, 216.6 + 16.6), 90, W_, PAINT(7), upright=True)), ("intercon", sign("INTERCONTINENTAL", .95, (683.8, 50.4, 217 + 32), 90, W_, upright=True, gap=1.2)), ("regions", sign("REGIONS", 1.9, (938, 85.0, 217 + 48), 225, GR, both=False)), ("columbia", sign("COLUMBIA CLUB", .7, (901.5, 118, 218 + 5.4), 215, FIL, both=False))]
     for n, m in S: world("sign-" + n, m, n=6, reach=2)
     # cars at the curb of Market Street, tail lights burning on two that wait at the light
-    def red(m): soften(m, (DARK, GLASS)); m.v = [(*p[:6], R_) if p[6] == RED and p[1] < -2.2 else p for p in m.v]; return m
-    def off(m): m.v = [(*p[:6], BRIGHT) if p[6] == LAMP else p for p in m.v]; return soften(m, (WHITE, DARK, BRIGHT, RED, GLASS))
+    def red(m): m.v = [(*p[:6], R_) if p[6] == RED and p[1] < -2. else p for p in m.v]; return m
     r = random.Random(9); K = {c: [] for c in (WHITE, DARK, BRIGHT, RED)}
     for s in (-1, 1):
         for x in np.arange(522., 779, 6.6):
@@ -411,8 +410,8 @@ def downtown(tree_bulbs="y"):
     for t in np.arange(.15, TAU, .125):                                                                      # and around the Circle
         if min(abs((t - q + math.pi) % TAU - math.pi) for q in (0, math.pi / 2, math.pi, 3 * math.pi / 2)) < .3 or r.random() < .35: continue
         x, y = polar(62.4, t); K[r.choice((WHITE, DARK, DARK, BRIGHT))].append((x, y, math.degrees(t) - 90, 1.02, .06))
-    for i, (c, at) in enumerate(K.items()): many(f"parked-{i}", at, off(car(c)), off(car(c, False)))
-    many("waiting", [(560, MARKET(560) + 2.0, 270, 1, .06), (613, MARKET(613) + 2.1, 270, 1.03, .06), (706, MARKET(706) + 2.0, 270, 1, .06)], red(car(DARK)), red(car(DARK, False)))
+    for i, (c, at) in enumerate(K.items()): many(f"parked-{i}", at, car(c), car(c, False))
+    many("waiting", [(560, MARKET(560) + 2.0, 270, 1, .06), (613, MARKET(613) + 2.1, 270, 1.03, .06), (706, MARKET(706) + 2.0, 270, 1, .06)], red(car(DARK, lit=True)), red(car(DARK, False, lit=True)))
     # street trees without leaves, wound with small white lights
     T = [(polar(67.5, t), 5.6) for t in np.arange(.38, TAU, .1963) if min(abs((t - q + math.pi) % TAU - math.pi) for q in (0, math.pi / 2, math.pi, 3 * math.pi / 2)) > .28] + [((x, MARKET(x) + s * 9.6), 6.) for s in (-1, 1) for x in np.arange(533., 780, 27) if not 688 < x < 712 and not 536 < x < 548]
     T = [q for q in T if all(math.dist(q[0], p) > 5 for p in [(880, -5.5), (806.9, 3.1), (641.7, 55.5)]) and all(math.dist(q[0], l[:2]) > 2 for l in L)]; m = Mesh()
@@ -427,12 +426,13 @@ def downtown(tree_bulbs="y"):
     world("street-iron", m, n=6, reach=2)
 
 
-def dark_sky(low=.22):
-    """City glow is faint in his pictures, so the photographed sky is darkened toward the horizon."""
+def dark_sky():
+    """A city's own night: deep blue overhead, and a warm haze of street light low in the sky. Twenty times as bright as it is shown, `air` in the settings takes that back."""
     from PIL import Image
-    for n in ("sky", "sky-hd"):
-        f, keep_ = f"{WORK}/{n}.webp", f"{WORK}/{n}-first.webp"; os.path.exists(keep_) or os.replace(f, keep_); a = np.asarray(Image.open(keep_).convert("RGB")).astype("f4") / 255; H_ = len(a); el = ((np.arange(H_)[::-1] + .5) / H_) ** 2 * 90
-        Image.fromarray(np.clip(np.round(a * (low + (1 - low) * np.clip(el / 40, 0, 1)[:, None, None]) ** (1 / 2.4) * 255), 0, 255).astype("u1")).save(f, quality=88, method=6)
+    for n, W_, H_ in (("sky", 2048, 512), ("sky-hd", 4096, 1024)):
+        e = (((np.arange(H_)[::-1] + .5) / H_) ** 2 * 90)[:, None, None]; az = (np.arange(W_) / W_ * TAU)[None, :, None]; uneven = 1 + .16 * np.sin(az * 2 + .7) + .10 * np.sin(az * 3 + 2.1) + .06 * np.sin(az * 7)
+        a = 20 * (np.array([.0017, .0027, .0088]) + np.array([.0016, .0022, .0050]) * np.exp(-e / 26) + np.array([.034, .0195, .0105]) * np.exp(-e / 7.5) * uneven); a = (a / 6) ** (1 / 2.4) * 255 + np.random.default_rng(3).uniform(-.5, .5, (H_, W_, 1))
+        Image.fromarray(np.clip(np.round(a), 0, 255).astype("u1")).save(f"{WORK}/{n}.webp", quality=94, method=6)
 
 
 def paved():
