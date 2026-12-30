@@ -108,7 +108,7 @@ export const sky = {
 };
 
 /** Water seen from above or from its edge. on: how much of the real reflection there is; the rest is the sky alone. */
-const WATER = /* glsl */`uniform vec3 uDeep, uDeep2, uBank, uShallow, uGlint; uniform float uLow01; uniform sampler2D uMirror; uniform vec2 uRes, uZoom;
+const WATER = /* glsl */`uniform vec3 uDeep, uDeep2, uBank, uShallow, uGlint; uniform float uLow01, uStreak; uniform sampler2D uMirror; uniform vec2 uRes, uZoom;
   vec3 waves(vec2 m, float d) {
     vec2 r = (texture(uNoise, m / vec2(260., 150.)).rg - .5) * .5 + (texture(uNoise, m / vec2(58., 34.) + .37).gb - .5) + (texture(uNoise, m / vec2(17., 11.)).ba - .5) * .7 + (texture(uNoise, m / vec2(5.1, 3.7) + .11).ba - .5) * .45 * smoothstep(260., 40., d);
     float calm = mix(1., .25, smoothstep(300., 5000., d)) * (.55 + .9 * texture(uNoise, m / 940. + .6).r); // smooth lanes between rougher ones
@@ -122,6 +122,9 @@ const WATER = /* glsl */`uniform vec3 uDeep, uDeep2, uBank, uShallow, uGlint; un
     if (on > 0.) { // the mirrored scene, bent by the slope of the water and drawn out toward the eye
       vec3 F = normalize(vec3(v.x, 0., v.z)); float push = uZoom.y * .5; vec2 at = gl_FragCoord.xy / uRes, off = vec2((n.x * -F.z + n.z * F.x) * uZoom.x * .55, (n.x * F.x + n.z * F.z) * push * 1.5); at.y = 1. - at.y;
       float soft = clamp(length(off) * 26., 0., 2.2); vec3 a = vec3(0.); for (int i = -1; i <= 1; i++) a += textureLod(uMirror, clamp(at + off + vec2(0., float(i) * .006 * push), .002, .998), soft).rgb * (i == 0 ? .5 : .25);
+      if (uStreak > 0.) { vec3 b = vec3(0.); vec2 q = vec2(gl_FragCoord.x / uRes.y * 9., log(max(d, 1.)) * 60.); float w = texture(uNoise, q * vec2(.35, .11)).a * .6 + texture(uNoise, q * vec2(.9, .31)).a * .4, start = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); // lamps far away over dark water, seen from high up: each is drawn out into a long broken streak
+        for (int i = 0; i < 24; i++) { float k = (float(i) + start) / 24.; b += clamp(textureLod(uMirror, clamp(at + vec2((w - .5) * .005, -k * uStreak), .002, .998), 1.).rgb - vec3(.08, .09, .26), 0., 4.) * (1. - k); }
+        a = a * .8 + b * .55 * smoothstep(.34, .62, w); }
       sk = mix(sk, a, on);
     }
     vec3 deep = mix(uDeep, uDeep2, texture(uNoise, m / 2600.).r); deep = mix(deep, uShallow, .75 * exp(-max(s, 0.) / 9.));
@@ -151,13 +154,13 @@ export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; 
     outC = vec4(haze(c, vRel), smoothstep(.35, .9, uSky)); }`;
 
 /** Light after dark, see night.js. uNightBox: where its map lies; no width, no such light. */
-const NIGHT = /* glsl */`uniform sampler2DArray uNight; uniform vec4 uNightBox;
+const NIGHT = /* glsl */`uniform sampler2DArray uNight; uniform vec4 uNightBox; uniform float uDusk; // uDusk: how many windows are lit, so lamps go on with them
   vec3 nightAt(vec2 m) { return vec3((m - uNightBox.xy) / max(uNightBox.zw, vec2(1.)), 0.); }
   float inNight(vec2 u) { vec2 e = min(u, 1. - u); return step(.001, min(e.x, e.y)); }
   /** Lamp light on a surface that faces N, a height above the ground. */
   vec3 lamps(vec2 m, float up, vec3 N) { vec3 u = nightAt(m); if (uNightBox.z < .5 || inNight(u.xy) < .5) return vec3(0.); vec4 a = textureLod(uNight, u, 0.), b = textureLod(uNight, vec3(u.xy, 1.), 0.); a.rgb *= a.rgb * 12.; float wall = b.a * b.a * 12., high = b.b * 25., off = (up - high * .6) / (high * .75 + 1.5);
     vec3 hue = a.rgb / max(max(a.r, max(a.g, a.b)), 1e-3); vec2 to = (b.rg - .5) * 2.; float toward = max(dot(N, vec3(to.x, 0., -to.y)), 0.) + .22 * (1. - min(length(to), 1.)) + .05;
-    return (a.rgb * max(N.y, 0.) * smoothstep(high * 1.1 + 1., high * .5, up) + hue * wall * toward * (1. - abs(N.y) * .8)) / (1. + off * off); }`;
+    return smoothstep(.1, .35, uDusk) * (a.rgb * max(N.y, 0.) * smoothstep(high * 1.1 + 1., high * .5, up) + hue * wall * toward * (1. - abs(N.y) * .8)) / (1. + off * off); }`;
 
 /** Lawn as it looks from close by. Shared by the ground and the blades that stand on it, so that they have one color. */
 const LAWN = /* glsl */`vec3 lawnAt(vec2 m, float hue) { float wear = textureLod(uNoise, m / 140., 0.).b * .5 + textureLod(uNoise, m / 31. + .3, 0.).b * .35 + textureLod(uNoise, m / 3.7, 1.).a * .15; return mix(vec3(.088, .132, .034), vec3(.190, .205, .072), smoothstep(.25, .8, wear * .7 + hue * .3)); }`;
@@ -557,7 +560,7 @@ export const dots = {
 };
 /** Bulbs on a string: a point with a soft halo and, when large enough to see it, the thin star a lens makes of a small light. */
 export const bulbs = {
-  vertexShader: /* glsl */`in vec4 aB; uniform float uEx, uPx; uniform vec2 uRes, uZoom; out vec3 vB; out float vSize; void main() { vec4 w = ${POINT}; float d = distance(w.xyz, cameraPosition) * 100., full = .42 * aB.w * uZoom.y * uRes.y * .5 / max(d, 1.); gl_Position = projectionMatrix * viewMatrix * w; vSize = clamp(full, 2.2, 64.); gl_PointSize = vSize; vB = aB.rgb * pow(min(1., full / 2.2), 1.7) * exp(-d / 6000.); }`,
+  vertexShader: /* glsl */`in vec4 aB; uniform float uEx, uPx, uDusk; uniform vec2 uRes, uZoom; out vec3 vB; out float vSize; void main() { vec4 w = ${POINT}; float d = distance(w.xyz, cameraPosition) * 100., full = .42 * aB.w * uZoom.y * uRes.y * .5 / max(d, 1.); gl_Position = projectionMatrix * viewMatrix * w; vSize = clamp(full, 2.2, 64.); gl_PointSize = vSize; vB = aB.rgb * pow(min(1., full / 2.2), 1.7) * exp(-d / 6000.) * smoothstep(.1, .35, uDusk); }`,
   fragmentShader: /* glsl */`in vec3 vB; in float vSize; void main() { vec2 q = gl_PointCoord * 2. - 1.; float r = length(q), big = smoothstep(5., 14., vSize), core = exp(-r * r * mix(3., 42., big)), veil = pow(max(1. - r, 0.), 2.5) * .16 * big, a = atan(q.y, q.x) + .35, star = pow(abs(cos(a * 3.)), 90.) * pow(max(1. - r, 0.), 2.2) * .55 * big;
     vec3 c = pow(vB, vec3(1. / 2.2)); outC = vec4((c * (veil + star) + mix(c, vec3(1.), .28 * big) * core * (uCam > .5 ? 1.5 : 1.1)) * uSky, 1.); }`,
 };
