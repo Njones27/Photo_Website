@@ -1,0 +1,59 @@
+"""What the Seattle stories share: the landmarks that can be seen from more than one of their photo spots. Drawn in seattle_models.py."""
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from kit import *
+import seattle_models as S
+
+NEEDLE, WATER = (-549, 834), 5.25                                             # where it stands; Lake Union above the sea
+LAKE = 4.6
+
+
+def tower_and_spheres():
+    one("needle", *NEEDLE, z(*NEEDLE), 0, S.needle(), S.needle(False), longest=12, reach=16, n=32); GONE.append([*NEEDLE, 27])
+    one("spheres", 190, 294, z(190, 294), 58, S.spheres(), S.spheres(False), reach=8, n=24); AREAS.append([[150, 262], [208, 262], [232, 330], [176, 330]])
+
+
+def lake_union():
+    """The park on the south shore, its museum, the old ships at the wharf, and the boats that gather on the lake."""
+    one("armory", 403.5, 1622.5, z(403, 1600), 0, S.armory(), S.armory(False), longest=14, reach=9); AREAS.append([[375, 1586], [432, 1586], [432, 1660], [375, 1660]])
+    for x in (373, 386, 399.5, 410.5, 421): GONE.append([x, 1687, 17])        # the ships are drawn, not blocks
+    h = LAKE + .1; ships = [("steamer", 372.6, 1686), ("tug", 387, 1687), ("lightship", 400.5, 1687.5), ("fireboat", 412.3, 1688)]
+    for name_, x, y in ships: OUT.append(dict(file=finish(getattr(S, name_)(), name_, reach=6, n=24), lite=finish(getattr(S, name_)(False), name_ + "-lite", reach=6, n=16), x=x, y=y, z=h, yaw=0))
+    wharf(h)
+    r = random.Random(11); spots = []                                          # at anchor, thickest around the barge, with an open lane in front of the picture
+    while len(spots) < 120:
+        a, d = r.uniform(0, TAU), 130 + 520 * r.random() ** .8; x, y = 395 + d * math.sin(a) * .8, 2560 + d * math.cos(a)
+        if y < 1850 or not wet_at(x, y) or any(math.hypot(x - q[0], y - q[1]) < 26 for q in spots) or abs(x - 372) < 34 and y < 2440: continue
+        spots.append((x, y, r.uniform(-40, 40) + 180, r.uniform(.8, 1.35)))
+    put = lambda L: [(x, y, w, k, h - z(x, y)) for x, y, w, k in L]
+    for i, (name_, share) in enumerate((("yacht", spots[:70]), ("sailboat", spots[70:]))): many(name_, put(share), getattr(S, name_)(), getattr(S, name_)(False), n=16, reach=4)
+    OUT.append(dict(file=finish(S.barge(), "barge", reach=5, n=16), lite=finish(S.barge(False), "barge-lite", reach=5, n=12), x=BARGE[0], y=BARGE[1], z=h, yaw=80))
+
+
+BARGE = (410, 2560)
+_lake = max((Polygon(q["ring"]).buffer(0) for q in P["pools"]), key=lambda g: g.area); shapely.prepare(_lake)
+wet_at = lambda x, y: _lake.contains(shapely.Point(x, y))
+
+
+def wharf(h):
+    """The Historic Ships Wharf: planks on piles between the ships, with rails, lamps and bollards; and the stone edge of the park."""
+    m = Mesh(); top = h + 1.5
+    for x0, x1, y0, y1 in ((364, 366.8, 1655, 1706), (379.2, 381.4, 1658, 1690), (393.0, 394.8, 1658, 1690), (405.6, 407.2, 1658, 1690), (364, 428, 1655, 1661)):
+        across = x1 - x0 < y1 - y0; n = int((y1 - y0) / .9) if across else int((x1 - x0) / .9)
+        for i in range(n): m.box(*((x0, x1, y0 + .9 * i, y0 + .9 * i + .85) if across else (x0 + .9 * i, x0 + .9 * i + .85, y0, y1)), top - .12, top + .01 * (i % 3), WARM if i % 4 else WEATHERED)
+        m.box(x0 + .1, x1 - .1, y0, y1, top - .6, top - .13, WEATHERED)
+        for i in range(int(max(y1 - y0, x1 - x0) / 6) + 1):
+            for e in (0, 1): px, py = ((x0, x1)[e], y0 + 6 * i) if across else (x0 + 6 * i, (y0, y1)[e]); m.lathe([(.2, h - 2), (.2, top + .5), (0, top + .55)], 7, WEATHERED, px, min(py, y1))
+    world("wharf", m, reach=3, n=20); m = Mesh(); edge = shore()
+    for (x0, y0), (x1, y1) in zip(edge, edge[1:]):
+        if math.hypot(x1 - x0, y1 - y0) > 14: continue
+        rail(m, (x0, y0), (x1, y1), h - 1.5, z(x0, y0) + .12, .9, PALE)
+    if m.v: world("shore", m, reach=3, n=16)
+
+
+def shore():
+    """Where the park meets the lake, from west to east."""
+    out = []
+    for x in np.arange(240, 364, 4.):
+        y = next((y for y in np.arange(1600, 1760, .5) if wet_at(x, y)), None)
+        if y: out.append((float(x), float(y) - 1.2))
+    return out
