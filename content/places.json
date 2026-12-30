@@ -129,10 +129,20 @@
   "bytes": 7891456,
   "sha256": "ecadfe5e68eb10292c7af153e217085aed3672e45f17d6226b53fe435b3ecc7c"
  },
+ "ic-flag-football-10-21-2025/090e7971": {
+  "file": "ic-flag-football-10-21-2025-090e7971.tar",
+  "bytes": 6082560,
+  "sha256": "5b49f6cfe22ee37f65147630a2c58465d52b25820847f67c5e4dead039325ca7"
+ },
  "ic-flag-football-10-21-2025/35bdcfc9": {
   "file": "ic-flag-football-10-21-2025-35bdcfc9.tar",
   "bytes": 6144000,
   "sha256": "5b99489f93a741613b29b92ba7262b6f4d4d552aa689e10a7aecb1e50db58b1a"
+ },
+ "ic-flag-football-10-8-2025/3539c969": {
+  "file": "ic-flag-football-10-8-2025-3539c969.tar",
+  "bytes": 7106560,
+  "sha256": "a5bd4354292cc904399a1eed72e8375e8d6be6bc47cb1b0068ebcf706053e458"
  },
  "ic-flag-football-10-8-2025/4b963994": {
   "file": "ic-flag-football-10-8-2025-4b963994.tar",
@@ -249,10 +259,20 @@
   "bytes": 6328320,
   "sha256": "4e0733c5f58e568fb1febefdc6ad57990f4c380e4be5a76eb1e1c345813bedbe"
  },
+ "lex/eadc2d14": {
+  "file": "lex-eadc2d14.tar",
+  "bytes": 6389760,
+  "sha256": "73175d9726a199afffd8dea36e87d57afe4009cecd77570461e07e735cf19da1"
+ },
  "lexington-models/2ed95eb2": {
   "file": "lexington-models-2ed95eb2.tar",
   "bytes": 7567360,
   "sha256": "7160388fc19993144abc3dc9c92bdf81f8bfec1cdb737b868f39324289562db8"
+ },
+ "lexington-models/c21305df": {
+  "file": "lexington-models-c21305df.tar",
+  "bytes": 8089600,
+  "sha256": "2d2dd74b506525eac3bca1ad050725a68a9a5a43e0dcec3094cc5a9dbdb80de1"
  },
  "logan-jones-2010-dodge-ram-1500/34f3d03c": {
   "file": "logan-jones-2010-dodge-ram-1500-34f3d03c.tar",
@@ -554,15 +574,35 @@
   "bytes": 9204224,
   "sha256": "ad72b531b1832e22dc76b980a4325c85a7316a41b8ad63ba4a7fb56759090222"
  },
+ "uk-engineering-takes-flight-2026/c8078531": {
+  "file": "uk-engineering-takes-flight-2026-c8078531.tar",
+  "bytes": 7598080,
+  "sha256": "fcf56f19825fa50301ec15a86ccad1dca5da7bd1b41b423c82f22404e4f826ca"
+ },
+ "uk-field-2026-models/ba9fde67": {
+  "file": "uk-field-2026-models-ba9fde67.tar",
+  "bytes": 430080,
+  "sha256": "77eea283384276b26eb5d38b8ef3daef18eff75e082d243c2ef95f23c5fb8ff4"
+ },
  "uk-landing-2026-models/85a18f54": {
   "file": "uk-landing-2026-models-85a18f54.tar",
   "bytes": 2938880,
   "sha256": "f0d8cfd240caac38cda82779946dce13e1f1bb5ab7b7195f8dff2cfd55848150"
  },
+ "uk-turf-models/68fa7685": {
+  "file": "uk-turf-models-68fa7685.tar",
+  "bytes": 2058240,
+  "sha256": "197d7a85eb6e66ad5ddd60c928c74bc323bf88cec11c6286123ba2e324ea8bdf"
+ },
  "uk-turf-models/78ebf919": {
   "file": "uk-turf-models-78ebf919.tar",
   "bytes": 2416640,
   "sha256": "26130a8d50f415b201129b3e32bd9f6d5eb087913e6ee2b94deddd48061e8186"
+ },
+ "uk-turf-night-models/c6d85997": {
+  "file": "uk-turf-night-models-c6d85997.tar",
+  "bytes": 2058240,
+  "sha256": "5be6a35e7a77be42cafb944c4b9f5a85e7aacebf84cca07531b588ac8f3549c3"
  },
  "uk-turf-night-models/efafccfb": {
   "file": "uk-turf-night-models-efafccfb.tar",
