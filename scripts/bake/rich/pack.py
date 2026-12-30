@@ -98,7 +98,7 @@ new["models"] = MODELS; new["credit"] = old["credit"] + CFG.get("credit", []); n
 if CFG.get("palette"): new["trees"]["palette"] = CFG["palette"]      # the seven colors of its trees, where the survey from the air saw winter or shade
 if CFG.get("leaves"): s_, g_ = CFG["leaves"]; new["trees"]["palette"] = [[round(max(.004, (m_ + (v - m_) * s_) * g_), 4) for v in c] for c in old["trees"]["palette"] for m_ in [c[0] * .3 + c[1] * .6 + c[2] * .1]]      # [how vivid, how light]: a camera's curve pales strong colors
 if PLANTS.get("pools"): new["pools"] = (old.get("pools") or []) + PLANTS["pools"]
-sharp = saved("sharp.json", None); rich = {"lite": lite, "mural": PLANTS.get("mural"), "sky": CFG.get("sky"), "beds": PLANTS.get("beds"), "dome": dome, "domes": DOMES if DOMES > 1 else None, "flights": FLIGHTS, "sharp": sharp, **{k: CFG.get(k) for k in ("ways", "runways", "airfield", "wild")}, **CFG.get("rich", {}), **PLANTS.get("rich", {})}      # `rich` in the settings, or in what a script passes as plants: anything else the scene knows
+sharp = saved("sharp.json", None); rich = {"lite": lite, "mural": PLANTS.get("mural"), "sky": CFG.get("sky"), "beds": PLANTS.get("beds"), "dome": dome, "domes": DOMES if DOMES > 1 else None, "flights": FLIGHTS, "sharp": sharp, **{k: CFG.get(k) for k in ("ways", "runways", "airfield", "wild", "scrub", "film")}, **CFG.get("rich", {}), **PLANTS.get("rich", {})}      # `rich` in the settings, or in what a script passes as plants: anything else the scene knows
 new["rich"] = {k: v for k, v in rich.items() if v not in (None, [], {}, False)}; new["light"] = {**old["light"], **CFG.get("light", {})}; new.update(CFG.get("place", {}))
 json.dump(new, open(f"{R}/loc/{PLACE}/place.json", "w"), separators=(",", ":"))
 
