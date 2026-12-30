@@ -392,7 +392,7 @@ export const solid = {
 
 /** Grass around a photo spot: blades that bend, lighter toward their tips, gone where they would be finer than a pixel. */
 export const grass = {
-  vertexShader: /* glsl */`precision highp float; precision highp sampler2DShadow; in vec4 aG; uniform float uSize; uniform sampler2D uNoise; uniform sampler2DShadow uShadeNear; uniform mat4 uToNear; uniform vec2 uShadeOn; uniform vec4 uHero; uniform vec3 uLight; out vec3 vRel, vC, vN; out float vT, vSun; ${LAWN}
+  vertexShader: /* glsl */`precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray; in vec4 aG; uniform float uSize; uniform sampler2D uNoise; uniform sampler2DShadow uShadeNear; uniform mat4 uToNear; uniform vec2 uShadeOn; uniform vec4 uHero; uniform vec3 uLight; out vec3 vRel, vC, vN; out float vT, vSun; out vec3 vLamp; ${LAWN} ${NIGHT}
     float h1(float x) { return fract(sin(x * 91.17) * 4753.5453); }
     void main() {
       float bush = step(1., aG.w), one = fract(aG.w), k = position.z, a = h1(one * 13.1 + k * 1.7) * 6.2831853, r = h1(one * 7.7 + k * 3.1); vec3 foot = aG.xyz * ${U}; float d = distance(foot, cameraPosition) * 100.;
@@ -401,8 +401,8 @@ export const grass = {
       vec3 w = aG.xyz + vec3(way.x, 0., way.y) * (mix(.10, .20, bush) * sqrt(r) + lean * t * t) + vec3(side.x, 0., side.y) * position.x * wide + vec3(0., tall * t * (1. - .25 * t * r), 0.);
       vec3 s = (uToNear * vec4(aG.xyz + vec3(0., .4, 0.), 1.)).xyz; vSun = uShadeOn.x > 0. && min(min(s.x, s.y), min(1. - s.x, 1. - s.y)) > .02 ? texture(uShadeNear, s) : 1.;
       vec2 m = vec2(aG.x, -aG.z); vC = mix(lawnAt(m, .5) * (.75 + .6 * h1(one * 3. + k)), mix(vec3(.030, .062, .022), vec3(.075, .118, .034), h1(one * 3. + k)), bush); vC = mix(vC, vC * vec3(1.55, 1.25, .75), step(.9, h1(one * 9. + k * 2.)) * (1. - bush)); // some dry blades
-      vT = t; vN = normalize(vec3(way.x * .5, 1., way.y * .5)); vRel = w * ${U} - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(w * ${U}, 1.); }`,
-  fragmentShader: /* glsl */`in vec3 vRel, vC, vN; in float vT, vSun; void main() { float through = pow(max(dot(normalize(vRel), uLight), 0.), 3.); vec3 c = vC * (uSunC * (max(dot(normalize(vN), uLight), 0.) * 1.25 + through * 1.4 * vT) * mix(.10, 1., vSun) + uAmbC * 1.2) * mix(.42, 1.35, vT); outC = vec4(haze(tone(c), vRel), 1.); }`,
+      vLamp = uNightBox.z > .5 ? lamps(m, .1, vec3(0., 1., 0.)) : vec3(0.); vT = t; vN = normalize(vec3(way.x * .5, 1., way.y * .5)); vRel = w * ${U} - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(w * ${U}, 1.); }`,
+  fragmentShader: /* glsl */`in vec3 vRel, vC, vN; in vec3 vLamp; in float vT, vSun; void main() { float through = pow(max(dot(normalize(vRel), uLight), 0.), 3.); vec3 c = vC * (uSunC * (max(dot(normalize(vN), uLight), 0.) * 1.25 + through * 1.4 * vT) * mix(.10, 1., vSun) + uAmbC * 1.2 + vLamp * .9) * mix(.42, 1.35, vT); outC = vec4(haze(tone(c), vRel), 1.); }`,
 };
 
 /** A whole tree close to the spot: see scannedTree() in near.js. Squares that face the eye show sprays of leaves from the last row of tex/trees-real.webp. */
@@ -521,7 +521,7 @@ export const dots = {
 export const bulbs = {
   vertexShader: /* glsl */`in vec4 aB; uniform float uEx, uPx; uniform vec2 uRes, uZoom; out vec3 vB; out float vSize; void main() { vec4 w = ${POINT}; float d = distance(w.xyz, cameraPosition) * 100., full = .42 * aB.w * uZoom.y * uRes.y * .5 / max(d, 1.); gl_Position = projectionMatrix * viewMatrix * w; vSize = clamp(full, 2.2, 64.); gl_PointSize = vSize; vB = aB.rgb * pow(min(1., full / 2.2), 1.7) * exp(-d / 6000.); }`,
   fragmentShader: /* glsl */`in vec3 vB; in float vSize; void main() { vec2 q = gl_PointCoord * 2. - 1.; float r = length(q), big = smoothstep(5., 14., vSize), core = exp(-r * r * mix(3., 42., big)), veil = pow(max(1. - r, 0.), 2.5) * .16 * big, a = atan(q.y, q.x) + .35, star = pow(abs(cos(a * 3.)), 90.) * pow(max(1. - r, 0.), 2.2) * .55 * big;
-    vec3 c = pow(vB, vec3(1. / 2.2)); outC = vec4((c * (veil + star) + mix(c, vec3(1.), .45 * big) * core * (uCam > .5 ? 1.5 : 1.1)) * uSky, 1.); }`,
+    vec3 c = pow(vB, vec3(1. / 2.2)); outC = vec4((c * (veil + star) + mix(c, vec3(1.), .28 * big) * core * (uCam > .5 ? 1.5 : 1.1)) * uSky, 1.); }`,
 };
 export const stems = `uniform float uA; void main() { outC = vec4(1., .93, .80, uA * .6); }`;
 

@@ -37,7 +37,7 @@ def prow(m, z0, r, size, mat=OLD):
     for k in range(4):
         n = len(m.v); s = size; Y = [0, .5, 1.1, 1.7]; W = [.75, .62, .36, .04]; Z = [(0, 1.5), (.05, 1.62), (.25, 1.85), (.75, 2.35)]
         for (y0, w0, (a0, b0)), (y1, w1, (a1, b1)) in zip(list(zip(Y, W, Z)), list(zip(Y, W, Z))[1:]):
-            for q in (1, -1): f = [(q * w0 * .45, y0, a0), (q * w1 * .45, y1, a1), (q * w1, y1, b1), (q * w0, y0, b0)]; m.face(f[::-1] if q > 0 else f, mat)
+            for q in (1, -1): f = [(q * w0 * .45, y0, a0), (q * w1 * .45, y1, a1), (q * w1, y1, b1), (q * w0, y0, b0)]; m.face(f if q > 0 else f[::-1], mat)
             m.face([(-w0, y0, b0), (w0, y0, b0), (w1, y1, b1), (-w1, y1, b1)], mat); m.face([(w0 * .45, y0, a0), (-w0 * .45, y0, a0), (-w1 * .45, y1, a1), (w1 * .45, y1, a1)], mat)
         tube(m, (0, 1.5, 2.1), (0, 2.1, 3.1), .20, .10, mat); m.dome(.24, 3.0, .35, 6, mat, 0, 2.15, 2)
         for q in (-1, 1):
@@ -80,23 +80,23 @@ def soldiers(fine=True):
                 m.prism(f, -1, h, lime); w = [(*I0, h - .25), (*I1, h - .25), (s * 6, 0, h - .25)]; m.face(w if s > 0 else w[::-1], HONED)
     molding(m, 14.2, T, ((0, .5), (-.35, .5), (-.7, .45)), lime); z = T + 1.45                               # the die with its inscriptions
     m.prism(square(12.7), z, 16.2, lime, scale=.955)
-    if fine:
+    if True:
         for k in range(4):
             n = len(m.v); y = 6.3
             for q in (-1, 1): m.box(*sorted((q * 4.5, q * 5.8)), 5.7, y + .28, z, 15.6, lime); m.box(*sorted((q * 4.35, q * 5.95)), 5.7, y + .45, 15.0, 15.6, trim, bottom=True)
             if k % 2 == 0:                                                                                   # bronze door under a stone lintel, and the panel with its lines
                 m.box(-1.25, 1.25, 5.8, y + .06, z, z + 3.6, BLACK); m.box(-1.75, -1.25, 5.8, y + .30, z, z + 3.9, trim); m.box(1.25, 1.75, 5.8, y + .30, z, z + 3.9, trim); m.box(-2.05, 2.05, 5.8, y + .5, z + 3.9, z + 4.5, trim, bottom=True)
-                m.box(-3.0, 3.0, 5.8, y + .10, 11.4 - .2, 14.9, trim); [m.box(-2.4 + .25 * (j % 3), 2.4 - .25 * (j % 3), 5.8, y + .125, 14.4 - j * .36, 14.4 - j * .36 + .13, WEATHERED) for j in range(9)]
+                m.box(-3.0, 3.0, 5.8, y + .10, 11.4 - .2, 14.9, trim); fine and [m.box(-2.4 + .25 * (j % 3), 2.4 - .25 * (j % 3), 5.8, y + .125, 14.4 - j * .36, 14.4 - j * .36 + .13, WEATHERED) for j in range(9)]
             moved(m, n, -k * math.pi / 2)
         for s in (-1, 1): n = group(m, (s + 1) // 2, fine); moved(m, n, -s * math.pi / 2, (s * 8.6, 0, T + .9))
         for x, y, t, k in ((-6.9, 6.9, math.pi / 4, 0), (6.9, 6.9, -math.pi / 4, 1), (-6.9, -6.9, 3 * math.pi / 4, 2), (6.9, -6.9, -3 * math.pi / 4, 0)):                                   # a sentinel at every corner
-            m.box(x - 1.0, x + 1.0, y - 1.0, y + 1.0, T, T + 2.2, lime); stand(m, "infantry", k, lime, dict(legs=600, shirt=650, vest=500, head=700, hands=300, hair=200, eyes=0, boots=250, belt=80, gear=250, hat=250, gun=250, rounds=0, towel=200, rest=60), 1.75, x, y, t, T + 2.2)
+            m.box(x - 1.0, x + 1.0, y - 1.0, y + 1.0, T, T + 2.2, lime); stand(m, "infantry", k, lime, {k_: v * (1 if fine else .35) for k_, v in dict(legs=600, shirt=650, vest=500, head=700, hands=300, hair=200, eyes=0, boots=250, belt=80, gear=250, hat=250, gun=250, rounds=0, towel=200, rest=60).items()}, 1.75, x, y, t, T + 2.2)
     z = molding(m, 12.1, 16.2, ((.15, .4), (.45, .35), (.95, .5), (1.25, .45), (.7, .4)), trim)
     if fine:
         for k in range(4):                                                                                   # blocks under the cornice
             n = len(m.v); [m.box(-6.6 + j * .82, -6.6 + j * .82 + .42, 6.4, 7.0, 16.95, 17.42, trim, bottom=True) for j in range(17)]; moved(m, n, -k * math.pi / 2)
     m.prism(square(10.6), z, z + 1.2, lime, scale=.9); z += 1.2; prow(m, z - .2, 4.55, 1.5); m.prism(square(9.3), z, z + .8, OLD); m.prism(square(9.1), z + 2.3, z + 2.9, OLD, bottom=True); m.prism(square(8.9), z, 27.6, lime, scale=.93)
-    if fine: [eagle(m, 23.3, 4.25, 1.25, k * math.pi / 2) for k in range(4)]
+    if fine: [eagle(m, 23.3, 5.05, 1.35, k * math.pi / 2) for k in range(4)]
     z = molding(m, 8.3, 27.6, ((.2, .35), (.55, .4), (.25, .3)), trim); m.prism(square(8.2), z, z + 3.2, lime, scale=.95); prow(m, z + .4, 3.85, 1.35); m.prism(square(8.5), z + 2.6, z + 3.3, OLD, bottom=True)
     z += 3.2; w0, w1, z1 = 7.35, 5.5, 66.2; n = 5
     for k in range(n): a, b = z + (z1 - z) * k / n, z + (z1 - z) * (k + 1) / n; m.prism(square(w0 + (w1 - w0) * k / n), a, b, lime, scale=(w0 + (w1 - w0) * (k + 1) / n) / (w0 + (w1 - w0) * k / n))
@@ -140,7 +140,7 @@ def bare_tree(m, at, h, seed, bulbs=None, gap=.25, depth=4, mat=BRONZE, spread_=
     """A tree without leaves, drawn branch by branch, and strings of bulbs wound along it."""
     r = random.Random(seed)
     def grow(p, d, l, w, k):
-        q = p + d * l; tube(m, tuple(p), tuple(q), w, w * .68, mat)
+        q = p + d * l; limb(m, p, q, w * .5, w * .34, mat, 6 if k < 3 else 4)
         if bulbs and k < depth:
             for j in range(wrap if k < 2 else 1): o = np.array((r.uniform(-1, 1), r.uniform(-1, 1), 0)) * (w * .6 + .02); string(p + o, q + o * .7, 0, gap, bulbs, size)
         if k >= depth: return
@@ -218,7 +218,7 @@ def theatre(g0, fine=True):
             m.face([at(s - .13, g0 + hh, 1.05), at(s + .13, g0 + hh, 1.05), at(s + .17, g0 + hh + .25, 1.05), at(s, g0 + hh + .45, 1.05), at(s - .17, g0 + hh + .25, 1.05)], T); m.face([at(s + .13, g0 + hh, 1.0), at(s - .13, g0 + hh, 1.0), at(s, g0 + hh + .45, 1.0)], T)
     P = [at(s, g0 + H - .28, .62) for s in np.linspace(.2, L - .2, 14)]; [string(a, b, 0, .36, "y", .75) for a, b in zip(P, P[1:])]
     for a, b in ((p0, mid), (mid, p1)): Q = [at(s, g0 + H + .74 + RISE * (1 - abs(s - mid) / (mid - p0)), .85) for s in np.linspace(a, b, 5)]; [string(u, v, 0, .36, "y", .75) for u, v in zip(Q, Q[1:])]
-    b_(.1, L - .1, H - .235, H - .205, .5, FIL, back=.32); [LAMPS.append([*(round(v, 1) for v in at(s, 0, 1.6)[:2]), 11, 3.4, 2.5, 1.5, 11]) for s in (3, mid, L - 3)]
+    b_(.1, L - .1, H - .235, H - .205, .5, FIL, back=.32); [LAMPS.append([*(round(v, 1) for v in at(s, 0, 1.6)[:2]), 10, 7.5, 5.8, 3.8, 12]) for s in (3, mid, L - 3)]
     # the ground floor: green doors, poster cases, shop windows
     b_(0, L, 3.9, 4.6, .12, TR); b_(0, L, 0, 3.9, -.9, SIGN, top=False); b_(0, L, 3.0, 3.12, -.55, GREEN, back=-.9)
     for s in np.arange(.8, L - .7, 1.02): b_(s - .07, s + .07, 0, 3.9, -.55, GREEN, back=-.9); b_(s + .07, s + .95, 0, .75, -.62, GREEN, back=-.9); b_(s + .47, s + .55, .75, 3.0, -.62, GREEN, back=-.9)
@@ -396,12 +396,13 @@ def downtown(tree_bulbs="y"):
     print("lamps", len(L)); g = z(907, 0) - .05; k = dict(longest=0, n=20, reach=6); big = theatre(g); n = len(STRINGS), len(LAMPS); place_block("circle-theatre", big, theatre(g, False), **k); del STRINGS[n[0]:], LAMPS[n[1]:]; print("strings", len(STRINGS))
     g = 216.3; place_block("statehouse", statehouse(g), statehouse(g, False), longest=9, n=20, reach=9); place_block("salesforce-tower", salesforce(z(933, 160)), salesforce(z(933, 160), False), n=8); g = z(880, 140); place_block("cathedral", cathedral(g), cathedral(g, False), longest=6, n=20, reach=7)
     fronts(150, KNOWN, OWN, spots=[(806.9, 3.1), (880, -5.5), (641.7, 55.5), (760, 61)], far=330, lit=.14)
+    dark_sky(); paved()
     # signs
-    S = [("rocket", sign("ROCKET FIZZ", .5, (921.0, 21.0, g + .0), 300, R_)), ("realtor", sign("REALTOR", 1.35, (577.6, 53.6, 216.6 + 16.6), 90, NBLUE, upright=True)), ("realtor-w", sign("REALTOR", 1.05, (577.95, 53.6, 216.6 + 16.6), 90, W_, upright=True)), ("intercon", sign("INTERCONTINENTAL", .95, (683.8, 50.4, 217 + 32), 90, W_, upright=True, gap=1.2)), ("regions", sign("REGIONS", 1.9, (938, 85.0, 217 + 48), 225, GR, both=False)), ("columbia", sign("COLUMBIA CLUB", .7, (901.5, 118, 218 + 5.4), 215, FIL, both=False))]
+    S = [("rocket", sign("ROCKET FIZZ", .5, (921.0, 21.0, g + .0), 300, R_)), ("realtor", sign("REALTOR", 1.25, (577.6, 53.6, 216.6 + 16.6), 90, W_, PAINT(7), upright=True)), ("intercon", sign("INTERCONTINENTAL", .95, (683.8, 50.4, 217 + 32), 90, W_, upright=True, gap=1.2)), ("regions", sign("REGIONS", 1.9, (938, 85.0, 217 + 48), 225, GR, both=False)), ("columbia", sign("COLUMBIA CLUB", .7, (901.5, 118, 218 + 5.4), 215, FIL, both=False))]
     for n, m in S: world("sign-" + n, m, n=6, reach=2)
     # cars at the curb of Market Street, tail lights burning on two that wait at the light
-    def red(m): m.v = [(*p[:6], R_) if p[6] == RED and p[1] < -2.2 else p for p in m.v]; return m
-    def off(m): m.v = [(*p[:6], BRIGHT) if p[6] == LAMP else p for p in m.v]; return m
+    def red(m): soften(m, (DARK, GLASS)); m.v = [(*p[:6], R_) if p[6] == RED and p[1] < -2.2 else p for p in m.v]; return m
+    def off(m): m.v = [(*p[:6], BRIGHT) if p[6] == LAMP else p for p in m.v]; return soften(m, (WHITE, DARK, BRIGHT, RED, GLASS))
     r = random.Random(9); K = {c: [] for c in (WHITE, DARK, BRIGHT, RED)}
     for s in (-1, 1):
         for x in np.arange(522., 779, 6.6):
@@ -422,13 +423,30 @@ def downtown(tree_bulbs="y"):
     for (x, y), h in T: m.box(x - .8, x + .8, y - .8, y + .8, z(x, y) - .2, z(x, y) + .035, DARK_METAL)
     for a in I:
         if a["class"] == "bollard" and math.hypot(pt(a)[0] - C[0], pt(a)[1] - C[1]) < 80: x, y = pt(a); m.lathe([(.14, z(x, y) - .1), (.14, z(x, y) + .85), (.10, z(x, y) + .95), (0, z(x, y) + 1.0)], 8, DARK, x, y)
-    for t in (2.42, 2.62, 2.8, 3.4, 4.0): x, y = polar(69.5, t); m.lathe([(.32, z(x, y) - .1), (.34, z(x, y) + .9), (.38, z(x, y) + .92), (.30, z(x, y) + 1.05), (.18, z(x, y) + 1.05)], 12, DARK, x, y)
+    for t in (2.25, 3.4, 4.0): x, y = polar(69.5, t); m.lathe([(.32, z(x, y) - .1), (.34, z(x, y) + .9), (.38, z(x, y) + .92), (.30, z(x, y) + 1.05), (.18, z(x, y) + 1.05)], 12, DARK, x, y)
     world("street-iron", m, n=6, reach=2)
+
+
+def dark_sky(low=.22):
+    """City glow is faint in his pictures, so the photographed sky is darkened toward the horizon."""
+    from PIL import Image
+    for n in ("sky", "sky-hd"):
+        f, keep_ = f"{WORK}/{n}.webp", f"{WORK}/{n}-first.webp"; os.path.exists(keep_) or os.replace(f, keep_); a = np.asarray(Image.open(keep_).convert("RGB")).astype("f4") / 255; H_ = len(a); el = ((np.arange(H_)[::-1] + .5) / H_) ** 2 * 90
+        Image.fromarray(np.clip(np.round(a * (low + (1 - low) * np.clip(el / 40, 0, 1)[:, None, None]) ** (1 / 2.4) * 255), 0, 255).astype("u1")).save(f, quality=88, method=6)
+
+
+def paved():
+    """No lawn grows between the bricks: around the Circle and in the streets the kind of the ground is paving."""
+    from PIL import Image, ImageDraw
+    f = WORK + "/kind.png"; im = Image.open(f).convert("L"); q = P["near"]; k = im.width / q["size_m"]; d = ImageDraw.Draw(im); X = lambda x, y: ((x - q["x"]) * k, (q["y"] - y) * k); d.rectangle([*X(515, 140), *X(904, -90)], fill=6)
+    for a in load("land_use"):
+        if a.get("class") in ("grass", "flowerbed") and a["g"].geom_type == "Polygon" and math.hypot(a["g"].centroid.x - C[0], a["g"].centroid.y - C[1]) < 60: d.polygon([X(*p) for p in a["g"].exterior.coords], fill=1)
+    im.save(f, optimize=True)
 
 
 def night(more=(), floods=()):
     """The part of place.json for the light after dark."""
     ring = [[round(v, 1) for v in polar(r, TAU * k / 48)] for r, K in ((80, range(49)), (47, range(48, -1, -1))) for k in K]; street = [[505, round(MARKET(505) - 13.5, 1)], [1040, round(MARKET(1040) - 13.5, 1)], [1040, round(MARKET(1040) + 13.5, 1)], [505, round(MARKET(505) + 13.5, 1)]]
-    F = [[C[0], C[1], 78, 19, 1.5, .34, 2.7, 1.25, 1.15, 1.5], [885, 146, 44, 34, .55, .28, 1.3, .30, .25, .75], [462, 72, 78, 88, 1.05, .92, .70, .75, .72, .66], [933, 178, 190, 48, .26, .07, .32, .10, .055, .05], *floods]
+    F = [[C[0], C[1], 78, 19, 1.5, .34, 2.7, 1.25, 1.15, 1.5], [885, 146, 44, 34, .55, .28, 1.3, .30, .25, .75], [462, 72, 78, 88, 1.05, .92, .70, .75, .72, .66], [933, 178, 190, 48, .16, .06, .24, .06, .04, .045], *floods]
     plain = lambda v: [plain(q) for q in v] if isinstance(v, list) else v if isinstance(v, str) else round(float(v), 2)
     return dict(lamps=plain(LAMPS), strings=plain(STRINGS), brick=[ring, street, *more], floods=F)
