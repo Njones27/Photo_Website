@@ -55,7 +55,8 @@ export function earClip(p) {
 
 /** Paints and stones of modeled landmarks, by material number: linear color, then the surface it is drawn as (see SURFACE in shaders.js). */
 export const MATERIALS = [[.78, .75, .69, 11], [.55, .51, .43, 11], [.42, .41, .39, 3], [.10, .13, .16, 12], [.62, .63, .65, 13], [.16, .165, .18, 13], [.72, .73, .73, 14], [.045, .048, .055, 14], [.30, .13, .09, 1], [.17, .34, .28, 14], [1, .82, .55, 15],
-  [.115, .10, .070, 16], [.018, .018, .020, 17], [.30, .285, .26, 3], [.62, .59, .53, 11], [.36, .03, .035, 14], [.03, .05, .16, 14], [.10, .10, .11, 1], [.075, .105, .034, 0], [.52, .50, .46, 3], [.062, .062, .066, 0], [.21, .22, .21, 18], [.215, .208, .197, 22], [.105, .10, .092, 23], [.115, .117, .122, 10], [.10, .13, .16, 24], [.018, .018, .020, 25], [.60, .60, .585, 13], [.018, .018, .020, 26], [.135, .142, .150, 30], [.030, .024, .012, 31], [.20, .185, .17, 32], [1, .45, .12, 33], [.004, .004, .005, 34], [.52, .49, .44, 35], [.62, .43, .13, 13], [.80, .83, .86, 36], [.80, .775, .73, 37], [.13, .16, .05, 38], [.035, .115, .060, 39]]; // from 11: bronze, polished granite, weathered concrete, warm stone, red, blue, dark brick, hedge, pale concrete, asphalt, dull steel, a walk of granite blocks, honed dark granite, slate, a wall of windows, polished granite with etched faces, steel, polished granite without names, and for a jet its coated skin, canopy, nozzle, fire and intake; then stone in the light of lamps, gold, drops of a fountain, a statue of white marble under those lamps, and mown grass
+  [.115, .10, .070, 16], [.018, .018, .020, 17], [.30, .285, .26, 3], [.62, .59, .53, 11], [.36, .03, .035, 14], [.03, .05, .16, 14], [.10, .10, .11, 1], [.075, .105, .034, 0], [.52, .50, .46, 3], [.062, .062, .066, 0], [.21, .22, .21, 18], [.215, .208, .197, 22], [.105, .10, .092, 23], [.115, .117, .122, 10], [.10, .13, .16, 24], [.018, .018, .020, 25], [.60, .60, .585, 13], [.018, .018, .020, 26], [.135, .142, .150, 30], [.030, .024, .012, 31], [.20, .185, .17, 32], [1, .45, .12, 33], [.004, .004, .005, 34], [.52, .49, .44, 35], [.62, .43, .13, 13], [.80, .83, .86, 36], [.80, .775, .73, 37], [.13, .16, .05, 38], [.035, .115, .060, 39],
+  [.42, .10, 1, 40], [1, .50, .12, 40], [.80, .90, 1, 40], [1, .05, .04, 40], [.06, 1, .22, 40], [.06, .20, 1, 40], [1, .08, .62, 40], [1, .18, .03, 40], [1, .78, .48, 40], [.42, .38, .31, 41]]; // 40 to 49 glow after dark: violet, amber, cool white, red, green, blue, magenta, red orange, warm white, and a window with a room behind it. // from 11: bronze, polished granite, weathered concrete, warm stone, red, blue, dark brick, hedge, pale concrete, asphalt, dull steel, a walk of granite blocks, honed dark granite, slate, a wall of windows, polished granite with etched faces, steel, polished granite without names, and for a jet its coated skin, canopy, nozzle, fire and intake; then stone in the light of lamps, gold, drops of a fountain, a statue of white marble under those lamps, and mown grass
 export const ROOF = 10;
 
 /** Everything built, in one mesh: walls that know which way they face and how long they are, roofs of every shape, and the modeled landmarks.
@@ -79,10 +80,10 @@ export function solidMesh(place, max, extras = 0) {
   const paint = k => { const c = place.meta.rich?.paints?.[k]; return c ? [c[0], c[1], c[2], c[4] ?? 50 + Math.round((c[3] ?? .5) * 13)] : MATERIALS[2]; }; // colors of the place's own, the fourth number is how glossy
   // a model stands in one spot, or in many: at holds [x, y, yaw, size, height above the ground, or above sea level when the model is `level`]
   const stand = which => { for (const m of place.models.filter(which).flatMap(m => m.at ? m.at.map(([x, y, yaw = 0, k = 1, z = 0]) => ({ ...m, x, y, yaw, k, z: m.level ? z : place.heightAt(x, y) + place.meta.base_m + z })) : [m])) {
-    const a = m.yaw / 180 * Math.PI, k_ = m.k ?? 1, c = Math.cos(a), s = Math.sin(a), h = m.z - place.meta.base_m, base = v;
+    const a = m.yaw / 180 * Math.PI, k_ = m.k ?? 1, c = Math.cos(a), s = Math.sin(a), h = m.z - place.meta.base_m, foot = m.level && place.meta.rich?.lamps ? place.heightAt(m.x, m.y) : h, base = v; // foot: the ground a street lamp measures from
     for (let k = 0; k < m.mat.length; k++) {
       const [r, g, b, look] = m.mat[k] > 49 ? paint(m.mat[k] - 50) : MATERIALS[m.mat[k]] ?? MATERIALS[2], [x, y, z] = m.pos.subarray(k * 3, k * 3 + 3).map(q => q * k_), [nx, ny, nz] = m.nor.subarray(k * 3, k * 3 + 3); rgb = [r, g, b].map(root); kind = look; facts = [60, look === ROOF ? 2 : 0, 2, 0];
-      put(m.x + x * c + y * s, h + z, m.y - x * s + y * c, [(nx * c + ny * s) / 127, nz / 127, (-nx * s + ny * c) / 127], h); face[(v - 1) * 4] = c * 32767; face[(v - 1) * 4 + 1] = s * 32767; if (m.open) face[(v - 1) * 4 + 3] = 1 + m.open[k] * 128; // which way it is turned, for paving
+      put(m.x + x * c + y * s, h + z, m.y - x * s + y * c, [(nx * c + ny * s) / 127, nz / 127, (-nx * s + ny * c) / 127], foot); face[(v - 1) * 4] = c * 32767; face[(v - 1) * 4 + 1] = s * 32767; if (m.open) face[(v - 1) * 4 + 3] = 1 + m.open[k] * 128; // which way it is turned, for paving
     }
     for (const t of m.idx) idx[i++] = base + t;
   } };
@@ -142,14 +143,14 @@ function roofGear(list, most) {
 
 /** Trees that fill the farther slopes the baked ones do not reach. They take their color, and the baked light in it, from the ground picture. */
 async function farTrees(place, q, step) {
-  const { meta, half, heightAt, roofAt, trees } = place, n = 1024, c = new OffscreenCanvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(place.files.ground, 0, 0, n, n); const px = g.getImageData(0, 0, n, n).data;
+  const { meta, half, heightAt, roofAt, trees } = place, field = meta.rich?.airfield, n = 1024, c = new OffscreenCanvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(place.files.ground, 0, 0, n, n); const px = g.getImageData(0, 0, n, n).data;
   const colorAt = (x, y) => { const k = (clamp((y + half) / meta.size_m * n | 0, 0, n - 1) * n + clamp((x + half) / meta.size_m * n | 0, 0, n - 1)) * 4; return [px[k] / 255, px[k + 1] / 255, px[k + 2] / 255]; };
   const blueLight = meta.sky === 'night' || meta.sky === 'dusk', leafy = ([r, g, b]) => { const hi = Math.max(r, g, b); return (hi - Math.min(r, g, b)) / (hi + .01) >= (hi < .34 ? .24 : .34) && !(blueLight && b >= g) && b < g * 1.15; }; // not roads, fields, rock or water
   const out = [], STEP = q.farTreeStep, edge = half * .98, shore = meta.water ? 3 : 0, cell = 220, planted = new Set(), key = (x, y) => Math.floor(x / cell) * 4096 + Math.floor(y / cell);
   for (let i = 0; i < Math.min(trees.n, q.trees); i++) for (const a of [-1, 1]) for (const b of [-1, 1]) planted.add(key(trees.x[i] + a * cell / 2, trees.y[i] + b * cell / 2)); // near real ones, an empty spot is a real clearing
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   let row = 0; for (let gy = -edge; gy < edge; gy += STEP) { if (++row % 24 === 0) await step(); for (let gx = -edge; gx < edge; gx += STEP) {
-    const x = gx + rnd() * STEP, y = gy + rnd() * STEP, thin = rnd(); let want = 0; if (planted.has(key(x, y))) continue;
+    const x = gx + rnd() * STEP, y = gy + rnd() * STEP, thin = rnd(); let want = 0; if (planted.has(key(x, y)) || field && x > field[0] && y > field[1] && x < field[2] && y < field[3]) continue; // an airfield is open grass
     for (const s of meta.spots) { const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy); if (d > 4600) continue; const turn = Math.abs(((Math.atan2(dx, dy) / Math.PI * 180 - s.yaw + 540) % 360) - 180); if (turn < 55) want = Math.max(want, 2600 / d); }
     if (thin > want) continue;
     const h = heightAt(x, y); if (h < shore || roofAt(x, y) > 0) continue;

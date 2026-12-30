@@ -5,6 +5,7 @@ import mapbox_earcut as cutter, numpy as np
 import shapely, shapely.ops
 from shapely import Polygon
 from models import *
+from cars import car
 from data import CFG, P, PLACE, WORK, blocks, dem, load, name
 
 rnd = random.Random(7); z = lambda x, y: float(np.ravel(dem(x, y))[0]); SPOTS = [(s["x"], s["y"]) for s in P["spots"]]; near = lambda x, y: min(math.hypot(x - a, y - b) for a, b in SPOTS)
@@ -197,9 +198,10 @@ def street_life(reach=420, lamps=True, benches=True, traffic=True, off=None, cur
     print("roads", len(road), "paths", len(foot))
 
 
-def done(flights=(), stand=None, plants=None, files=(), keep=None):
+def done(flights=(), stand=None, plants=None, files=(), keep=None, spots=None):
     """Writes the lists for pack.py. flights: `rich.flights`. stand: {spot id: what changes there}. plants: grove (trees planted by hand: [x, y, height, width, ground]), clear (outlines without trees), beds, pools, mural.
+    spots: a new list of spots, in place of the old one.
     files: more files in WORK that belong to the models, such as an aircraft's skin. keep: names of format 2 landmarks to leave as they were; all of them that were not drawn again when left out."""
     drawn_ = {m["file"].split("/")[-1] for m in OUT}; old = [m for m in P.get("models") or [] if (m["file"].split("/")[-1] not in drawn_ if keep is None else m["file"].split("/")[-1][:-4] in keep)]
-    json.dump([*old, *OUT], open(WORK + "/models.json", "w"), separators=(",", ":")); json.dump(dict(near=GONE, areas=AREAS), open(WORK + "/gone.json", "w")); json.dump(dict(flights=list(flights), stand=stand or {}, plants=plants or {}, files=list(files)), open(WORK + "/extras.json", "w"))
+    json.dump([*old, *OUT], open(WORK + "/models.json", "w"), separators=(",", ":")); json.dump(dict(near=GONE, areas=AREAS), open(WORK + "/gone.json", "w")); json.dump(dict(flights=list(flights), stand=stand or {}, plants=plants or {}, files=list(files), spots=spots), open(WORK + "/extras.json", "w"))
     print(len(OUT), "models,", len(json.dumps(OUT)) // 1024, "KB of list")

@@ -1,0 +1,5 @@
+{
+ "phone": {"trees": 12000, "buildings": 6000},
+ "mute": 0.075,
+ "sky_from": ["kloofendal_48d_partly_cloudy_puresky", 248.5, 0, 1.25, 1.2, 20, 84, 1, 0.6]
+}
