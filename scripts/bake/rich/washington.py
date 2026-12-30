@@ -284,7 +284,7 @@ AREAS = []                                                                    # 
 def drawn(file, a, h, style):
     p = shapely.Polygon(outline(a["g"], 0, .5)); c = p.centroid; low = float(np.percentile([z(*q) for q in p.exterior.coords], 15)); q = shapely.affinity.translate(p, -c.x, -c.y); AREAS.append([[round(v, 1) for v in k] for k in a["g"].simplify(.5).exterior.coords] if a["g"].geom_type == "Polygon" else [[round(v, 1) for v in k] for k in p.exterior.coords])
     OUT.append(dict(file=finish(hall(q, h, style), file, longest=16, reach=9, ground=0, n=16), lite=finish(hall(q, h, style, False), file + "-lite", ground=0, reach=9, n=12), at=[[round(c.x, 2), round(c.y, 2), 0, 1, round(low, 2)]], level=True))
-for k, a in enumerate(sorted((a for a in B if a["g"].area > 900 and -1000 < pt(a)[0] < -300 and -4250 < pt(a)[1] < -2600), key=lambda a: -a["g"].area)):
+for k, a in enumerate(sorted((a for a in B if a["g"].area > 900 and -1000 < pt(a)[0] < -300 and -3950 < pt(a)[1] < -2600), key=lambda a: -a["g"].area)):
     n = name(a); s = "garage" if a["class"] == "parking" or n.startswith("Parking") else "terminal" if n.startswith("Terminal") or pt(a)[1] > -3000 else "hangar"; drawn(f"dca-{k}", a, 17.9 if n == "Terminal 2" and a["g"].area > 3e4 else 15 if n == "Terminal 2" else 11 if s == "terminal" else 13.5 if s == "garage" else 15 if a["g"].area > 5000 else 8.5, s)
 halls = shapely.union_all([a["g"] for a in B if a["g"].area > 1500 and math.hypot(pt(a)[0] + 640, pt(a)[1] + 2700) < 1100]); planes = []
 for x, y in sorted(map(pt, of("airport_gate"))):

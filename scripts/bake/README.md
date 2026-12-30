@@ -141,7 +141,9 @@ Limits, compressed, without posters: 3.5 MB for the files a phone reads, 8 MB fo
 
 ## Rich places
 
-A place with a `rich` part in its `place.json` has clean streets and lawns, a light of its own and models made with Blender. Washington, D.C. (`dc`) is the first. `site/loc/dc/present/place.json` keeps the look it had before, and on beta a switch on the story goes between the two. To settle on the new look, delete that folder.
+A place with a `rich` part in its `place.json` has clean streets and lawns, a light of its own and models made with Blender. Washington, D.C. (`dc`) is the first. The scripts start from the place as it was baked before, which is `scripts/bake/rich/base/dc.json`. Its files are `dc/98e9fd5d` and `landmarks/` in the `places` release.
+
+While a new look is on trial, keep the old one as `site/loc/<album>/present/place.json`. On beta a switch on the story then goes between the two. To settle on the new look, move that file to `scripts/bake/rich/base/`, and make new posters.
 
 ```
 pip install bpy numpy scipy pillow shapely rasterio pyarrow mapbox_earcut      # bpy is Blender 5.3 as a Python package

@@ -12,7 +12,7 @@ def load(t,half=4000):
 name=lambda a:((a.get('names') or {}).get('primary') or '')
 
 import json,numpy as np
-SITE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','site'); P=json.load(open(SITE+'/loc/dc/present/place.json')); S=SITE+P['files']  # the place as format 2 baked it
+SITE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','site'); P=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'base','dc.json'))); S=SITE+P['files']  # the place as format 2 baked it
 b=open(S+'place.bin','rb').read(); gw,gh=P['grid']; xs=np.frombuffer(b,'<f4',gw); ys=np.frombuffer(b,'<f4',gh,gw*4); o=(gw+gh)*4; n=gw*gh
 lo=np.frombuffer(b,'u1',n,o).astype(int); hi=np.frombuffer(b,'u1',n,o+n).astype(int); z=lo|hi<<8; d=((z>>1)^-(z&1)).reshape(gh,gw); d[:,0]=np.cumsum(d[:,0]); H=np.cumsum(d,1)/8+100
 # the plaza of the World War II Memorial: the laser survey saw the bottom of its drained pool, 6 m too low
