@@ -141,31 +141,58 @@ Limits, compressed, without posters: 3.5 MB for the files a phone reads, 8 MB fo
 
 ## Rich places
 
-A place with a `rich` part in its `place.json` has clean streets and lawns, a light of its own and models made with Blender. Washington, D.C. (`dc`) is the first. The scripts start from the place as it was baked before, which is `scripts/bake/rich/base/dc.json`. Its files are `dc/98e9fd5d` and `landmarks/` in the `places` release.
-
-While a new look is on trial, keep the old one as `site/loc/<album>/present/place.json`. On beta a switch on the story then goes between the two. To settle on the new look, move that file to `scripts/bake/rich/base/`, and make new posters.
+A place with a `rich` part in its `place.json` has clean streets and lawns, a photographed sky, and models made with Blender. Washington, D.C. (`dc`) is the first and the level every other place is measured against.
 
 ```
 pip install bpy numpy scipy pillow shapely rasterio pyarrow mapbox_earcut      # bpy is Blender 5.3 as a Python package
-cd scripts/bake/rich && export RICH_WORK=/tmp/rich
-python3 overture.py                    # map data, about 100 MB
-python3 paths.py; python3 kind.py      # streets and paths; the kinds of ground
-pip download anny --no-deps -d /tmp/anny; unzip -q /tmp/anny/anny-*.whl -d /tmp/anny/x; export HUMAN=/tmp/anny/x/anny/data/mpfb2      # MakeHuman's body shapes, for the statues
-python3 washington.py                  # draws the models, bakes soft shadows into them and says where they stand
-python3 pack.py                        # writes site/w/dc/<hash>/, site/w/dc-models/<hash>/ and place.json, and prints the download sizes
+node scripts/places.mjs fetch <album id>                    # the format 2 place it starts from
+cd scripts/bake/rich
+PLACE=<album id> python3 where.py <lat> <lng>               # only when the middle of the place is not in stories.json: any point within 4 km of it
+python3 make.py <album id>                                  # everything, one to four minutes. A second word starts later: paths, sky, models or pack
+node look.mjs /tmp/look <album id> cover,low,spot1 1200 750 # what it looks like. For a phone: 390 844 phone
+node posters.mjs <album id>                                 # new stand-in pictures
+python3 release.py <folder> <album id>                      # the .tar files, and their entries in content/places.json
 ```
 
-`washington.json` holds the light and how much a phone gets. Limits for one place are 3.5 MB on a phone and 8 MB on a computer.
+Work files are in `$RICH_WORK/<album id>` (`/tmp/rich` when not set), map data in `$RICH_WORK/map`, shared by places with the same middle.
 
-A bake in the cloud cannot add files to the `places` release. Its two `.tar` files wait in `content/unreleased/`, where `places.mjs fetch` takes them from. Before the pull request is merged, run `gh release upload places content/unreleased/*.tar -R Njones27/Photo_Website` on Nathan's Mac and delete that folder in the branch, so that they stay out of the history of `main` (pull requests are squashed).
+Each place has up to three files, and `make.py` works without them:
 
-Heights come from `data.py`, whose `dem` follows the two triangles of a terrain cell exactly as the page draws them. It also raises the ground around the World War II Memorial, where the laser survey saw the bottom of a drained pool.
+- `base/<id>.json`: the place as format 2 baked it. `data.py` copies it from `site/loc` the first time. Commit it.
+- `places/<id>.json`: settings, all optional, listed below.
+- `places/<id>.py`: draws models and says where they stand, as `places/dc.py` does. It starts with the same two lines as that one, uses `kit.py` and ends with `done(...)`. Without one, a place gets `street_life()`: lamps, benches and cars. What several places share can be a file beside them, such as `places/campus.py`, which they import with `from places.campus import *`.
 
-`figure.py` makes the people of the statues: a posed body, dressed by Blender's cloth simulation. The first run takes several minutes a figure and keeps the result in `RICH_WORK` as `patrol0.blend` and so on. Delete those files after a change to `figure.py`.
+| setting | |
+|---|---|
+| `center` | `[lat, lng]`. Never for a place marked `wide`, whose middle stays out of this public repository: `where.py` keeps it in the work folder |
+| `ways` | `[x, y, width, height]` of the area with drawn streets, its north west corner first. The `near` square when left out |
+| `sharp` | up to four `[x, y, width, height]`, where people walk past, drawn `zoom` times as sharp. A box around each spot when left out |
+| `ground` | `[x0, y0, x1, y1, "at", "min" or "max", height]`, corrections where the survey is wrong |
+| `walls` | `[x0, y0, x1, y1, kind]`, another kind of wall for the plain blocks there |
+| `models` | a name for the folder of models. Places that use the same models give the same name and draw the same set, so that they are downloaded and kept once |
+| `sky_from` | `[a pure sky on polyhaven.com, heading of the sun, how much evening color from 0 to 1]`. When left out one that fits the hour. `false`: the drawn sky |
+| `sky`, `light` | values that replace those of the named sky, and the strength of `sun` and `sky` |
+| `phone` | how many `trees` and `buildings` a phone gets |
+| `quality` | WebP quality of the pictures from the air, by file name. This is where most of the weight is |
+| `airfield`, `runways`, `rich`, `spots`, `place`, `credit` | see the table below. `rich` adds anything to the rich part, `spots` replaces the list of spots, `place` replaces other values of `place.json` |
+
+`kit.py` has: `one` (a landmark with a big and a small file), `many` (the same thing at many places), `world` (something drawn in the metres of the place), `rail`, `loft`, `sheet`, `slab`, `bridge`, `drawn` (a big building with real windows from its outline), `street_life`, `along`, `spread`, `open_view`, `GONE` and `AREAS` (where plain blocks make room), `z(x, y)` (the ground), `load(kind)` (the map). `models.py` has cars, lamps, benches, flags, hedges, stones, fountains and halls, and `meshes.py` the materials.
+
+Limits for one place are 3.5 MB on a phone and 8 MB on a computer. `pack.py` stops when they are passed.
+
+While a new look is on trial, keep the old one as `site/loc/<album>/present/place.json`. On beta a switch on the story then goes between the two.
+
+The `.tar` files go to the `places` release from Nathan's Mac with `gh release upload places <files> -R Njones27/Photo_Website`. Until then they can wait in `content/unreleased/` on the branch, where `places.mjs fetch` also looks. That folder leaves the branch before the merge.
+
+The statues need MakeHuman's body shapes: `pip download anny --no-deps -d /tmp/anny; unzip -q /tmp/anny/anny-*.whl -d /tmp/anny/x; export HUMAN=/tmp/anny/x/anny/data/mpfb2`.
+
+Heights come from `data.py`, whose `dem` follows the two triangles of a terrain cell exactly as the page draws them. The `ground` setting of Washington raises the World War II Memorial, where the laser survey saw the bottom of a drained pool.
+
+`figure.py` makes the people of the statues: a posed body, dressed by Blender's cloth simulation. The first run takes several minutes a figure and keeps the result in the work folder as `patrol0.blend` and so on. Delete those files after a change to `figure.py`.
 
 In a rich place `site/shared/scene/near.js` draws blades of grass and, on computers, whole trees around the photo spot the page is at. `mural.py` makes the etched crowd on the Korean War memorial wall from our own soldier models, never from real faces, and `site/shared/scene/dev/scans.py` packs it into `tex/scans.webp`. Walls and statues take their grain from `tex/scans.webp`, and trees are pictures of scanned trees, `tex/trees-real.webp` (made by `site/shared/scene/dev/scantrees.py`).
 
-The sky is a photograph. `python3 site/shared/scene/dev/skies.py <a pure sky from polyhaven.com, .hdr, 4k> <heading of the sun> $RICH_WORK 1` writes `sky.webp` and `sky-hd.webp`, which `pack.py` puts with the place. Washington uses `kloppenheim_06_puresky` with the sun at 301.9 degrees. It prints the light of that sky, which is what `light.sky` in `washington.json` should come to. With a photographed sky the shaders work in light instead of display colors, and the last pass turns that into a picture with the curve of a camera.
+The sky is a photograph. `python3 site/shared/scene/dev/skies.py <a pure sky from polyhaven.com, .hdr, 4k> <heading of the sun> $RICH_WORK 1` writes `sky.webp` and `sky-hd.webp`, which `pack.py` puts with the place. Washington uses `kloppenheim_06_puresky` with the sun at 301.9 degrees. It prints the light of that sky, which is what `light.sky` in the settings should come to. With a photographed sky the shaders work in light instead of display colors, and the last pass turns that into a picture with the curve of a camera.
 
 What `rich` adds to format 2:
 
