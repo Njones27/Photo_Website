@@ -13,7 +13,7 @@ export function cameraPath(place) {
   const { meta, topAt, heightAt, inside } = place, scale = meta.size_m / 10000, relief = place.buildings.length ? LOOK.reliefCity : LOOK.relief;
   const spots = meta.spots.map(s => {
     const eye = Math.max(s.z - meta.base_m, inside(s.x, s.y) ? heightAt(s.x, s.y) + 1.5 : -1e9); // map heights can be a little off: never start underground
-    const spot = { ...s, pos: new T.Vector3(s.x, eye, -s.y), quat: look(v(), dirOf(s.yaw, s.pitch)), approach: 9 };
+    const spot = { ...s, pos: new T.Vector3(s.x, eye, -s.y), quat: look(v(), dirOf(s.yaw, s.pitch)), approach: s.steep ?? 9 }; // steep: a tower stands behind the photographer, so come down past it
     // come in steeply enough to clear the hills and roofs behind the photographer
     for (let turn = -20; turn <= 20; turn += 5) for (let d = 8; d < 2500 * scale; d *= 1.12) {
       const a = rad(s.yaw + 180 + turn), top = topAt(s.x + Math.sin(a) * d, s.y + Math.cos(a) * d);
@@ -51,7 +51,7 @@ export function cameraPath(place) {
     const tall = vw < vh, reach = (tall ? 268 : 208) * scale, ov = dirOf(az0, tall ? 42 : 33).multiplyScalar(reach).add(CENTER);
     const ex = mix(relief, 1, smooth(.12, .5, e)), end = spot.pos.clone().multiplyScalar(U); end.y *= ex;
     const off = ov.clone().sub(end), d0 = off.length(), el0 = deg(Math.asin(off.y / d0)), azA = deg(Math.atan2(off.x, -off.z));
-    const azB = spot.yaw + 180, turn = ((azB - azA + 540) % 360) - 180, d1 = .5 * scale;
+    const azB = spot.yaw + 180 + (spot.beside ?? 0), turn = ((azB - azA + 540) % 360) - 180, d1 = .5 * scale;
     const d = d1 * (Math.pow(d0 / d1 + 1, 1 - e) - 1), side = smooth(0, .8, e);
     pose.pos.copy(dirOf(azA + turn * side, mix(el0, spot.approach, e * e))).multiplyScalar(d).add(end);
     const aim = CENTER.clone().lerp(end, smooth(0, .3, e)), far = look(pose.pos, d > .01 * scale ? aim : end);

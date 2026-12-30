@@ -1,9 +1,17 @@
 // Every surface in the scene. Shared: sky, haze, tone. Colors that change with the time of day arrive from skies.js as uniforms.
 // Colors leave the shaders as display values. On a half-float target lit windows and glints may go over 1, which is what the glow is made of.
 export const U = .01; // 1 scene unit = 100 m
+const DEVELOP = /* glsl */`/** From light to a picture, with a camera's long shoulder: bright things keep their color for a while, then pale (AgX by T. Sobotka, in the short form by B. Wrensch). */
+    vec3 develop(vec3 c) {
+      c = mat3(.842479062, .042328242, .042375655, .0784336, .878468636, .0784336, .079223745, .079166127, .879142974) * c;
+      vec3 x = (clamp(log2(max(c, 1e-6)), -12.47393, 4.026069) + 12.47393) / 16.5, y = x * x, z = y * y;
+      c = 15.5 * z * y - 40.14 * z * x + 31.96 * z - 6.868 * y * x + .4298 * y + .1191 * x - .00232;
+      c = pow(max(c, 0.), vec3(1.30)); float l = dot(c, vec3(.2126, .7152, .0722)); c = l + (c - l) * 1.48;
+      return clamp(mat3(1.196879005, -.052896852, -.052971636, -.098020881, 1.15190313, -.09804345, -.099029744, -.098961177, 1.151073673) * c, 0., 1.);
+    }`;
 export const COMMON = /* glsl */`
   precision highp float; precision highp sampler2DShadow; precision highp sampler2DArray;
-  uniform vec3 uSun, uLight, uLow, uMid, uHigh, uGlow, uTint, uSunC, uAmbC, uCloudLit, uCloudDark, uAir; uniform float uSky, uGlowAmount, uHazeM, uSize, uStars, uCam, uCrisp, uDomes; uniform sampler2D uNoise, uCloudMap, uCloudMap2, uEnv;
+  uniform vec3 uSun, uLight, uLow, uMid, uHigh, uGlow, uTint, uSunC, uAmbC, uCloudLit, uCloudDark, uAir; uniform float uSky, uGlowAmount, uHazeM, uSize, uStars, uCam, uCrisp, uDomes, uAbove; uniform sampler2D uNoise, uCloudMap, uCloudMap2, uEnv;
   uniform sampler2DShadow uShadeNear, uShadeAll; uniform mat4 uToNear, uToAll; uniform vec2 uShadeOn;
   vec2 onMap(vec3 d) { return vec2(atan(d.x, d.z) / 6.2831853 + .5, sqrt(clamp(asin(clamp(d.y, 0., 1.)) / 1.5707963, 0., 1.))); }
   /** uCam 1: the sky is a photograph, see dev/skies.py, and shaders write light instead of display values, as its root of 2.2. The last pass develops it as a camera would. */
@@ -11,7 +19,8 @@ export const COMMON = /* glsl */`
   vec3 clean(sampler2D sky, vec2 at, float soft) { vec3 a = textureLod(sky, at, soft).rgb; if (soft > .5) return a; vec2 o = 11. / vec2(textureSize(sky, 0)); vec3 s = a * .08; float n = .08;
     for (int i = 0; i < 6; i++) { float w = float(i) * 1.0472 + .3; vec3 b = textureLod(sky, at + vec2(cos(w), sin(w)) * o * (i % 2 == 0 ? 1. : .55), 2.5).rgb, e = abs(a - b); w = 1. - smoothstep(.010, .034, max(e.r, max(e.g, e.b))); s += b * w; n += w; }
     return s / n; }
-  vec3 dome(vec3 d, float soft) { vec3 c = pow(clean(uCloudMap, onMap(d), soft), vec3(1.0909)); if (uDomes > 0.) c = mix(c, pow(clean(uCloudMap2, onMap(d), soft), vec3(1.0909)), uDomes); return c * 2.2579 * uAir; }      // two skies on the way between hours
+  ${DEVELOP}
+  vec3 dome(vec3 d, float soft) { vec3 c = pow(clean(uCloudMap, onMap(d), soft), vec3(1.0909)); if (uDomes > 0.) c = mix(c, pow(clean(uCloudMap2, onMap(d), soft), vec3(1.0909)), uDomes); c *= 2.2579 * uAir; return uAbove > 0. ? mix(c, develop(pow(c, vec3(2.2)) * 2.05), uAbove) : c; }      // two skies on the way between hours
   vec3 skyAt(vec3 d) {
     if (uCam > .5) return dome(normalize(vec3(d.x, max(d.y, .02), d.z)), 5.);
     float y = max(d.y, 0.);
@@ -144,7 +153,7 @@ export const pools = /* glsl */`in vec3 vM; in vec3 vRel; uniform vec2 uMirrorOn
   void main() { vec3 c = waterAt(vec2(vM.x, -vM.z), vRel, 14., uMirrorOn.x * smoothstep(1.2, .4, abs(vM.y - uMirrorOn.y))); outC = vec4(haze(c, vRel), 1.); }`;
 
 /** Woods too far away for single trees, from the picture from the air: crowns, and the colors of this fall by height and drift. */
-const CANOPY = /* glsl */`uniform vec4 uForest; uniform vec3 uFall, uWas[4]; uniform float uAbove;
+const CANOPY = /* glsl */`uniform vec4 uForest; uniform vec3 uFall, uWas[4];
   /** The photo from the air in the colors of this place, and from high up in the calm colors it had before. */
   vec3 asWas(vec3 c) { return uAbove > 0. ? mix(c * uPhoto, max(vec3(dot(uWas[0], c), dot(uWas[1], c), dot(uWas[2], c)) + uWas[3], 0.), uAbove) : c * uPhoto; }
   /** A wood from above, crown by crown (country 3): each a dome with its own color, dark where it meets the next, and even where a pixel holds several. */
@@ -514,7 +523,7 @@ const CARD = (scale, extra = '') => /* glsl */`
 // texture, not textureLod: Direct3D has no textureLod for a shadow map outside a fragment shader, and Windows then loses the whole canvas (dev/direct3d.mjs)
 export const trees = {
   vertexShader: /* glsl */`precision highp sampler2DShadow; ${TREE} uniform sampler2DShadow uShadeNear; uniform mat4 uToNear; uniform vec2 uShadeOn; uniform vec3 uLight; out float vSun;
-    void main() { ${CARD('uGrow * smoothstep(5., 22., d) * smoothstep(5200., 3800., d)')} // never fills the lens
+    void main() { ${CARD('uGrow * (uForest.z > 2.5 ? smoothstep(12., 48., d) : smoothstep(5., 22., d)) * smoothstep(5200., 3800., d)')} // never fills the lens
       vec3 s = (uToNear * vec4(aP.x + R.x * position.x * aS.x * .4 + uLight.x * aS.x * .55, aP.y + (.25 + .7 * position.y) * aP.w + uLight.y * aS.x * .55, aP.z + R.z * position.x * aS.x * .4 + uLight.z * aS.x * .55, 1.)).xyz;
       vSun = uShadeOn.x > 0. && min(min(s.x, s.y), min(1. - s.x, 1. - s.y)) > .02 ? texture(uShadeNear, s) : 1.; }`,
   fragmentShader: /* glsl */`in vec2 vT, vP; in vec4 vC; in vec3 vRel, vR, vF; in float vV, vSun, vWhole; flat in vec3 vUp; uniform sampler2D uTrees; uniform vec3 uLeaf; ${PICTURE}
@@ -619,15 +628,7 @@ export const nooks = { vertexShader: FULL, fragmentShader: /* glsl */`precision 
 export const post = {
   vertexShader: FULL,
   fragmentShader: /* glsl */`precision highp float; in vec2 vU; out vec4 outC; uniform sampler2D uT, uB, uN; uniform vec2 uC, uRes; uniform float uNooks, uBlur, uSoft, uDim, uFade, uGlowOn, uFilm, uExpose, uPunch, uCalm;
-    /** From light to a picture, with a camera's long shoulder: bright things keep their color for a while, then pale (AgX by T. Sobotka, in the short form by B. Wrensch). */
-    vec3 develop(vec3 c) {
-      c = mat3(.842479062, .042328242, .042375655, .0784336, .878468636, .0784336, .079223745, .079166127, .879142974) * c;
-      vec3 x = (clamp(log2(max(c, 1e-6)), -12.47393, 4.026069) + 12.47393) / 16.5, y = x * x, z = y * y;
-      c = 15.5 * z * y - 40.14 * z * x + 31.96 * z - 6.868 * y * x + .4298 * y + .1191 * x - .00232;
-      c = pow(max(c, 0.), vec3(1.30)); float l = dot(c, vec3(.2126, .7152, .0722)); c = l + (c - l) * 1.48;
-      return clamp(mat3(1.196879005, -.052896852, -.052971636, -.098020881, 1.15190313, -.09804345, -.099029744, -.098961177, 1.151073673) * c, 0., 1.);
-    }
-    void main() { float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); vec3 c = vec3(0.); vec2 to = (vU - uC) * uBlur;
+    ${DEVELOP}    void main() { float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); vec3 c = vec3(0.); vec2 to = (vU - uC) * uBlur;
       if (uBlur < .002 && uSoft < .02) c = texture(uT, vU).rgb;
       else { float r = exp2(uSoft) * 1.6; for (int i = 0; i < 16; i++) { float k = (float(i) + j) / 16., a = k * 40.2; vec2 disc = vec2(cos(a), sin(a)) * sqrt(k) * r * step(.02, uSoft) / uRes; c += textureLod(uT, vU - to * k + disc, uSoft).rgb; } c /= 16.; }
       if (uNooks > 0.) { vec2 p = 1.35 / uRes * 2.; float n = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) n += textureLod(uN, vU + vec2(x, y) * p, 0.).r; c *= mix(1., pow(n / 9., .62), uNooks); }
