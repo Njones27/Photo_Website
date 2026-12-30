@@ -89,7 +89,7 @@ def blackhawk(fine=True, number="675", flying=False, open_=True, rotors=True):
             for g in (soft([(1.72, .74), (3.12, .74), (3.12, 2.48), (2.42, 2.48), (1.80, 1.62)], .06), soft([(3.26, 1.36), (4.10, 1.36), (4.10, 2.38), (3.26, 2.38)], .03), soft([(4.18 + 1.6 * open_, .64), (5.98 + 1.9 * open_ * .9, .64), (5.98 + 1.9 * open_ * .9, 2.38), (4.18 + 1.6 * open_, 2.38)], .05), soft([(8.6, 1.35), (9.3, 1.35), (9.3, 2.0), (8.6, 2.0)], .04)): body.side(m, g.boundary.buffer(.010), OLIVE_DARK, x, .006, .3)      # the gaps around doors
             for a, b, c, d in ((9.6, 1.55, 9.9, 1.75), (10.4, 1.50, 10.55, 1.62)): body.side(m, box(a, b, c, d), OLIVE_DARK, x, .006, .3)
             for a in np.arange(3.2, 12.8, .8): body.side(m, box(a, .9, a + .006, 2.1), OLIVE_DARK, x, .004, .5)
-            t = words("UNITED STATES ARMY", .20); [body.side(m, shapely.affinity.translate(shapely.affinity.scale(q, -x, 1, origin=(0, 0)), 10.35, 1.62), FAINT, x, .009, .5) for q in t]
+            t = words("UNITED STATES ARMY", .20); [body.side(m, shapely.affinity.translate(shapely.affinity.scale(q, -x, 1, origin=(0, 0)), 10.35, 1.62), FAINT, x, .016, .2) for q in t]
             tube(m, (x * 1.20, Y(6.0), 2.42), (x * 1.19, Y(8.2), 2.40), .03, .03, OLIVE_DARK)                                                                                       # the rail the cabin door slides on
         # ---- engine, exhaust and its dark intake
         n = 22 if fine else 10; ex, ez = .96, 2.74; prof = [(4.98, .30), (4.94, .345), (5.0, .375), (5.35, .40), (6.2, .42), (6.9, .43), (7.5, .40), (8.2, .33), (8.75, .24)]
