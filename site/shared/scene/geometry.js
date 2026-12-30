@@ -76,7 +76,7 @@ export function solidMesh(place, max, extras = 0) {
   /** A flat piece of roof or gable from its corners, counterclockwise from outside. Heights come second, as in the scene. */
   const flat = (ps, base) => { const [a, b, c] = ps, n = unit((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])); const m = n[1] < 0 ? n.map(q => -q) : n, vs = ps.map(p => put(p[0], p[1], p[2], m, base)); for (let k = 2; k < vs.length; k++) tri(vs[0], vs[k - 1], vs[k]); };
   const first = m => !!place.meta.rich && !m.at; // the landmarks of a rich place come before the blocks, so that water mirrors them
-  const paint = k => { const c = place.meta.rich?.paints?.[k]; return c ? [c[0], c[1], c[2], 50 + Math.round((c[3] ?? .5) * 13)] : MATERIALS[2]; }; // colors of the place's own, the fourth number is how glossy
+  const paint = k => { const c = place.meta.rich?.paints?.[k]; return c ? [c[0], c[1], c[2], c[4] ?? 50 + Math.round((c[3] ?? .5) * 13)] : MATERIALS[2]; }; // colors of the place's own, the fourth number is how glossy
   // a model stands in one spot, or in many: at holds [x, y, yaw, size, height above the ground, or above sea level when the model is `level`]
   const stand = which => { for (const m of place.models.filter(which).flatMap(m => m.at ? m.at.map(([x, y, yaw = 0, k = 1, z = 0]) => ({ ...m, x, y, yaw, k, z: m.level ? z : place.heightAt(x, y) + place.meta.base_m + z })) : [m])) {
     const a = m.yaw / 180 * Math.PI, k_ = m.k ?? 1, c = Math.cos(a), s = Math.sin(a), h = m.z - place.meta.base_m, base = v;
