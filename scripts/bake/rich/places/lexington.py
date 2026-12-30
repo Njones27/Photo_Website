@@ -10,7 +10,7 @@ V_, A_, W_, R_, GR, BL, MAG, ORG, FIL, SIGN = range(40, 50); LAMPS, STRINGS = []
 warm = lambda x, y, up=5., k=1., reach=26: LAMPS.append([round(float(x), 1), round(float(y), 1), up, round(5.2 * k, 2), round(3.1 * k, 2), round(1.3 * k, 2), reach])
 sodium = lambda x, y, up=8., k=1., reach=30: LAMPS.append([round(float(x), 1), round(float(y), 1), up, round(6. * k, 2), round(2.5 * k, 2), round(.5 * k, 2), reach])
 RAINBOW = (V_, BL, GR, A_, ORG, MAG)
-FRONTS = {"300 West Vine": dict(look=(DARK_METAL, DARK_METAL, 3.6, .62, .5, 3.6, .12, .3), h=84, lit=.22), "Lexington Financial": dict(look="glass", h=125, lit=.10), "Triangle Center": dict(look="modern", h=22, lit=.2), "Victorian Square": dict(look="brick", h=15, lit=.5, belts=(1, 2)), "Bluegrass Corporate": dict(look="modern", h=66), "21c": dict(look="stone", h=62, lit=.12, belts=(1, 3, -1)), "Residence Inn": dict(look="modern", h=44, lit=.3), "Marriott City": dict(look="modern", h=46, lit=.3), "Bellini": dict(look="dark", h=13.5, lit=.1), "Trust Lounge": dict(look="stone", h=14), "Sunrise": dict(look="brick", h=12), "History Museum": dict(look="stone", h=24)}
+FRONTS = {"300 West Vine": dict(look=(DARK_METAL, DARK_METAL, 3.6, .62, .5, 3.6, .12, .3), h=84, lit=.10), "Lexington Financial": dict(look="glass", h=125, lit=.10), "Triangle Center": dict(look="modern", h=22, lit=.10), "Victorian Square": dict(look="brick", h=15, lit=.26, belts=(1, 2)), "Bluegrass Corporate": dict(look="modern", h=66), "21c": dict(look="stone", h=62, lit=.07, belts=(1, 3, -1)), "Residence Inn": dict(look="modern", h=44, lit=.3), "Marriott City": dict(look="modern", h=46, lit=.3), "Bellini": dict(look="dark", h=13.5, lit=.1), "Trust Lounge": dict(look="stone", h=14), "Sunrise": dict(look="brick", h=12), "History Museum": dict(look="stone", h=24)}
 OWN = ("Hilton Lex", "Central Bank Center", (471, 1472))
 NEON = (501.6, 1515.6)                          # 1.6 m in front of the wall of number 115
 unit = lambda a, b: (np.array(b, float) - np.array(a, float)) / math.dist(a, b)
@@ -63,7 +63,7 @@ def hilton():
             for k in range(n + 1): c = x0 + (x1 - x0) * k / n; w.block(c - .05, c + .05, y0, y1, -.52, DARK_METAL, -.68)
             for y in (y0 + .05, y0 + .62, y1 - .05): w.block(x0, x1, y - .04, y + .04, -.53, DARK_METAL, -.68)
         for k in range(int(w.L / 9)): c = 6 + k * 9; w.quad(c - 2.2, c + 2.2, .2, 3.3, SIGN if r.random() < .6 else GLASS, .03); [w.block(c + e - .05, c + e + .05, .1, 3.35, .08, DARK_METAL) for e in (-2.2, -.75, .75, 2.2)]; [w.block(c - 2.2, c + 2.2, y, y + .09, .08, DARK_METAL) for y in (.12, 2.3)]; w.block(c - 2.6, c + 2.6, 3.4, 3.7, 1.5, AWNING); w.block(c - 2.6, c + 2.6, 2.95, 3.4, 1.5, AWNING, 1.4)
-    roof(m, ring, z0 + 24, ASPHALT); g = shapely.Polygon(ring); c = np.array(g.centroid.coords[0]); u = unit((198, 1704), (275, 1768)); v = np.array((u[1], -u[0])); slab_ = [tuple(c + u * p + v * q + v * 14) for p, q in ((-30, -9), (30, -9), (30, 9), (-30, 9))]; block(m, slab_, z0 + 22, 56, (TAN, TAN, 3.6, .5, .5, 2.95, .2, .6), True, shops=False, lit=.2, first=2, belts=(), seed=5)
+    roof(m, ring, z0 + 24, ASPHALT); g = shapely.Polygon(ring); c = np.array(g.centroid.coords[0]); u = unit((198, 1704), (275, 1768)); v = np.array((u[1], -u[0])); slab_ = [tuple(c + u * p + v * q + v * 14) for p, q in ((-30, -9), (30, -9), (30, 9), (-30, 9))]; block(m, slab_, z0 + 22, 56, (TAN, TAN, 3.6, .5, .5, 2.95, .2, .6), True, shops=False, lit=.10, first=2, belts=(), seed=5)
     return m, ring, z0
 
 
@@ -72,8 +72,8 @@ def hyatt():
     a = [q for q in load("building") if name(q) == "Central Bank Center"]; m = Mesh()
     for q in a:
         if q["g"].geom_type != "Polygon": continue
-        ring = outline(q["g"], 0, 1.); z0 = float(np.percentile([z(*p) for p in ring], 30)); block(m, ring, z0, 15 if q["g"].centroid.y < 1800 else 22, "modern", False, shops=False, lit=.12, belts=()); AREAS.append([[round(v, 1) for v in p] for p in ring])
-    u = unit((198, 1704), (118, 1632)); v = np.array((u[1], -u[0])); c = np.array((158., 1702.)) + v * 6; ring = [tuple(c + u * p + v * q) for p, q in ((-24, -9), (24, -9), (24, 9), (-24, 9))]; ring = ring if shapely.Polygon(ring).exterior.is_ccw else ring[::-1]; block(m, ring, z(150, 1700), 56, (DARK_BRICK, DARK_BRICK, 3.9, .42, .52, 2.9, .3, .6), True, shops=False, lit=.24, first=9, belts=(), seed=8); return m
+        ring = outline(q["g"], 0, 1.); z0 = float(np.percentile([z(*p) for p in ring], 30)); block(m, ring, z0, 15 if q["g"].centroid.y < 1800 else 22, "modern", False, shops=False, lit=.07, belts=()); AREAS.append([[round(v, 1) for v in p] for p in ring])
+    u = unit((198, 1704), (118, 1632)); v = np.array((u[1], -u[0])); c = np.array((158., 1702.)) + v * 6; ring = [tuple(c + u * p + v * q) for p, q in ((-24, -9), (24, -9), (24, 9), (-24, 9))]; ring = ring if shapely.Polygon(ring).exterior.is_ccw else ring[::-1]; block(m, ring, z(150, 1700), 56, (DARK_BRICK, DARK_BRICK, 3.9, .42, .52, 2.9, .3, .6), True, shops=False, lit=.11, first=9, belts=(), seed=8); return m
 
 
 def skyway():
@@ -94,19 +94,20 @@ def city_center(fine=True):
     for w in walls(m, ring, z0):
         street = w.o @ np.array((.75, -.66)) > .7; main = w.o @ np.array((.66, .75)) > .7; w.quad(0, w.L, -3, 0, DARK)
         for f in range(F):
-            b = f * st; w.quad(0, w.L, b, b + .9, BLACK); n = round(w.L / 3.2); lit = [r.random() < (.08 if f % 3 else .03) for _ in range(n)]
-            for k in range(n): s0, s1 = w.L * k / n, w.L * (k + 1) / n; w.quad(s0, s1, b + .9, b + st, SIGN if lit[k] and k % 5 else GLASS if (k * 7 + f * 3) % 5 == 0 else DARK, -.02); fine and w.block(s0 - .04, s0 + .04, b + .9, b + st, .06, DARK_METAL)
+            b = f * st; w.quad(0, w.L, b, b + .9, BLACK); n = round(w.L / 3.2); at_ = r.randrange(n); lit = [f % 3 != 0 and at_ <= k < at_ + 3 + f % 3 for k in range(n)]
+            for k in range(n): s0, s1 = w.L * k / n, w.L * (k + 1) / n; w.quad(s0, s1, b + .9, b + st, GLASS if lit[k] else BLACK, -.02); fine and w.block(s0 - .04, s0 + .04, b + .9, b + st, .06, DARK_METAL)
             if not f: continue
             parts = (5 if street else 4) if street or main else 0
             if parts:
                 w.block(0, w.L, b + .05, b + .14, .9, DARK_METAL)
                 for k in range(parts):
-                    c = RAINBOW[(f * 2 + k) % 6]; s0, s1 = w.L * k / parts, w.L * (k + 1) / parts; w.quad(s0, s1, b - .06, b + .16, c, .92); w.quad(s0, s1, b + .60, b + .72, c, .92)
-                    if fine: [w.quad(s0, s1, b + .18 + .11 * j, b + .215 + .11 * j, c, .90) for j in range(4)]
+                    c = RAINBOW[(f * 2 + k) % 6]; s0, s1 = w.L * k / parts, w.L * (k + 1) / parts; N = 11 if fine else 4      # light thrown up the grille: lines that get thinner, and each color runs into the next
+                    for j in range(N): q0, q1 = (max(0, s0 + (j * 5 % N - N / 2) * .55) if k else 0), (min(w.L, s1 + (j * 5 % N - N / 2) * .55) if k < parts - 1 else w.L); w.quad(q0, q1, b - .08 + j * 1.12 / N, b - .08 + j * 1.12 / N + (.092 * (1 - j / N) ** .8 + .014) * 11 / N, c, .92)
+                    w.quad(s0, s1, b - .42, b - .39, c, .10)
                     for t in np.arange(s0, s1, .8 if fine else 3.2): w.quad(t, t + .05, b, b + 1.0, DARK_METAL, .93)
         if street or main:                                                    # the corner that is washed blue
-            n = 26 if main else 9; far = w.L if street else 0
-            for k in range(n): s = (w.L - .4 - k * .42) if street else .4 + k * .42; w.block(s - .04, s + .04, 1. * st, H, .95, (BL, BL, V_, BL, W_, BL)[k % 6], .55)
+            n = 11 if main else 9; far = w.L if street else 0
+            for k in range(n): s = (w.L - .4 - k * .42) if street else .4 + k * 1.05; w.block(s - .04, s + .04, 1. * st, H, .95, ((BL, V_, BL, ORG, BL, MAG, BL, BL) if main else (BL, BL, V_, BL, W_, BL, V_, BL))[k % 8], .55)
         w.block(-.1, w.L + .1, H - .1, H + .12, 1.0, W_)
         if street:
             w.text("CITY CENTER", w.L * .62, H + .9, 3.0, W_, .3); c = np.array((w.L * .62 + min(q.bounds[0] for q in words("CITY CENTER", 3.0)) - 3.7, H + 1.0))
@@ -172,7 +173,7 @@ def tracks(at, reach=170):
 def tuft(m, p, r):
     """Dry grass and weeds, a few stalks that lean apart."""
     h, g = r.uniform(.35, 1.25), z(*p); mat = r.choice((BRUSH, BRUSH, HEDGE))
-    for _ in range(12): a = r.random() * TAU; e = r.uniform(.1, .45) * h; q = np.array(p) + np.array((math.cos(a), math.sin(a))) * r.uniform(0, .25); t = q + np.array((math.cos(a), math.sin(a))) * e; o = np.array((-math.sin(a), math.cos(a))) * .022; f = [(*(q - o), g - .05), (*(q + o), g - .05), (*t, g + h * r.uniform(.7, 1.1))]; m.face(f, mat); m.face(f[::-1], mat)
+    for _ in range(26): a = r.random() * TAU; e = r.uniform(.1, .45) * h; q = np.array(p) + np.array((math.cos(a), math.sin(a))) * r.uniform(0, .25); t = q + np.array((math.cos(a), math.sin(a))) * e; o = np.array((-math.sin(a), math.cos(a))) * .022; f = [(*(q - o), g - .05), (*(q + o), g - .05), (*t, g + h * r.uniform(.7, 1.1))]; m.face(f, mat); m.face(f[::-1], mat)
 
 
 def railside(at):
@@ -217,7 +218,7 @@ def avenue():
         p = np.array(line.interpolate(s).coords[0]); q = np.array(real.interpolate(real.project(shapely.Point(p))).coords[0]) if real.geom_type == "LineString" else np.array(shapely.ops.nearest_points(real, shapely.Point(p))[0].coords[0]); p = q if math.dist(p, q) < 25 else p; d = unit(p, line.interpolate(s + 4).coords[0]); o = np.array((d[1], -d[0]))
         for side_ in (-1, 1):
             if side_ < 0 and k % 2: continue
-            e = p + o * side_ * -9.2; turn = math.degrees(math.atan2(*(p - e))); L.append((round(float(e[0]), 1), round(float(e[1]), 1), turn, 1, 0)); c = p + (e - p) * .7; sodium(*c, k=1. if k > 0 else .8); g = z(*e)
+            e = p + o * side_ * -9.2; turn = math.degrees(math.atan2(*(p - e))); L.append((round(float(e[0]), 1), round(float(e[1]), 1), turn, 1, 0)); c = p + (e - p) * .7; sodium(*c, k=.22); g = z(*e)
             if side_ in prev:
                 for h, w in ((10.42, -1.), (10.42, 0.), (10.42, 1.), (8.6, 0.), (7.9, .1), (7.3, 0.)): wire(m, (*(prev[side_][0] + o * 0 + d * 0 + np.array((w * .8, 0))), prev[side_][1] + h), (*(e + np.array((w * .8, 0))), g + h), 1.1 if h < 9 else .8, .018)
             prev[side_] = (e, g)
@@ -239,7 +240,7 @@ def fire_station():
 def lexington():
     """Everything of the story but the tower of Memorial Hall. Returns what goes to done()."""
     SPOTS[:] = [(s["x"], s["y"]) for s in CFG["spots"]]; P_ = [np.array(s) for s in SPOTS]; m, ring, g = hilton(); AREAS.append([[round(v, 1) for v in p] for p in ring]); K = dict(longest=0, n=12, reach=6)
-    place_block("hilton", m, None, **K); place_block("hyatt", hyatt(), None, **K); world("skyway", skyway(), n=4, reach=2); place_block("city-center", city_center(), city_center(False), n=6, reach=3); fronts(105, FRONTS, OWN, spots=[tuple(p) for p in P_[:3]], far=260, lit=.16)
+    place_block("hilton", m, None, **K); place_block("hyatt", hyatt(), None, **K); world("skyway", skyway(), n=4, reach=2); place_block("city-center", city_center(), city_center(False), n=6, reach=3); fronts(105, FRONTS, OWN, spots=[tuple(p) for p in P_[:3]], far=260, lit=.08)
     world("neon", neon(NEON, 139, z(502, 1515) + 4.6), n=6, reach=2)
     world("hilton-sign", blade("Hilton", (263., 1753.6), 50, z(263, 1754) + 4.4), n=4, reach=1)
     m = Mesh()
@@ -268,15 +269,23 @@ def lexington():
             if q.geom_type == "Polygon" and 52 < q.area < 420 and q.distance(shapely.Point(-622, 779)) > 24 and q.distance(shapely.Point(-660, 774)) > 14 and q.distance(shapely.Point(s)) < reach_ and not name(a): R = [tuple(p[:2]) for p in q.simplify(1.).exterior.coords[:-1]]; [turf.house(near_, p, float(np.percentile([z(*v) for v in p], 35)), r, q.distance(shapely.Point(s)) < 70, brick=0. if s is P_[3] else .5) for p in turf.parts(R)]; AREAS.append([[round(v, 1) for v in p[:2]] for p in q.exterior.coords]); break
     world("old-houses", near_, n=8, reach=4); sodium(-655, 742, 9, .5); sodium(-600, 735, 9, .5)
     memorial_hall(globals(), LAMPS)
-    line = avenue(); world("fire-station", fire_station(), n=10, reach=4); d = lambda s, side_: (lambda p, q: (*(np.array(p) + np.array((unit(p, q)[1], -unit(p, q)[0])) * side_), math.degrees(math.atan2(*unit(p, q)))))(line.interpolate(s).coords[0], line.interpolate(s + 3).coords[0])
+    line = avenue(); d2 = lambda s, side_: (lambda p, q: np.array(p) + np.array((unit(p, q)[1], -unit(p, q)[0])) * side_)(line.interpolate(s).coords[0], line.interpolate(s + 3).coords[0]); m = Mesh()
+    for s in range(6, 190, 3): [flat(m, d2(s, e), d2(s + 3.02, e), .11, z, 51) for e in (-.14, .14)]
+    world("yellow-lines", m, n=1, reach=1, longest=2); world("fire-station", fire_station(), n=10, reach=4); d = lambda s, side_: (lambda p, q: (*(np.array(p) + np.array((unit(p, q)[1], -unit(p, q)[0])) * side_), math.degrees(math.atan2(*unit(p, q)))))(line.interpolate(s).coords[0], line.interpolate(s + 3).coords[0])
     many("south", [(*d(s, 2.4)[:2], d(s, 2.4)[2], 1, .06) for s in (120, 131, 175, 214, 260)], tail(car(DARK)), tail(car(DARK, False))); many("north", [(*d(s, -2.4)[:2], d(s, -2.4)[2] + 180, 1, .06) for s in (104, 150, 196, 240)], car(BRIGHT, True, True), car(BRIGHT, False, True))
     # trees and thicket along the cutting, taller on the right as he saw it
     rail = shapely.union_all([a["g"] for a in load("segment") if a.get("class") == "standard_gauge"]); solid = shapely.union_all([a["g"] for a in load("building") if a["g"].distance(shapely.Point(P_[3])) < 260]); T = []; r = random.Random(12); d = unit((-634, 723), (-700, 575)); o = np.array((d[1], -d[0]))
     for k in range(170):
         s_, right = r.uniform(22, 210), r.random() < .6; q = P_[3] + d * s_ + o * (r.uniform(9, 34) if right else -r.uniform(17, 40)); t = shapely.Point(q)
         if rail.distance(t) > 6.5 and solid.distance(t) > 4 and all(math.dist(q, b[:2]) > 4.2 for b in T): h = r.uniform(6, 13) if right else r.uniform(5, 11); T.append((float(q[0]), float(q[1]), h, h * r.uniform(.7, .95)))
-    print("trees at the tracks", len(T))
-    return dict(grove=[[round(x, 2), round(y, 2), round(h, 1), round(w, 1), round(float(z(x, y)), 2)] for x, y, h, w in T], clear=[[[-266, 476], [-286, 478], [-322, 456], [-300, 428], [-268, 456], [-266, 476]]], rich=dict(paints=LEX_PAINTS, lamps=[[float(v) for v in p] for p in LAMPS], strings=[], floods=[[-311.6, 441.7, 60, 36, .5, .17, .02, 1.5, .62, .08]]))
+    av = [a["g"] for a in load("segment") if a["g"].distance(shapely.Point(-335, 670)) < 200 and a.get("class") != "standard_gauge"]; av = shapely.union_all(av)
+    for s in np.arange(16, 230, 4.6):      # the dark trees on both sides of the avenue
+        for side_ in (-1, 1):
+            q = d2(s, side_ * r.uniform(12.5, 23)); t = shapely.Point(q); h = r.uniform(7, 12.5)
+            if av.distance(t) > 5.4 and math.dist(q, P_[4]) > 13 and all(math.dist(q, b[:2]) > 4.2 for b in T): T.append((float(q[0]), float(q[1]), h, h * r.uniform(.75, 1.)))
+    for x, y, h in ((-296.5, 463.5, 15), (-287.5, 446.5, 16.5), (-284., 441., 14), (-303., 470., 13)): T.append((x, y, h, h * .8))      # and the two that frame the tower
+    print("trees at the tracks and the avenue", len(T))
+    return dict(grove=[[round(x, 2), round(y, 2), round(h, 1), round(w, 1), round(float(z(x, y)), 2)] for x, y, h, w in T], clear=[[[-266, 476], [-286, 478], [-322, 456], [-300, 428], [-268, 456], [-266, 476]]], rich=dict(paints=LEX_PAINTS, lamps=[[float(v) for v in p] for p in LAMPS], strings=[], floods=[[-311.6, 441.7, 52, 36, .035, .011, .002, 1.7, .56, .06]]))
 
 
 def blade(text, at, turn, z0):
@@ -289,4 +298,4 @@ def blade(text, at, turn, z0):
     t = -math.radians(turn); c, s = math.cos(t), math.sin(t); m.v = [(x * c - y * s + at[0], x * s + y * c + at[1], zz + z0, nx * c - ny * s, nx * s + ny * c, nz, q) for x, y, zz, nx, ny, nz, q in m.v]; return m
 
 
-LEX_PAINTS = [*turf.FIELD_PAINTS]; LEX_PAINTS[4] = [.135, .118, .100, .1, 3]; LEX_PAINTS[5] = [.02, .085, .045, .3]; LEX_PAINTS[6] = [.02, .06, .15, .5]; LEX_PAINTS[7] = [.125, .100, .080, .1, 3]; LEX_PAINTS[2] = [.115, .098, .040, .02]; LEX_PAINTS[8] = [.185, .172, .158, .05, 3]
+LEX_PAINTS = [*turf.FIELD_PAINTS]; LEX_PAINTS[1] = [.40, .22, .03, .1]; LEX_PAINTS[4] = [.135, .118, .100, .1, 3]; LEX_PAINTS[13] = [.030, .013, .009, 0, 1]; LEX_PAINTS[5] = [.02, .085, .045, .3]; LEX_PAINTS[6] = [.02, .06, .15, .5]; LEX_PAINTS[7] = [.125, .100, .080, .1, 3]; LEX_PAINTS[2] = [.115, .098, .040, .02]; LEX_PAINTS[8] = [.215, .195, .172, .05, 34]
