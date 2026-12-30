@@ -172,12 +172,12 @@
  "forest": {
   "mix": {
    "pine": 10,
-   "moss": 26,
-   "olive": 26,
-   "gold": 14,
-   "amber": 12,
-   "rust": 8,
-   "red": 3,
+   "moss": 34,
+   "olive": 32,
+   "gold": 10,
+   "amber": 8,
+   "rust": 5,
+   "red": 1,
    "brown": 2
   },
   "palette": {

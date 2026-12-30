@@ -28,10 +28,10 @@ function readBuildings(buf, meta) {
 }
 
 function readTrees(view, meta, into) {
-  const { origin, z0 } = meta.trees;
+  const { origin, z0, per = 4 } = meta.trees; // per: steps in a meter
   for (let i = 0; i < into.n; i++) {
     const o = i * 10, form = view.getUint8(o + 8), color = view.getUint8(o + 9);
-    into.x[i] = view.getInt16(o, true) / 4 + origin[0]; into.y[i] = view.getInt16(o + 2, true) / 4 + origin[1]; into.z[i] = view.getUint16(o + 4, true) / 32 + z0 - meta.base_m;
+    into.x[i] = view.getInt16(o, true) / per + origin[0]; into.y[i] = view.getInt16(o + 2, true) / per + origin[1]; into.z[i] = view.getUint16(o + 4, true) / 32 + z0 - meta.base_m;
     into.h[i] = view.getUint8(o + 6) / 4; into.w[i] = view.getUint8(o + 7) / 8; into.form[i] = form >> 5; into.vary[i] = form & 31; into.color[i] = color >> 5; into.light[i] = (color & 31) / 31;
   }
 }

@@ -393,5 +393,8 @@
  ],
  "quality": {
   "ground.webp": 52
+ },
+ "rich": {
+  "film": 3
  }
 }

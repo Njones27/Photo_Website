@@ -165,7 +165,7 @@ const NIGHT = /* glsl */`uniform sampler2DArray uNight; uniform vec4 uNightBox; 
 /** Lawn as it looks from close by. Shared by the ground and the blades that stand on it, so that they have one color. */
 const LAWN = /* glsl */`vec3 lawnAt(vec2 m, float hue) { float wear = textureLod(uNoise, m / 140., 0.).b * .5 + textureLod(uNoise, m / 31. + .3, 0.).b * .35 + textureLod(uNoise, m / 3.7, 1.).a * .15; return mix(vec3(.088, .132, .034), vec3(.190, .205, .072), smoothstep(.25, .8, wear * .7 + hue * .3)); }`;
 
-export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear, uKind; uniform sampler2DArray uDetail; uniform vec3 uBox; uniform vec2 uReach; uniform float uGrow, uCrown, uEdge, uLow01, uFine, uRich, uShore, uWild; uniform vec3 uGrade, uPhoto, uRock; ${CANOPY} uniform sampler2D uPaths, uMask; uniform vec4 uWays, uField, uRun[3], uSharp[4]; uniform vec2 uSharpAt[4], uSheet, uRes; uniform vec3 uWet; uniform sampler2D uMirror; uniform vec4 uShineAt[6]; uniform vec3 uShine[6]; ${NIGHT}
+export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap, uNear, uKind; uniform sampler2DArray uDetail; uniform vec3 uBox; uniform vec2 uReach; uniform float uGrow, uCrown, uEdge, uLow01, uFine, uRich, uShore, uWild, uScrub; uniform vec3 uGrade, uPhoto, uRock; ${CANOPY} uniform sampler2D uPaths, uMask; uniform vec4 uWays, uField, uRun[3], uSharp[4]; uniform vec2 uSharpAt[4], uSheet, uRes; uniform vec3 uWet; uniform sampler2D uMirror; uniform vec4 uShineAt[6]; uniform vec3 uShine[6]; ${NIGHT}
   vec3 picture(vec2 m, float soft) {
     vec3 c = texture(uMap, m / uSize + .5, soft).rgb;
     vec2 n = vec2(m.x - uBox.x, m.y - (uBox.y - uBox.z)) / max(uBox.z, 1.), e = min(n, 1. - n); vec3 close = texture(uNear, clamp(n, 0., 1.), soft).rgb;
@@ -260,7 +260,10 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
   /** The picture has a pixel for every half metre or two. Closer than that, the real material takes over the detail and the picture keeps the color. */
   float on_(vec2 m) { vec2 e = min(m - uWays.xy + vec2(0., uWays.w), uWays.xy + vec2(uWays.z, 0.) - m); return smoothstep(0., 130., min(e.x, e.y)); }
   vec3 underfoot(vec2 m, vec3 plain, float d) {
-    int made = 0; float on = 0.; plain *= uPhoto; if (uRich > .5 && uBox.z > 0.) { made = kindAt(m, picture(m, 3.)); vec3 w = made == 2 || on_(m) < .5 ? mix(plain, canopy(plain, m, d), mix(1., uGrow, uWild)) : plain; vec3 b = built(m, plain, d, made, on); plain = mix(w, b, made == 2 && uForest.x > .5 && uFall.x > 0. ? on * smoothstep(1100., 550., d) : on); if (on < .05) made = 0; if (made == 0 && uForest.z > 1.5) return plain; }
+    int made = 0; float on = 0.; plain *= uPhoto;
+    if (uScrub > 0.) { float clump = smoothstep(.40, .60, texture(uNoise, m / 173.).a * .55 + texture(uNoise, m / 61. + .3).a * .45), bush = smoothstep(.44, .60, texture(uNoise, m / 47. + .7).a * .6 + texture(uNoise, m / 13. + .1).a * .4), leaf = texture(uNoise, m / 5.1).a; // palmetto and low oaks where the aerial photo is too coarse: dark clumps with crisp edges on paler grass. The small ones fade by themselves with distance
+      float green = smoothstep(.0, .05, plain.g - plain.b); plain *= mix(vec3(1.), mix(vec3(1.26, 1.20, 1.10), vec3(.50, .56, .50), bush * (.45 + .55 * clump)) * (.62 + .76 * leaf), uScrub * green * smoothstep(3500., 900., d)); }
+    if (uRich > .5 && uBox.z > 0.) { made = kindAt(m, picture(m, 3.)); vec3 w = made == 2 || on_(m) < .5 ? mix(plain, canopy(plain, m, d), mix(1., uGrow, uWild)) : plain; vec3 b = built(m, plain, d, made, on); plain = mix(w, b, made == 2 && uForest.x > .5 && uFall.x > 0. ? on * smoothstep(1100., 550., d) : on); if (on < .05) made = 0; if (made == 0 && uForest.z > 1.5) return plain; }
     float near = smoothstep(uReach.y, uReach.x, d); if (near <= 0.) return plain;
     float low = uLow01 * smoothstep(420., 40., d);
     vec2 wob = (texture(uNoise, m / 21.).ba - .5) * 3. + (texture(uNoise, m / 5.3 + .2).ba - .5) * 1.2;
@@ -595,7 +598,7 @@ export const nooks = { vertexShader: FULL, fragmentShader: /* glsl */`precision 
 /** Last pass: glow, speed blur, the soft dark state behind a photo, and the fade between places. */
 export const post = {
   vertexShader: FULL,
-  fragmentShader: /* glsl */`precision highp float; in vec2 vU; out vec4 outC; uniform sampler2D uT, uB, uN; uniform vec2 uC, uRes; uniform float uNooks, uBlur, uSoft, uDim, uFade, uGlowOn, uFilm, uExpose;
+  fragmentShader: /* glsl */`precision highp float; in vec2 vU; out vec4 outC; uniform sampler2D uT, uB, uN; uniform vec2 uC, uRes; uniform float uNooks, uBlur, uSoft, uDim, uFade, uGlowOn, uFilm, uExpose, uPunch;
     /** From light to a picture, with a camera's long shoulder: bright things keep their color for a while, then pale (AgX by T. Sobotka, in the short form by B. Wrensch). */
     vec3 develop(vec3 c) {
       c = mat3(.842479062, .042328242, .042375655, .0784336, .878468636, .0784336, .079223745, .079166127, .879142974) * c;
@@ -610,8 +613,9 @@ export const post = {
       if (uNooks > 0.) { vec2 p = 1.35 / uRes * 2.; float n = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) n += textureLod(uN, vU + vec2(x, y) * p, 0.).r; c *= mix(1., pow(n / 9., .62), uNooks); }
       if (uGlowOn > 0.) { vec3 g = vec3(0.); for (int l = 0; l < 5; l++) { float r = exp2(float(l)) * 4. * .8; for (int i = 0; i < 4; i++) { float a = (float(i) + j) * 1.5708; g += textureLod(uB, vU + vec2(cos(a), sin(a)) * r / uRes, float(l)).rgb * .25; } } c += g * uGlowOn; }
       if (uFilm > .5) { c = develop(pow(max(c, 0.), vec3(2.2)) * uExpose * 2.05); // then the last step of a film: strong greens and oranges calmed, the shadows lifted a little and cooled
-        float s = dot(c, vec3(.2126, .7152, .0722)), strong = smoothstep(.08, .55, max(c.r, c.g) - c.b); c = mix(c, vec3(s), .10 + .26 * strong); c += vec3(.020, .026, .034) * (1. - s) * (1. - s); }
+        float s = dot(c, vec3(.2126, .7152, .0722)), strong = smoothstep(.08, .55, max(c.r, c.g) - c.b); c = mix(c, vec3(s), (.10 + .26 * strong) * (1. - .55 * uPunch)); c += vec3(.020, .026, .034) * (1. - s) * (1. - s) * (1. - .75 * uPunch);
+        if (uPunch > 0.) { vec3 k = clamp(c, 0., 1.), deep = k * k * (3. - 2. * k); k = mix(k, deep, .34); float t = dot(k, vec3(.2126, .7152, .0722)), blue = smoothstep(.0, .25, k.b - max(k.r, k.g)); k = max(t + (k - t) * (1.05 + .30 * blue), 0.); c = mix(c, k, uPunch); } } // the edit the photos got: firm blacks, clean whites, colors that carry
       else c = mix(c, 1. - exp(-(c - .8) * 5.) * .2, step(.8, c));                                  // roll off softly into white
       float l = dot(c, vec3(.3, .6, .1)); c = mix(c, vec3(l), (1. - uDim) * .25) * uDim;
-      vec2 q = vU - .5; c *= 1. - dot(q, q) * .55; c = mix(vec3(.035, .043, .055), c, uFade); outC = vec4(c + (j - .5) / 255., 1.); }`,
+      vec2 q = vU - .5; c *= 1. - dot(q, q) * mix(.55, .24, uPunch); c = mix(vec3(.035, .043, .055), c, uFade); outC = vec4(c + (j - .5) / 255., 1.); }`,
 };

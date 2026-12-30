@@ -14,12 +14,16 @@ def dark_sky():
         Image.fromarray(np.clip(np.round(a), 0, 255).astype("u1")).save(f"{WORK}/{n}.webp", quality=94, method=6)
 
 
+PUNCH = 1.      # how much of the photo edit the last pass gives, `film` in the settings, and at night .3 of it
+
+
 def film(L):
     """What the last pass of the scene makes of light, from 0 to 1 (`develop` and the lines after it in shaders.js)."""
     c = np.maximum(L, 0) * 2.05 @ np.array([[.842479062, .042328242, .042375655], [.0784336, .878468636, .0784336], [.079223745, .079166127, .879142974]])
     x = (np.clip(np.log2(np.maximum(c, 1e-6)), -12.47393, 4.026069) + 12.47393) / 16.5; y = x * x; z = y * y; c = 15.5 * z * y - 40.14 * z * x + 31.96 * z - 6.868 * y * x + .4298 * y + .1191 * x - .00232
     c = np.maximum(c, 0) ** 1.3; l = (c @ [.2126, .7152, .0722])[..., None]; c = l + (c - l) * 1.48; c = np.clip(c @ np.array([[1.196879005, -.052896852, -.052971636], [-.098020881, 1.15190313, -.09804345], [-.099029744, -.098961177, 1.151073673]]), 0, 1)
-    s = (c @ [.2126, .7152, .0722])[..., None]; k = np.clip((np.maximum(c[..., :1], c[..., 1:2]) - c[..., 2:3] - .08) / .47, 0, 1); k = k * k * (3 - 2 * k); m = .10 + .26 * k; return c * (1 - m) + s * m + np.array([.020, .026, .034]) * (1 - s) ** 2
+    s = (c @ [.2126, .7152, .0722])[..., None]; k = np.clip((np.maximum(c[..., :1], c[..., 1:2]) - c[..., 2:3] - .08) / .47, 0, 1); k = k * k * (3 - 2 * k); m = (.10 + .26 * k) * (1 - .55 * PUNCH); c = c * (1 - m) + s * m + np.array([.020, .026, .034]) * (1 - s) ** 2 * (1 - .75 * PUNCH)
+    k = np.clip(c, 0, 1); k = k * .66 + k * k * (3 - 2 * k) * .34; t = (k @ [.2126, .7152, .0722])[..., None]; b = np.clip((k[..., 2:3] - np.maximum(k[..., :1], k[..., 1:2])) / .25, 0, 1); b = b * b * (3 - 2 * b); return c * (1 - PUNCH) + np.maximum(t + (k - t) * (1.05 + .30 * b), 0) * PUNCH
 
 
 def light_of(rgb):

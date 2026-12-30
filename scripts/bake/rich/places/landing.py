@@ -45,9 +45,9 @@ def tree_wall(seed=6):
     def row(off, gap, make):
         s = r.uniform(0, gap)
         while s < edge.length: p, q = (np.array(edge.interpolate(min(edge.length, s + e)).coords[0]) for e in (0, .5)); d = (q - p) / max(np.hypot(*(q - p)), 1e-6); o = np.array((-d[1], d[0])); p = p + o * (off + r.uniform(-1.6, 1.6)); out.append((float(p[0]), float(p[1]), *make())); s += gap * r.uniform(.7, 1.3)
-    def leaf(lo, hi): h = r.uniform(lo, hi); return h, h * r.uniform(.66, .92), 0 if r.random() < .7 else 1, r.choice(("gold", "amber", "rust", "olive", "moss", "moss", "olive", "red")), r.randrange(10, 26)
+    def leaf(lo, hi): h = r.uniform(lo, hi); return h, h * r.uniform(.66, .92), 0 if r.random() < .7 else 1, r.choice(("gold", "amber", "rust", "olive", "moss", "moss", "olive", "olive", "moss", "gold", "amber", "olive", "moss", "red")), r.randrange(10, 26)
     def pine(): h = r.uniform(15, 21); return h, h * r.uniform(.38, .5), r.choice((2, 3, 3)), "pine", r.randrange(6, 18)
-    row(1, 2.6, lambda: (r.uniform(1.6, 3.2), r.uniform(2.4, 3.8), 6, r.choice(("moss", "olive", "gold", "red", "moss")), r.randrange(10, 26))); row(5, 5.2, lambda: leaf(7, 11)); row(10, 5.0, lambda: leaf(10, 15)); row(15, 6.5, lambda: pine() if r.random() < .45 else leaf(13, 17)); row(21, 6.0, lambda: pine() if r.random() < .7 else leaf(14, 18)); row(28, 7, lambda: leaf(13, 18)); return out
+    row(1, 2.6, lambda: (r.uniform(1.6, 3.2), r.uniform(2.4, 3.8), 6, r.choice(("moss", "olive", "gold", "moss", "olive", "moss", "red")), r.randrange(10, 26))); row(5, 5.2, lambda: leaf(7, 11)); row(10, 5.0, lambda: leaf(10, 15)); row(15, 6.5, lambda: pine() if r.random() < .45 else leaf(13, 17)); row(21, 6.0, lambda: pine() if r.random() < .7 else leaf(14, 18)); row(28, 7, lambda: leaf(13, 18)); return out
 
 
 def field(kit):
