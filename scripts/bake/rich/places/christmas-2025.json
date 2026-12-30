@@ -181,5 +181,131 @@
   500,
   2700,
   1000
+ ],
+ "spots": [
+  {
+   "id": "christmas-2025-theatre",
+   "photos": [
+    "christmas-2025-ad0a3591"
+   ],
+   "x": 879.6,
+   "y": -6.2,
+   "z": 219.2,
+   "yaw": 57,
+   "pitch": 11,
+   "hfov": 58.0,
+   "estimated": [
+    "x",
+    "y",
+    "yaw",
+    "pitch",
+    "hfov"
+   ],
+   "wet": [
+    217.5,
+    0.8,
+    0
+   ],
+   "mirrorBelow": [
+    0.01,
+    0.02
+   ]
+  },
+  {
+   "id": "christmas-2025-circle",
+   "photos": [
+    "christmas-2025-ad0a3633",
+    "christmas-2025-ad0a3701",
+    "christmas-2025-ad0a3599",
+    "christmas-2025-ad0a3613"
+   ],
+   "x": 806.88,
+   "y": 3.06,
+   "z": 219.18,
+   "yaw": 40.0,
+   "pitch": 20.0,
+   "hfov": 50.0,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ],
+   "via": [
+    [
+     846,
+     -9.5,
+     2.3,
+     48,
+     17,
+     60
+    ]
+   ],
+   "wet": [
+    217.5,
+    0.8,
+    0
+   ],
+   "mirrorBelow": [
+    0.01,
+    0.02
+   ]
+  },
+  {
+   "id": "christmas-2025-statehouse",
+   "photos": [
+    "christmas-2025-ad0a3687"
+   ],
+   "x": 641.7,
+   "y": 63.6,
+   "z": 218.39,
+   "yaw": 270.0,
+   "pitch": 8,
+   "hfov": 42.0,
+   "mirror": 212.61,
+   "estimated": [
+    "x",
+    "y",
+    "hfov",
+    "yaw",
+    "pitch"
+   ],
+   "via": [
+    [
+     798,
+     22,
+     3,
+     356,
+     10,
+     58
+    ],
+    [
+     789,
+     52,
+     3.4,
+     304,
+     6,
+     56
+    ],
+    [
+     735,
+     60.9,
+     3.6,
+     274,
+     7,
+     50
+    ]
+   ],
+   "wet": [
+    216.7,
+    1,
+    0.35
+   ],
+   "mirrorBelow": [
+    0.01,
+    0.02
+   ]
+  }
  ]
 }
