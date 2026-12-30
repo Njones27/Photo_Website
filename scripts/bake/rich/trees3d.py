@@ -39,18 +39,18 @@ def broad(m, seed, bark, leaves, H=22., low=.34, wide=5.2, lean=1.8, trunk=.24, 
     return m
 
 
-def spruce(m, seed, bark, needles, H=16., wide=5.):
+def spruce(m, seed, bark, needles, H=16., wide=5., fine=1.):
     """A red spruce: whorls of branches that sweep down and up again, every one fringed with twigs."""
     r = np.random.default_rng(seed); limb(m, np.array([0, 0, -3.]), np.array([0, 0, H * .97]), .24, .015, bark, 7); t = .06
     while t < .985:
         f = 1 - t; reach = wide * f ** .82 * r.uniform(.60, 1.18) + .14; n = 7 if t < .55 else 6; off = r.uniform(0, 6.28)
         for k in range(n):
             a = off + 6.2832 * (k + r.uniform(-.25, .25)) / n; L = reach * r.uniform(.62, 1.12); s = np.array([math.cos(a), math.sin(a), 0]); side = np.array([-s[1], s[0], 0]); o = np.array([0, 0, H * t]); at = lambda u: o + s * L * u + UP * L * ((-.42 + 1.0 * max(0, t - .6) / .4) * u + .27 * u * u)
-            limb(m, at(0), at(.98), .012 + .03 * f, .006, bark, 3); q = max(3, int(L * 6))
+            limb(m, at(0), at(.98), .012 + .03 * f, .006, bark, 3); q = max(3, int(L * 6 * fine))
             for i in range(q):
-                u = (i + .6) / q; b = at(u); w = L * .20 * (1.15 - u) + .12
+                u = (i + .6) / q; b = at(u); w = (L * .20 * (1.15 - u) + .12) / fine ** .5
                 for sg in (-1, 1):
-                    e = b + side * sg * w * r.uniform(.75, 1.2) + s * w * r.uniform(.5, .95) - UP * w * r.uniform(.12, .5); c = b + s * .10; nn = tuple(unit(s * .6 + UP * .7 + r.normal(0, .15, 3))); m.add([tuple(b), tuple(c), tuple(e)], [nn] * 3, [(0, 1, 2)], needles); g = (b + e) / 2; m.add([tuple(b), tuple(e), tuple(g - UP * w * .4 + s * .06)], [nn] * 3, [(0, 1, 2)], needles)
+                    e = b + side * sg * w * r.uniform(.75, 1.2) + s * w * r.uniform(.5, .95) - UP * w * r.uniform(.12, .5); c = b + s * .10 / fine; nn = tuple(unit(s * .6 + UP * .7 + r.normal(0, .15, 3))); m.add([tuple(b), tuple(c), tuple(e)], [nn] * 3, [(0, 1, 2)], needles); g = (b + e) / 2; m.add([tuple(b), tuple(e), tuple(g - UP * w * .4 + s * .06)], [nn] * 3, [(0, 1, 2)], needles)
             e = at(1.); m.add([tuple(e - s * .22 + side * .07), tuple(e - s * .22 - side * .07), tuple(e + s * .16)], [tuple(UP)] * 3, [(0, 1, 2)], needles)
         t += (.021 + .028 * f) * r.uniform(.8, 1.2) * 16 / H
     return m

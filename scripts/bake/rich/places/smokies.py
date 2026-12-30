@@ -1,12 +1,15 @@
-"""The Great Smoky Mountains on a gray November day: the Gatlinburg Bypass, the golden slope above Cherokee Orchard, the valley below Morton Overlook, and Newfound Gap.
+"""The Great Smoky Mountains on a gray November day: the Gatlinburg Bypass, the golden slope above Cherokee Orchard, the valley below Morton Overlook, and Kuwohi Road above Newfound Gap.
 Far from the square with drawn ground the roads are models: a ribbon of asphalt that follows the hill, with its lines and a low stone wall on the side of the valley."""
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from kit import *
 import trees3d, woods, shapely.ops
+from hills import hills
 
 S = {s["id"]: s for s in P["spots"]}; ROADS = [(a, a["g"]) for a in load("segment") if a["subtype"] == "road" and a["g"].geom_type == "LineString"]; TAR, YELLOW, CHALK, WALL, LINER, TERRACE = (PAINT(k) for k in range(8, 14)); LEAF = PAINT(7); BARK, RUST, OLIVE, AMBER, GOLD_, RED_, NEEDLE = (PAINT(k) for k in range(7)); LITTER, DRY = LINER, TERRACE; r = np.random.default_rng(8)
 BIG = [(a, g) for a, g in ROADS if a["class"] in ("trunk", "primary", "secondary", "residential")]; near_box = shapely.box(P["near"]["x"], P["near"]["y"] - P["near"]["size_m"], P["near"]["x"] + P["near"]["size_m"], P["near"]["y"])
 ground = lambda x, y: float(dem(np.array([x]), np.array([y]))[0])
+# The spruce photo looks down on many ridges, which Newfound Gap does not. Compared with the heights of the land along both roads, the edge of Kuwohi Road here comes closest inside this square.
+SPRUCE = 158.; EX, EY = 2328.4 + math.sin(math.radians(SPRUCE)) * 7.5, -6471.8 + math.cos(math.radians(SPRUCE)) * 7.5; EZ = ground(EX, EY) + 9.; S["smokies-spruce"].update(x=EX, y=EY)
 
 
 def level(L, t):
@@ -39,7 +42,7 @@ HERE_ = shapely.ops.substring(by, *sorted((t0 - go * 58, t0 + go * 124))).buffer
 
 # the roads around the two high stops
 K = []
-for i, (key, far) in enumerate((("smokies-valley", 1500), ("smokies-spruce", 700), ("smokies-golden-trees", 420), ("smokies-ridge-spot", 520))):
+for i, (key, far) in enumerate((("smokies-valley", 1500), ("smokies-spruce", 700), ("smokies-ridge-spot", 520))):
     c = shapely.Point(S[key]["x"], S[key]["y"]).buffer(far)
     for a, g in BIG:
         q = g.intersection(c).difference(HERE_).difference(shapely.union_all([k.buffer(6) for k in K]) if K else shapely.Point(0, 0).buffer(.01))
@@ -63,7 +66,7 @@ def beside(t, o, h=0.):
 
 edge = lambda t: 3.95 + 7.2 * smooth(-34, -20, t) * (1 - smooth(6, 27, t))      # where the asphalt of the pull-off ends
 ex, ey, ez, _ = beside(0, 7.0); fx, fy, *_ = beside(62, 0); way = math.degrees(math.atan2(fx - ex, fy - ey))
-stand = {"smokies-road-spot": dict(mood=dict(light=dict(sun=[.80, .68, .52], sky=[.25, .27, .30])), x=round(ex, 1), y=round(ey, 1), z=round(ez + 1.6, 1), yaw=round(way), pitch=6., estimated=["x", "y", "yaw", "pitch", "hfov"]), "smokies-golden-trees": dict(yaw=42., pitch=8.), "smokies-spruce": dict(yaw=152.), "smokies-ridge-spot": dict(yaw=139., x=round(S["smokies-ridge-spot"]["x"] + 9.5, 1), y=round(S["smokies-ridge-spot"]["y"] - 11, 1), estimated=["x", "y", "yaw", "pitch", "hfov"])}
+stand = {"smokies-road-spot": dict(mood=dict(light=dict(sun=[1.9, 1.60, 1.1], sky=[.40, .40, .40])), x=round(ex, 1), y=round(ey, 1), z=round(ez + 1.6, 1), yaw=round(way), pitch=6., estimated=["x", "y", "yaw", "pitch", "hfov"]), "smokies-golden-trees": dict(yaw=42., pitch=8., mood=dict(light=dict(sun=[1.35, 1.15, .90], sky=[.48, .50, .52]))), "smokies-spruce": dict(yaw=152.), "smokies-ridge-spot": dict(yaw=139., x=round(S["smokies-ridge-spot"]["x"] + 9.5, 1), y=round(S["smokies-ridge-spot"]["y"] - 11, 1), estimated=["x", "y", "yaw", "pitch", "hfov"])}
 T = []; free = lambda x, y: not OFF.contains(shapely.Point(x, y)); pick = lambda **k: r.choice(list(k), p=np.array(list(k.values())) / sum(k.values()))
 def plant(x, y, h, w, form, color, light): T.append((x, y, h, w, int(form), color, int(light)))
 
@@ -92,7 +95,7 @@ for _ in range(2600):
 world("leaf-floor", m, n=4)
 
 # the trees beside him, leaf by leaf: dark ones around the pull-off, and the light where the road goes on
-KINDS = dict(rust=(((RUST, 5), (DRY, 2.5), (AMBER, 2)), dict(low=.40)), olive=(((OLIVE, 6), (RUST, 1.4), (AMBER, .6)), dict(low=.36)), gold=(((GOLD_, 7), (AMBER, 3)), dict(low=.24)), red=(((RED_, 7), (RUST, 1)), dict(H=8., low=.22, wide=2.6, lean=.8, trunk=.08, twigs=130, per=11, size=.13)))
+KINDS = dict(rust=(((RUST, 7), (DRY, 1.2), (AMBER, .8)), dict(low=.40)), olive=(((OLIVE, 8), (RUST, 1.4), (AMBER, .25)), dict(low=.36)), gold=(((GOLD_, 7), (AMBER, 3)), dict(low=.24)), red=(((RED_, 7), (RUST, 1)), dict(H=8., low=.22, wide=2.6, lean=.8, trunk=.08, twigs=130, per=11, size=.13)))
 WOOD = {k: trees3d.broad(Mesh(), i + 3, BARK, c, **{**dict(twigs=330, per=19, size=.15, lean=2.9, wide=5.6), **o}) for i, (k, (c, o)) in enumerate(KINDS.items())}; AT = {k: [] for k in WOOD}; taken = []
 def tree(k, t, o, s):
     x, y, _, w = beside(t, o)
@@ -110,11 +113,11 @@ for k, a in AT.items():      # phones get every tree, those farther than 34 m wi
     if n: many("tree-" + k, a[:n], WOOD[k], n=10)
     if a[n:]: many("tree-far-" + k, a[n:], WOOD[k], trees3d.broad(Mesh(), 9, BARK, c, **{**dict(size=.36, wide=5.6, lean=2.9), **o, "twigs": 200, "per": 8}), n=10)
 RV = S["smokies-ridge-spot"]; view = shapely.Polygon([(RV["x"], RV["y"])] + [(RV["x"] + math.sin(math.radians(139 + a)) * 130, RV["y"] + math.cos(math.radians(139 + a)) * 130) for a in range(-52, 53, 8)]).union(shapely.Point(RV["x"], RV["y"]).buffer(24)); shapely.prepare(view)
-# the edge of the overlook at Newfound Gap, with its low wall; the spruces grow on the slope right below
-EX, EY = 4605.4, -5651.6; EZ = ground(EX, EY) + 1.8; m = Mesh(); w_ = np.array([math.cos(math.radians(144)), -math.sin(math.radians(144))]); o_ = np.array([math.sin(math.radians(144)), math.cos(math.radians(144))])
-for k in range(-14, 14):
-    a, b = np.array([EX, EY]) + o_ * 1.5 + w_ * k * 1.5, np.array([EX, EY]) + o_ * 1.5 + w_ * (k + 1) * 1.5; rail(m, a, b, EZ - 5, EZ - 1.15 + r.uniform(-.04, .04), .5, WALL)
-world("overlook", m, big=True, n=16); stand["smokies-spruce"] = dict(x=EX, y=EY, z=round(EZ, 1), yaw=152., pitch=-9., estimated=["x", "y", "yaw", "pitch", "hfov"])
+stand["smokies-spruce"] = dict(x=round(EX, 1), y=round(EY, 1), z=round(EZ, 1), yaw=SPRUCE, pitch=-7.5, hfov=30., estimated=["x", "y", "yaw", "pitch", "hfov"], mood=dict(dome=1, sky=dict(tint=[.46, .76, .90], hazeKm=13.), light=dict(sun=[1.25, 1.05, .92], sky=[.50, .56, .62])))
+stand["smokies-valley"] = dict(mood=dict(dome=2, sky=dict(tint=[.40, .60, .76], hazeKm=4.2), light=dict(sun=[1.05, .96, .86], sky=[.52, .57, .63])))
+stand["smokies-ridge-spot"].update(pitch=-2., mood=dict(sky=dict(tint=[.15, .40, .55], hazeKm=4.2, leaf=[.72, .66, .62]), light=dict(sun=[.95, .80, .66], sky=[.40, .43, .47])))
+edge_ = lambda a: (-6975 - EY) / min(-.2, math.cos(a)); rim = lambda a: min((P["far"]["size_m"] / 2 - 160 - side * at) / side_ for side_, side, at in ((abs(math.sin(a)) + 1e-6, math.copysign(1, math.sin(a)), EX), (abs(math.cos(a)) + 1e-6, math.copysign(1, math.cos(a)), EY)))
+OUT.append(dict(file=finish(hills(Mesh(), 0, 0, EZ, 170., 88, 230, 72, lambda D, H, q: np.full(D.shape, LITTER), start=rim, end=42000., past=40000., lift=2., rough=0., at=(EX, EY)), "hills", n=4), at=[[round(EX, 2), round(EY, 2), 0, 1, 0]], level=True))      # the last ridges, from where the land around the block ends
 
 # the woods behind them, and along the road farther on
 for t in np.arange(-34, 260, 3.4):
@@ -122,28 +125,37 @@ for t in np.arange(-34, 260, 3.4):
         for row in range(5):
             o = side * ((19.5 if t < 104 else 8.5) + row * 5. + r.uniform(-1.4, 1.8)); x, y, *_ = beside(t, o)
             if not free(x, y) or view.contains(shapely.Point(x, y)): continue
-            dark = t < 34; h = r.uniform(19, 27); plant(x, y, h, h * r.uniform(.5, .72), pick(**{"0": .5, "1": .24, "7": .14, **({"2": .12} if t < 34 else {})}), pick(brown=1.5, rust=6, pine=3, amber=4, olive=1.5) if dark else pick(gold=9, amber=5, rust=1, red=1.6), r.integers(5, 14) if dark else r.integers(22, 32))
+            dark = t < 34; h = r.uniform(19, 27); plant(x, y, h, h * r.uniform(.5, .72), pick(**{"0": .5, "1": .24, "7": .14, **({"2": .12} if t < 34 else {})}), pick(brown=1.5, rust=6, pine=3, amber=4, olive=1.5) if dark else pick(gold=9, amber=5, rust=1, red=1.6), r.integers(0, 5) if dark else r.integers(22, 32))
 # the golden slope
 g = S["smokies-golden-trees"]; gx, gy = g["x"], g["y"]
-for a in np.arange(-3, 90, 1.0):
-    for d in np.arange(46, 420, 5.6):
-        if r.random() > d / 330 * .9 + .05: continue
-        w = math.radians(a + r.uniform(-.6, .6)); d_ = d + r.uniform(-2.5, 2.5); x, y = gx + math.sin(w) * d_, gy + math.cos(w) * d_
-        if free(x, y): h = r.uniform(11, 20); plant(x, y, h, h * r.uniform(.55, .8), pick(**{"0": .5, "1": .36, "7": .08, "2": .06}), pick(gold=8, amber=8, olive=4, rust=1.5, brown=1.5, red=.4), r.integers(18, 32))
-for _ in range(900):
-    a, d = math.radians(r.uniform(-12, 98)), r.uniform(9, 80); x, y = gx + math.sin(a) * d, gy + math.cos(a) * d
-    if free(x, y): h = r.uniform(1.4, 3.4) if d < 30 else r.uniform(3, 9); plant(x, y, h, h * r.uniform(.9, 1.4), 6 if h < 4 else r.choice([0, 1]), pick(gold=6, amber=4, olive=5, rust=2, brown=2), r.integers(16, 30))
-# the dark spruces that stand up into the picture at Newfound Gap, and the ones below them
+gz = g["z"]
+for a in np.arange(-22, 107, 1.0):
+    for d in np.arange(16, 420, 5.2):
+        if r.random() > d / 130 + .35: continue
+        w = math.radians(a + r.uniform(-.6, .6)); d_ = d + r.uniform(-2.5, 2.5); x, y = gx + math.sin(w) * d_, gy + math.cos(w) * d_; h = r.uniform(12, 21); most = gz + math.tan(math.radians(-15 + min(d_, 90) * .16)) * d_ - ground(x, y)      # the first rows stay low, so that the wall behind them shows
+        if d_ < 90: h = max(min(h, most), 3 + d_ * .10 if d_ > 26 else 0)
+        if h > 2.5: plant(x, y, h, h * r.uniform(.6, .9), pick(**{"0": .5, "1": .40, "7": .06, "2": .04}) if h > 5 else 6, pick(gold=16, amber=5, olive=4, rust=.6, brown=.8, red=.12), r.integers(18, 32))
+# the dark spruces that stand up into the picture, and the ones below them: degrees from the middle, metres away, degrees of their tops
+for a in np.arange(-62, 63, 1.1):      # the slope below him: low enough that the ridges stay free
+    for d in np.arange(30, 500, 6.5):
+        if r.random() > d / 160 + .1: continue
+        w = math.radians(SPRUCE + a + r.uniform(-.5, .5)); d_ = d + r.uniform(-3, 3); x, y = EX + math.sin(w) * d_, EY + math.cos(w) * d_; b = ground(x, y); h = min(r.uniform(12, 20), EZ + math.tan(math.radians(-13.5 + r.uniform(-2, 1.5))) * d_ - b); h = max(h, 3.5 if d < 150 else 9.) if d > 60 else h
+        if h > 2.2 and y > 8 - P["size_m"] / 2: plant(x, y, h, h * r.uniform(.6, .85), pick(**{"5": .34, "0": .3, "1": .16, "2": .2}) if h > 5 else 6, pick(brown=6, rust=1.6, night=3) if d > 130 else "night", r.integers(1, 9))
+for a in np.arange(-60, 61, 2.2):
+    for d in np.arange(9, 46, 2.6):
+        w = math.radians(SPRUCE + a + r.uniform(-1, 1)); x, y = EX + math.sin(w) * d, EY + math.cos(w) * d; h = min(9., EZ + math.tan(math.radians(-22 - 6 * (a < -4) + 5 * (a > 12) + r.uniform(-3, 2.5))) * d - ground(x, y))
+        if h > 1.2: plant(x, y, h, h * r.uniform(.6, .9), 2 if h > 3 else 6, "night", 0)
 near_ = []
-for a, d, up in ((151.5, 17, -2.6), (162, 20, -5.2), (166, 22, -4.4), (170.5, 21, -6), (137.5, 24, -15.5), (143, 27, -19), (157, 25, -13), (174, 20, -5), (133, 26, -17), (128, 24, -13), (179, 22, -4), (147, 30, -21), (185, 24, -6), (122, 25, -11)):
-    x, y = EX + math.sin(math.radians(a)) * d, EY + math.cos(math.radians(a)) * d; b = ground(x, y); h = max(5., EZ + math.tan(math.radians(up)) * d - b); near_.append((x, y, r.uniform(0, 360), h / 16, 0)) if d < 23 else plant(x, y, h, h * .52, 2, "night", 0)
+for a, d, up in ((0, 18, -7.9), (10.6, 21, -12.2), (15.5, 22, -11), (20.5, 23, -10), (-10.5, 19, -23), (-16, 18, -26), (5.5, 16, -22), (12, 15, -20), (-4.5, 15, -25), (17, 14, -20), (26, 22, -9), (32, 23, -8), (39, 22, -7), (-23, 20, -19), (-31, 19, -14)):
+    a += SPRUCE
+    x, y = EX + math.sin(math.radians(a)) * d, EY + math.cos(math.radians(a)) * d; b = ground(x, y); h = max(3., EZ + math.tan(math.radians(up)) * d - b); near_.append((x, y, r.uniform(0, 360), h / 16, 0))
 # a closed row of trees where the drawn ground ends, a kilometre and a half out, so no gap shows against the hills behind it
 for x in np.arange(EX - 300, P["size_m"] / 2 - 40, 4.5):
     for y in (9 - P["size_m"] / 2, 17 - P["size_m"] / 2, 26 - P["size_m"] / 2):
         h = r.uniform(26, 34); plant(x + r.normal(0, 1), y + r.normal(0, 1), h, h * r.uniform(.7, .95), pick(**{"0": .5, "1": .3, "2": .2}), pick(brown=6, rust=2, amber=1, pine=2), r.integers(12, 26))
-many("spruce", near_, trees3d.spruce(Mesh(), 5, BARK, NEEDLE), n=10)
-clear = [view.exterior.coords] + [k.buffer(7).exterior.coords for k in K] + [shapely.Polygon([(EX, EY)] + [(EX + math.sin(math.radians(152 + a)) * 75, EY + math.cos(math.radians(152 + a)) * 75) for a in range(-48, 49, 8)]).exterior.coords, shapely.Polygon([beside(t, -18)[:2] for t in range(-30, 104, 4)] + [beside(t, 18)[:2] for t in range(102, -31, -4)]).buffer(0).exterior.coords, shapely.Point(S["smokies-ridge-spot"]["x"], S["smokies-ridge-spot"]["y"]).buffer(16).exterior.coords, shapely.Point(gx, gy).buffer(120).exterior.coords]
+many("spruce", near_, trees3d.spruce(Mesh(), 5, BARK, NEEDLE, fine=2.2), trees3d.spruce(Mesh(), 5, BARK, NEEDLE), n=10)
+clear = [view.exterior.coords] + [k.buffer(7).exterior.coords for k in K] + [shapely.Polygon([(EX, EY)] + [(EX + math.sin(math.radians(SPRUCE + a)) * 560, EY + math.cos(math.radians(SPRUCE + a)) * 560) for a in range(-64, 65, 8)]).exterior.coords, shapely.Polygon([beside(t, -18)[:2] for t in range(-30, 104, 4)] + [beside(t, 18)[:2] for t in range(102, -31, -4)]).buffer(0).exterior.coords, shapely.Point(S["smokies-ridge-spot"]["x"], S["smokies-ridge-spot"]["y"]).buffer(16).exterior.coords, shapely.Point(gx, gy).buffer(120).exterior.coords]
 from PIL import Image
 f = WORK + "/kind.png"; M = np.asarray(Image.open(f)).copy(); M[M == 1] = 2; u = P["near"]["size_m"] / len(M); town = shapely.union_all([shapely.Polygon(p).buffer(22) for _, p in blocks() if len(p) > 2]); X, Y = np.meshgrid(P["near"]["x"] + (np.arange(len(M)) + .5) * u, P["near"]["y"] - (np.arange(len(M)) + .5) * u); M[np.isin(M, (4, 5, 6)) & ~shapely.contains_xy(town, X, Y)] = 2; Image.fromarray(M).save(f, optimize=True)      # no lawns in these woods
 [q.update({k: v for k, v in stand.get(q['id'], {}).items() if k in 'xyz'}) for q in P['spots']]      # the woods are planted for where the page stands now
-woods.LOOK.update({k: v["yaw"] for k, v in stand.items()}); woods.grow(clear=clear, extra=T); woods.reach_out(clear=clear, reach=8200, dark=135); woods.save(); done(keep=[], stand=stand)
+woods.LOOK.update({k: v["yaw"] for k, v in stand.items() if "yaw" in v}); woods.grow(clear=clear, extra=T); woods.reach_out(clear=clear, reach=8200, dark=135); woods.beyond(EX, EY, EZ, SPRUCE, 27, lambda d, q: (("brown" if q < .64 else "rust" if q < .80 else "night" if q < .90 else "pine" if q < .97 else "amber", r.integers(2, 12)) if d < 1700 else ("brown" if q < .38 else "rust" if q < .74 else "amber" if q < .87 else "pine" if q < .97 else "gold", r.integers(19, 32))), start=edge_); woods.save(); done(keep=[], stand=stand)
