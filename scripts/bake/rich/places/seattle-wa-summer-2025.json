@@ -1,0 +1,58 @@
+{
+ "models": "seattle-summer",
+ "sky_from": [
+  "qwantani_late_afternoon_puresky",
+  285,
+  0.8
+ ],
+ "skies": [
+  [
+   "kloofendal_48d_partly_cloudy_puresky",
+   285
+  ]
+ ],
+ "sky": {
+  "hazeKm": 19
+ },
+ "light": {
+  "sun": [
+   3.4,
+   2.35,
+   1.45
+  ],
+  "sky": [
+   0.42,
+   0.44,
+   0.62
+  ],
+  "dir": [
+   -0.8815,
+   0.2362,
+   0.4067
+  ]
+ },
+ "place": {
+  "sun": [
+   -0.8815,
+   0.2362,
+   0.4067
+  ]
+ },
+ "grade": [
+  1.05,
+  0.99,
+  0.9,
+  0.45,
+  1.0
+ ],
+ "grade_far": [
+  1.0,
+  0.96,
+  0.94,
+  0.42,
+  1.25
+ ],
+ "quality": {
+  "ground.webp": 58
+ }
+}
