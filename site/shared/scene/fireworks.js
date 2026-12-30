@@ -17,16 +17,24 @@ const streaks = {
       float left = clamp(1. - uAge / life, 0., 1.), out_ = smoothstep(.0, .55, 1. - exp(-uNature.y * t));
       vec3 c = mix(uInner, uOuter, smoothstep(.42, .78, out_ + (one - .5) * .22));
       if (uKind > .5 && uKind < 1.5) c *= .75 + .7 * step(.62, fract(one * 31. + floor(uAge * 14. + aAt.x * 9.) * .37)); // gold that glitters as it falls
-      c = mix(c, vec3(1.3, 1.2, 1.05), exp(-t * 7.) * .7);
-      vC = c * pow(1. - aAt.x, .8) * (smoothstep(0., .34, left) * .9 + .1 * step(.001, left)) * smoothstep(0., .04, uAge) * (uKind > .5 ? .8 : 1.); vK = vec2(aAt.y, aAt.x);
+      c = mix(c, vec3(1.3, 1.2, 1.05), exp(-t * 9.) * .45);
+      vC = c * mix(.22, 1., smoothstep(.05, .5, out_)) * pow(1. - aAt.x, .8) * (smoothstep(0., .34, left) * .9 + .1 * step(.001, left)) * smoothstep(0., .04, uAge) * (uKind > .5 ? .8 : 1.); vK = vec2(aAt.y, aAt.x);
       gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
   fragmentShader: /* glsl */`in vec3 vC; in vec2 vK; in vec3 vRel; void main() { float e = max(1. - vK.x * vK.x, 0.); outC = vec4(max(vC, 0.) * (e * e * 1.7) * exp(-length(vRel) * 100. / uHazeM * .5), 0.); }`,
 };
 /** Soft squares that face the camera: the flash of a burst, its light in the haze, and smoke that keeps the color of what burned last. */
 const puffs = {
   vertexShader: /* glsl */`in vec4 aPuff; in vec4 aTint; out vec2 vU; out vec4 vT; void main() { vU = position.xy; vT = aTint; vec3 w = aPuff.xyz * ${U}, F = normalize(cameraPosition - w), R = normalize(cross(vec3(0., 1., 0.), F)), Up = cross(F, R); gl_Position = projectionMatrix * viewMatrix * vec4(w + (R * position.x + Up * position.y) * aPuff.w * ${U}, 1.); }`,
-  fragmentShader: /* glsl */`in vec2 vU; in vec4 vT; void main() { float d = length(vU), soft = pow(max(1. - d, 0.), 2.); if (vT.a > 1.5) { outC = vec4(vT.rgb * (soft * .30 + exp(-d * d * 60.) * 2.), 0.); return; }
+  fragmentShader: /* glsl */`in vec2 vU; in vec4 vT; void main() { float d = length(vU), soft = pow(max(1. - d, 0.), 2.); if (vT.a > 1.5) { outC = vec4(vT.rgb * (soft * .30 + exp(-d * d * 60.) * .8), 0.); return; }
       float n = texture(uNoise, vU * .23 + vT.a * 7.).r * .6 + texture(uNoise, vU * .61 + vT.a * 3.).a * .4; float a = soft * smoothstep(.30, .72, n) * vT.a; outC = vec4(vT.rgb * a, a * .5); }`,
+};
+
+/** The long shimmering path of their light over the water, from under the burst to the viewer: every ripple that leans the right way flashes. */
+const sheen = {
+  vertexShader: /* glsl */`uniform vec4 uPath; uniform float uLevel; out vec3 vRel; out vec2 vS; void main() { vec2 a = uPath.xy, e = cameraPosition.xz / ${U}, d = e - a; float l = length(d); d /= l; float t = position.y, left = l * (1. - t) + 14. * t; vec2 m = a + d * (l - left) + vec2(-d.y, d.x) * position.x * left * uPath.z; vS = vec2(position.x, left); vRel = vec3(m.x, uLevel, m.y) * ${U} - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(vec3(m.x, uLevel, m.y) * ${U}, 1.); }`,
+  fragmentShader: /* glsl */`in vec3 vRel; in vec2 vS; uniform vec3 uShine; uniform float uBeat; uniform vec4 uPath; void main() { float far = vS.y, x = vS.x * uPath.z * 1.6, y = log(far) * 9.;
+      float n = texture(uNoise, vec2(x * .55 + uBeat * .013, y * .21 - uBeat * .02)).a * .5 + texture(uNoise, vec2(x * 1.7 - uBeat * .02, y * .83 + uBeat * .03)).a * .3 + texture(uNoise, vec2(x * 4.1, y * 2.3 + uBeat * .05)).a * .2;
+      float e = max(1. - vS.x * vS.x, 0.), flat_ = smoothstep(25., 160., far); vec3 c = uShine * (smoothstep(.36, .62, n) + .12) * e * (.45 + .55 * flat_) * smoothstep(14., 60., far); outC = vec4(c, 0.); }`,
 };
 
 export function fireworks({ scene, shared, own, place, isPhone }) {
@@ -49,11 +57,13 @@ export function fireworks({ scene, shared, own, place, isPhone }) {
 
   // a shell: [second it bursts, metres right of the barge, up, radius, kind, inner color, outer color, metres further away]
   const shells = f.shells.map(([when, right, high, reach, kind, inner, outer, ahead = 0]) => {
-    const k = KINDS[kind], nature = NATURE[k], m = put(new T.Mesh(k === 3 ? up : round, material(streaks, { uFrom: { value: at(right, high, ahead) }, uNature: { value: new T.Vector4(...nature) }, uAge: { value: 0 }, uReach: { value: reach }, uKind: { value: k }, uWide: { value: reach * .0052 }, uInner: { value: color(inner) }, uOuter: { value: color(outer ?? inner) } })));
+    const k = KINDS[kind], nature = NATURE[k], m = put(new T.Mesh(k === 3 ? up : round, material(streaks, { uFrom: { value: at(right, high, ahead) }, uNature: { value: new T.Vector4(...nature) }, uAge: { value: 0 }, uReach: { value: reach }, uKind: { value: k }, uWide: { value: reach * .0075 }, uInner: { value: color(inner) }, uOuter: { value: color(outer ?? inner) } })));
     return { when, m, from: at(right, high, ahead), rise: at(right * .35, 0, ahead), reach, lasts: nature[0] * 1.1, shade: color(inner).add(color(outer ?? inner)).multiplyScalar(.5), k };
   });
   const most = shells.length * 3, quad = new T.InstancedBufferGeometry(), puff = new Float32Array(most * 4), tint = new Float32Array(most * 4); quad.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3)); quad.setIndex([0, 1, 2, 2, 1, 3]);
   quad.setAttribute('aPuff', new T.InstancedBufferAttribute(puff, 4)); quad.setAttribute('aTint', new T.InstancedBufferAttribute(tint, 4)); owned.push(quad); const air = put(new T.Mesh(quad, material(puffs, {}))); air.renderOrder = 6;
+
+  const strip = new T.PlaneGeometry(2, 1, 1, 60); strip.translate(0, .5, 0); owned.push(strip); const path = put(new T.Mesh(strip, material(sheen, { uPath: { value: new T.Vector4(f.at[0], -f.at[1], f.wide ?? .24, 0) }, uLevel: { value: (f.water ?? f.z ?? 0) - base + .25 }, uShine: { value: new T.Vector3() }, uBeat: { value: 0 } }))); path.renderOrder = 5;
 
   let clock = f.start ?? 0, still = 0, last = '';
   /** Moves the show on by dt seconds. Returns whether it is running. key: what the page shows; the show rests once that has not changed for a while. */
@@ -66,9 +76,10 @@ export function fireworks({ scene, shared, own, place, isPhone }) {
       else if (age < 0 && age > -1.6 && s.k !== 3) { const t = 1 + age / 1.6, p = tmp.copy(s.rise).lerp(s.from, 1 - (1 - t) ** 1.8); spot(p, 3.5, ember, .9, 2); }          // on its way up
       if (age >= .5 && age < 9) { const p = tmp.copy(s.from); p.y -= age * 1.5; p.x += age * 3.2; spot(p, s.reach * (.7 + age * .07), s.shade, .10 * Math.exp(-age * .30) * Math.min(1, (age - .5) * 1.4) + .012, .12 + .30 * (1 - age / 9) * Math.min(1, age - .5)); }
     }
-    quad.instanceCount = n; quad.attributes.aPuff.needsUpdate = quad.attributes.aTint.needsUpdate = true; air.visible = n > 0; return running;
+    quad.instanceCount = n; quad.attributes.aPuff.needsUpdate = quad.attributes.aTint.needsUpdate = true; air.visible = n > 0; const g = path.material.uniforms; g.uShine.value.copy(light).multiplyScalar(f.shine ?? 1.1); g.uBeat.value = clock; path.visible = light.lengthSq() > 1e-4; return running;
   }
   const tmp = new T.Vector3(), ember = new T.Vector3(1.2, .75, .35);
+  const lamp = new T.Vector3();
   const hide = () => { for (const m of meshes) m.visible = false; };
-  return { meshes, light, play, hide, dispose() { for (const m of meshes) scene.remove(m); for (const x of owned) x.dispose(); meshes.length = owned.length = 0; } };
+  return { meshes, get light() { return lamp.copy(light).multiplyScalar(f.lit ?? .10); }, play, hide, dispose() { for (const m of meshes) scene.remove(m); for (const x of owned) x.dispose(); meshes.length = owned.length = 0; } };
 }

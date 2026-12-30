@@ -174,7 +174,7 @@ export function createStage(canvas, box) {
     const calm = async () => { for (let i = 0; i < 24 && performance.now() - movedAt < 150; i++) await nextFrame(); await pause(signal); return mine(); }, nearest = list => list.splice(list.reduce((a, s, i) => Math.abs(s - spotNow + .1) < Math.abs(list[a] - spotNow + .1) ? i : a, 0), 1)[0];
     for (const left = spots.slice(1); left.length;) { const i = nearest(left); for (const k of ['grass', 'hero']) if (p.geo[k + i]) { if (!await calm()) return; warm(k, p.geo[k + i]); } }
     if (p.meta.rich.fireworks) {
-      if (!await calm()) return; const sparks = fireworks({ scene, shared, own, place: p, isPhone: phone }); await Promise.all(sparks.meshes.slice(-2).map(m => renderer.compileAsync(m, cam, scene))); if (now !== p) return sparks.dispose(); p.sparks = sparks; drawn = '';
+      if (!await calm()) return; const sparks = fireworks({ scene, shared, own, place: p, isPhone: phone }); await Promise.all(sparks.meshes.slice(-3).map(m => renderer.compileAsync(m, cam, scene))); if (now !== p) return sparks.dispose(); p.sparks = sparks; drawn = '';
     }
     if (p.meta.rich.flights?.length) {
       const jets = p.jets = hangar({ scene, shared, own, place: p, isPhone: phone, seen: leg => { const { pos, quat } = p.path.at({ dive: 1, leg, lift: 0, hold: 0 }, 0, size), d = new T.Vector3(0, 0, -1).applyQuaternion(quat); return { x: pos.x / U, y: -pos.z / U, z: pos.y / U, yaw: Math.atan2(d.x, -d.z) }; }, get: async (at, as, signal) => { const r = await fetch(new URL(at, p.home), { signal, priority: 'low' }); if (!r.ok) throw new Error(`${at}: ${r.status}`); return r[as](); } });
@@ -241,7 +241,7 @@ export function createStage(canvas, box) {
     if (!now) return false;
     const { path, meta } = now, fade = s.fade ?? 1, spins = s.lift > 0 || !(s.leg > 0) && s.dive < 1, key = [s.dive, s.leg, s.hop, s.lift, s.hold, fade, spins ? turn : 0].join();
     const flying = !only && !(s.lift > 0) && s.dive >= 1 && !!now.jets?.near(s.leg) && s.hold < .9;
-    const sparks = !only && now.sparks, bursting = !!sparks && !(s.dive < .8) && !(s.lift > .5) && sparks.play(key, dt, s.hold), flash = bursting ? sparks.light : null; if (sparks && !bursting && s.dive < .8) sparks.hide();
+    const sparks = !only && now.sparks, bursting = !!sparks && !(s.dive < .8) && !(s.lift > .5) && sparks.play(key, dt, s.hold), flash = bursting ? sparks.light.clone() : null; if (sparks && !bursting && s.dive < .8) sparks.hide();
     if (key === drawn && !blur && !only && !flying && !bursting) return false; drawn = key; const timed = startTimer();
     renderer.info.reset(); const pose = path.at(s, turn, size), scale = path.scale;
     cam.position.copy(pose.pos); cam.quaternion.copy(pose.quat); cam.updateMatrixWorld();
