@@ -1,26 +1,63 @@
-"""Where things are, in metres from the middle of the place (x east, y north): map features and the height of the ground."""
-import os; WORK=os.environ.get("RICH_WORK","/tmp/rich")
-import pyarrow.parquet as pq, shapely, numpy as np, math, sys, json
+"""Where things are, in metres from the middle of the place (x east, y north): map features and the height of the ground.
+Which place is asked for by PLACE=<album id>. Its settings are places/<id>.json, and it starts from base/<id>.json, the place as format 2 baked it."""
+import json, math, os, shutil
+import numpy as np, pyarrow.parquet as pq, shapely
 from shapely import transform
-LAT,LNG=38.88,-77.036
-r=math.radians(LAT); my=111132.92-559.82*math.cos(2*r)+1.175*math.cos(4*r); mx=111412.84*math.cos(r)-93.5*math.cos(3*r)
-def load(t,half=4000):
-    T=pq.read_table(f'{WORK}/ov_{t}.parquet').to_pylist(); out=[]
-    for a in T:
-        g=shapely.from_wkb(a['geometry']); g=transform(g,lambda c:np.column_stack([(c[:,0]-LNG)*mx,(c[:,1]-LAT)*my])); a['g']=g; out.append(a)
-    return out
-name=lambda a:((a.get('names') or {}).get('primary') or '')
 
-import json,numpy as np
-SITE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','site'); P=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'base','dc.json'))); S=SITE+P['files']  # the place as format 2 baked it
-b=open(S+'place.bin','rb').read(); gw,gh=P['grid']; xs=np.frombuffer(b,'<f4',gw); ys=np.frombuffer(b,'<f4',gh,gw*4); o=(gw+gh)*4; n=gw*gh
-lo=np.frombuffer(b,'u1',n,o).astype(int); hi=np.frombuffer(b,'u1',n,o+n).astype(int); z=lo|hi<<8; d=((z>>1)^-(z&1)).reshape(gh,gw); d[:,0]=np.cumsum(d[:,0]); H=np.cumsum(d,1)/8+100
-# the plaza of the World War II Memorial: the laser survey saw the bottom of its drained pool, 6 m too low
-X_,Y_=np.meshgrid(xs,ys); inner=(X_>-420)&(X_<-350)&(Y_>1008)&(Y_<1080); rim=(X_>-460)&(X_<-330)&(Y_>975)&(Y_<1112)&~inner; H[inner]=.25; H[rim]=np.maximum(H[rim],np.where(X_[rim]<-420,1.62,np.where(X_[rim]>-350,1.0,2.25))); H=np.round(H*8)/8
+PLACE = os.environ.get("PLACE") or exit("say which place: PLACE=<album id> python3 ..."); HERE = os.path.dirname(os.path.abspath(__file__)); SITE = os.path.join(HERE, "..", "..", "..", "site"); ROOM = os.environ.get("RICH_WORK", "/tmp/rich"); WORK = f"{ROOM}/{PLACE}"; os.makedirs(WORK, exist_ok=True)
+read = lambda *p: json.load(open(os.path.join(*p))) if os.path.exists(os.path.join(*p)) else {}
+CFG = read(HERE, "places", PLACE + ".json"); BASE = os.path.join(HERE, "base", PLACE + ".json")
+if not os.path.exists(BASE):                                            # the first time: keep the present place, everything starts from it
+    now = os.path.join(SITE, "loc", PLACE, "place.json"); assert not read(now).get("rich"), "the present place is already rich"; shutil.copyfile(now, BASE)
+P = read(BASE); S = SITE + P["files"]; HALF = P["size_m"] / 2
+
+
+def center():
+    """The middle of the place. It is written down for public places only. For the others where.py finds it and leaves it in WORK, outside of git."""
+    c = CFG.get("center") or read(HERE, "..", "stories.json").get(PLACE, {}).get("center") or read(WORK, "center.json") or exit(f"the middle of {PLACE} is not known: PLACE={PLACE} python3 where.py <lat> <lng of the town>"); return c
+
+
+def scale(lat): r = math.radians(lat); return CFG.get("mx") or 111320 * math.cos(r), 111132.92 - 559.82 * math.cos(2 * r) + CFG.get("my4", 0) * math.cos(4 * r)      # as in ../geo.py, so that map and aerial photo lie on each other
+
+
+def frame():
+    """West, south, east and north of the map data. Places around the same middle share it."""
+    if "map" in CFG: return CFG["map"]
+    (lat, lng), (mx, my) = center(), scale(center()[0]); h = HALF * 1.06; return [round(v, 4) for v in (lng - h / mx, lat - h / my, lng + h / mx, lat + h / my)]
+
+
+def maps(kind): return os.path.join(ROOM, "map", "_".join(map(str, frame())), f"ov_{kind}.parquet")
+
+
+def load(kind):
+    """Everything Overture Maps has of one kind (building, segment, infrastructure, land_use, land, water): dicts with the shape in `g`."""
+    (lat, lng), (mx, my) = center(), scale(center()[0]); out = pq.read_table(maps(kind)).to_pylist()
+    for a in out: a["g"] = transform(shapely.from_wkb(a["geometry"]), lambda c: np.column_stack([(c[:, 0] - lng) * mx, (c[:, 1] - lat) * my]))
+    return out
+
+
+name = lambda a: ((a.get("names") or {}).get("primary") or "")
+b = open(S + "place.bin", "rb").read(); gw, gh = P["grid"]; xs = np.frombuffer(b, "<f4", gw); ys = np.frombuffer(b, "<f4", gh, gw * 4); o = (gw + gh) * 4; n = gw * gh
+lo = np.frombuffer(b, "u1", n, o).astype(int); hi = np.frombuffer(b, "u1", n, o + n).astype(int); z = lo | hi << 8; d = ((z >> 1) ^ -(z & 1)).reshape(gh, gw); d[:, 0] = np.cumsum(d[:, 0]); H = np.cumsum(d, 1) / 8 + 100
+X_, Y_ = np.meshgrid(xs, ys)
+for x0, y0, x1, y1, how, h in CFG.get("ground", []):                    # where the survey is wrong, such as a drained pool: "at" that height, or at least ("min") or at most ("max") that high
+    q = (X_ > x0) & (X_ < x1) & (Y_ > y0) & (Y_ < y1); H[q] = h if how == "at" else np.maximum(H[q], h) if how == "min" else np.minimum(H[q], h)
+H = np.round(H * 8) / 8
+
+
 def heights():
     """The start of place.bin again, with the corrected ground."""
-    v=np.round((H-100)*8).astype(int); d=np.diff(v,axis=1,prepend=0); d[:,0]=np.diff(v[:,0],prepend=0); d=d.ravel(); zz=np.where(d<0,-2*d-1,2*d); return b[:o]+(zz&255).astype('u1').tobytes()+(zz>>8).astype('u1').tobytes()
-def dem(x,y):
+    v = np.round((H - 100) * 8).astype(int); d = np.diff(v, axis=1, prepend=0); d[:, 0] = np.diff(v[:, 0], prepend=0); d = d.ravel(); zz = np.where(d < 0, -2 * d - 1, 2 * d); return b[:o] + (zz & 255).astype("u1").tobytes() + (zz >> 8).astype("u1").tobytes()
+
+
+def dem(x, y):
     """Height of the ground as it is drawn: two triangles to a cell, parted from its south east to its north west corner."""
-    x,y=np.broadcast_arrays(np.asarray(x,float),np.asarray(y,float)); i=np.clip(np.searchsorted(xs,x,'right')-1,0,gw-2); j=np.clip(np.searchsorted(ys,y,'right')-1,0,gh-2); u=(x-xs[i])/(xs[i+1]-xs[i]); v=(y-ys[j])/(ys[j+1]-ys[j]); h=lambda dj,di:H[j+dj,i+di]
-    return np.where(u+v<=1,h(0,0)+(h(0,1)-h(0,0))*u+(h(1,0)-h(0,0))*v,h(1,1)+(h(1,0)-h(1,1))*(1-u)+(h(0,1)-h(1,1))*(1-v))
+    x, y = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float)); i = np.clip(np.searchsorted(xs, x, "right") - 1, 0, gw - 2); j = np.clip(np.searchsorted(ys, y, "right") - 1, 0, gh - 2); u = (x - xs[i]) / (xs[i + 1] - xs[i]); v = (y - ys[j]) / (ys[j + 1] - ys[j]); h = lambda dj, di: H[j + dj, i + di]
+    return np.where(u + v <= 1, h(0, 0) + (h(0, 1) - h(0, 0)) * u + (h(1, 0) - h(0, 0)) * v, h(1, 1) + (h(1, 0) - h(1, 1)) * (1 - u) + (h(0, 1) - h(1, 1)) * (1 - v))
+
+
+def blocks():
+    """The plain buildings of the place: their raw records and outlines."""
+    B = open(S + "buildings.bin", "rb").read() if P.get("buildings") else b""; o = 0; out = []
+    while o < len(B): l = 16 + B[o] * 4; out.append((B[o:o + l], np.frombuffer(B[o + 16:o + l], "<i2").reshape(-1, 2) / 4)); o += l
+    return out

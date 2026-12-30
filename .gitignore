@@ -50,3 +50,6 @@ dist/
 dist-w/
 infra/cdk.out/
 *.tsbuildinfo
+
+# the middle of private places, see scripts/bake/rich/where.py
+*.private.json

@@ -1,6 +1,6 @@
 """Make a photographed sky for a rich place: python3 skies.py <a pure sky from Poly Haven, .hdr, 4k> <heading of the sun, degrees from north> <output folder> [how much evening color, 0 to 1]
 Writes sky-hd.webp and sky.webp: the upper half of the sky, north in the middle, and its height drawn out near the horizon (v squared), as the clouds of the other places are. Values are (light / 6) ^ (1 / 2.4).
-The disc of the sun is taken out, the scene has its own. Prints the light the sky gives, for `light` in washington.json."""
+The disc of the sun is taken out, the scene has its own. Prints the light the sky gives, for `light` in the settings of the place."""
 import sys, os, math, numpy as np
 from PIL import Image
 
