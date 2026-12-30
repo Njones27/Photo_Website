@@ -235,9 +235,11 @@ def rock(m, x, y, z0, r, rnd):
 def drops(m, p, v, r, n=26, size=.05, g=9.8, end=0.):
     """Water thrown from p at the speed v: drops along its arc, more scattered the longer they fly."""
     T = (v[2] + math.sqrt(v[2] ** 2 + 2 * g * max(0, p[2] - end))) / g
+    n = int(n * 2.4)                                        # thin streaks along the way each drop flies, as a camera sees falling water
     for k in range(n):
-        t = T * (k + r.random()) / n; j = .012 + .10 * (t / T) ** 2 * math.hypot(*v) / 6; c = np.array((p[0] + v[0] * t + r.gauss(0, j), p[1] + v[1] * t + r.gauss(0, j), p[2] + v[2] * t - g * t * t / 2)); e = size * r.uniform(.6, 1.5); a = r.random() * math.pi; u = np.array((math.cos(a), math.sin(a), 0)) * e; w = np.array((0, 0, e * 2.2))
-        m.face([tuple(c - u * 1.3 - w), tuple(c + u * 1.3 - w), tuple(c + w * 1.6)], SPRAY)
+        t = T * (k + r.random()) / n; j = .010 + .09 * (t / T) ** 2 * math.hypot(*v) / 6; c = np.array((p[0] + v[0] * t + r.gauss(0, j), p[1] + v[1] * t + r.gauss(0, j), p[2] + v[2] * t - g * t * t / 2)); e = size * r.uniform(.5, 1.5); a = r.random() * math.pi
+        w = np.array((v[0], v[1], v[2] - g * t)); w *= e * 2.4 / max(1.5, np.linalg.norm(w)); u = np.array((math.cos(a), math.sin(a), 0)) * e * .42
+        m.face([tuple(c - u - w * .5), tuple(c + u - w * .1), tuple(c + w)], SPRAY)
 
 
 def hedge(m, line, w, h, z):

@@ -169,8 +169,8 @@ for arm, end in ((0, line[0]), (1, line[2])):
     quad = lambda f, mat, want: m.face(f if np.dot(np.cross(np.subtract(f[1], f[0]), np.subtract(f[2], f[0])), want) > 0 else f[::-1], mat); out = (*-back, 0); sky = (0, 0, 1)
     for k in range(n):                                       # one panel after the other, each a little lower than the last
         t0, t1 = k / n, (k + 1) / n; b0, b1 = t0 + .0004, t1 - .0004; top = max(up(t0), up(t1)) + .03; quad([q3(b0, 0, low(t0) - .2), q3(b1, 0, low(t1) - .2), q3(b1, 0, top), q3(b0, 0, top)], GRANITE, out); quad([q3(t0, 0, top), q3(t1, 0, top), q3(t1, -.3, top), q3(t0, -.3, top)], GRANITE, sky)
-        for t, way_ in ((t0, -1), (t1, 1)): quad([q3(t, 0, top - .45), q3(t, -.3, top - .45), q3(t, -.3, top), q3(t, 0, top)], POLISH, (*(d * way_), 0))      # its ends, where it stands above the next
-        quad([q3(t0, -.03, low(t0) - .1), q3(t1, -.03, low(t1) - .1), q3(t1, -.03, up(t1) - .02), q3(t0, -.03, up(t0) - .02)], DARK, out)      # the shadow in the joints
+        for t, way_ in ((t0, -1), (t1, 1)): quad([q3(t, -.01, top - .12), q3(t, -.3, top - .12), q3(t, -.3, top), q3(t, -.01, top)], DARK, (*(d * way_), 0))      # its ends, where it stands above the next
+        quad([q3(t0, -.03, low(t0) - .1), q3(t1, -.03, low(t1) - .1), q3(t1, -.03, top - .01), q3(t0, -.03, top - .01)], DARK, out)      # the shadow in the joints
         lay = lambda w0, h0, w1, h1, mat, want: quad([q3(t0, w0, low(t0) + h0), q3(t1, w0, low(t1) + h0), q3(t1, w1, low(t1) + h1), q3(t0, w1, low(t0) + h1)], mat, want)
         lay(.07, -.1, .07, .05, HONED, out); lay(0, .05, .07, .05, HONED, sky); lay(.07, -.06, .27, -.06, HONED, sky)      # the foot of the wall and the gutter
         lay(.27, -.06, .27, .12, HONED, tuple(-c for c in out)); lay(.27, .12, .30, .14, HONED, sky); lay(.30, .14, .45, .14, HONED, sky); lay(.45, .14, .48, .11, HONED, sky); lay(.48, .11, .48, .0, HONED, out)      # a curb of dark granite, its edges taken off
@@ -183,6 +183,7 @@ for arm, end in ((0, line[0]), (1, line[2])):
     for A_, B_ in zip(rows, rows[1:]):
         for k in range(19): quad([A_[k], A_[k + 1], B_[k + 1], B_[k]], TURF, sky)
     if arm: c = q3(.035, 1.75, low(.035) + 1.55); there = dict(x=round(float(c[0]), 2), y=round(float(c[1]), 2), z=round(c[2], 2), yaw=94, pitch=0, wall=[[round(float(v), 2) for v in (*a_, *b_)] for a_, b_ in ((apex, end), (line[0], apex))], via=VIA_WALL)   # wall: a mirror of polished stone, from one end to the other
+    if arm: e_ = lambda w, s_: (*(np.array(q3(0, w, 0)[:2]) + d * s_), low(0) + .012); quad([e_(.5, -.06), e_(.5, .06), e_(3.9, .06), e_(3.9, -.06)], HONED, sky)      # under the seam where the two walks meet
     world(f"vietnam-wall-{'we'[arm]}", m, yaw=math.degrees(math.atan2(-d[1], d[0])), reach=5, n=32)      # turned along its arm, which is how the walk is laid
     LEFT = globals().setdefault("LEFT", {}); face = math.degrees(math.atan2(back[0], back[1])); most = .97 if arm else .93       # what people leave at its foot, more of it near the middle
     for _ in range(44):
