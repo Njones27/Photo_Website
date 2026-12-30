@@ -1,8 +1,15 @@
 {
  "sky_from": [
-  "kloofendal_48d_partly_cloudy_puresky",
+  "kloofendal_28d_misty_puresky",
   222,
-  0.12
+  0
+ ],
+ "skies": [
+  [
+   "kloofendal_overcast_puresky",
+   222,
+   0
+  ]
  ],
  "models": "uk-landing-2026",
  "spots": [
@@ -18,6 +25,21 @@
    "yaw": 140,
    "pitch": 10,
    "hfov": 56,
+   "mood": {
+    "dome": 1,
+    "light": {
+     "sun": [
+      0.55,
+      0.52,
+      0.48
+     ],
+     "sky": [
+      0.62,
+      0.66,
+      0.74
+     ]
+    }
+   },
    "z": 312.9,
    "estimated": [
     "hfov",

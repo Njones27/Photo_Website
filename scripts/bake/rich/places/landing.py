@@ -42,7 +42,7 @@ def ballpark(kit):
 def landing(kit, number):
     K = kit; world, many, z, load, name, one = (K[n] for n in ("world", "many", "z", "load", "name", "one")); r = random.Random(4); g = z(*LZ)
     one("blackhawk-" + number, *LZ, g + .02, NOSE, blackhawk(True, number), blackhawk(False, number), n=32, reach=5)
-    up = dict(file=K["finish"](blackhawk(True, number, flying=True, open_=False), "blackhawk-air-" + number, n=16, reach=3), lite=K["finish"](blackhawk(False, number, flying=True, open_=False), "blackhawk-air-lite-" + number, n=12, reach=3), slow=1.2, rotor=[0, 0, 3.3, 8.6, 11])
+    up = dict(file=K["finish"](blackhawk(True, number, flying=True, open_=False), "blackhawk-air-" + number, n=16, reach=3), lite=K["finish"](blackhawk(False, number, flying=True, open_=False), "blackhawk-air-lite-" + number, n=12, reach=3), slow=1.2, far=4, rotor=[0, 0, 3.3, 8.6, 11])
     m = Mesh(); L = [(417.4, -1687.7), (459.4, -1702.1), (489.5, -1712.5), (483.0, -1829.6), (479.3, -1914.3)]
     for a, b in zip(L, L[1:]): picket(m, a, b, z)
     world("white-fence", m, n=8, reach=2); world("ballpark", ballpark(K), n=10, reach=4)
@@ -59,5 +59,4 @@ def landing(kit, number):
         else: continue
         K["AREAS"].append([[round(p[0], 1), round(p[1], 1)] for p in q.exterior.coords])
     world("park-halls", big, n=8, reach=6, longest=14); world("houses-near", near_, n=12, reach=4); world("houses-far", far_, n=6, reach=6)
-    bare(shapely.Point(LZ).buffer(3))
     return dict(up=up, ground=g, plants=dict(rich=dict(paints=LAND_PAINTS), clear=[[[round(x, 1), round(y, 1)] for x, y in s.exterior.coords[:-1]] for s in (shapely.Polygon([(388, -1722), (455, -1728), (458, -1850), (384, -1850)]),)]))

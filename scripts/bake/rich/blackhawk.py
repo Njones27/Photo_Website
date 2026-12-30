@@ -113,7 +113,7 @@ def blackhawk(fine=True, number="675", flying=False, open_=True, rotors=True):
             for q in ((.52, .33), (.86, .62)): body.top(m, shapely.Point(x * .34, q[0]).buffer(.055), LAMP_OFF, .02, .3)
             tube(m, (x * .30, Y(9.4), 2.3), (x * .9, Y(10.2), 3.05), .012, .008, BLACK); tube(m, (x * .62, Y(3.3), 2.70), (x * .80, Y(3.7), 3.0), .012, .008, BLACK)
     if fine:
-        for q in words(number, .24): body.top(m, shapely.affinity.translate(shapely.affinity.scale(q, 1, -1, origin=(0, 0)), 0, .72), WHITE, .012, .3)                                # the number on the nose
+        for q in words(number, .24): body.top(m, shapely.affinity.translate(shapely.affinity.scale(q, 1, -1, origin=(0, 0)), 0, .72), WHITE, .024, .12)                                # the number on the nose
         body.top(m, box(-.20, 1.28, .20, 1.36), BLACK, .012, .3)
         for q in (box(-.99, 1.56, .99, 1.585),): body.top(m, q, OLIVE_DARK, .014, .1)
         tube(m, (0, Y(1.52), 2.02), (0, Y(1.20), 2.62), .035, .015, OLIVE_DARK); tube(m, (0, Y(3.05), 2.70), (0, Y(2.72), 3.12), .035, .015, OLIVE_DARK)                             # wire cutters
