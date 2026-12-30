@@ -285,7 +285,7 @@ export function createStage(canvas, box) {
     for (const name in meshes) meshes[name].visible = !!on[name];
     if (geo.trees) geo.trees.instanceCount = can.farTrees ? now.trees.all : now.trees.near; if (geo.solid) geo.solid.setDrawRange(0, Infinity);
     const glow = can.glow && LOOK.glow > 0 && pose.sky > .3 && s.hold < .5;
-    if (flying) now.jets.fly(s.leg, s.hold, dt, cam, performance.now() / 1000); else now.jets?.hide();
+    if (flying) now.jets.fly(s.leg, s.hold, dt, cam, performance.now() / 1000); else if (!only && pose.sky > .3) now.jets?.rest(Math.max(0, s.leg)); else now.jets?.hide();
     postU.uBlur.value = blur; postU.uSoft.value = s.hold * LOOK.holdBlur; postU.uDim.value = mix(1, LOOK.holdLight, s.hold); postU.uFade.value = fade; postU.uGlowOn.value = glow ? LOOK.glow * pose.sky * (1 - s.hold * 2) : 0;
     const nooks = can.nooks && meta.rich && pose.sky > .6 && s.hold < .9; postU.uNooks.value = nooks ? smooth(.6, .9, pose.sky) * (1 - s.hold) : 0;
     renderer.setRenderTarget(rt); renderer.render(scene, cam);
