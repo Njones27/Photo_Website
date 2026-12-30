@@ -34,8 +34,8 @@ def paint(x, y, h0, r, D):
 
 def grow(clear=(), extra=(), seed=11):
     """clear: outlines without trees. extra: trees planted by hand, before all others: (x, y, height, width, form, name of the color, light 0 to 31)."""
-    global T
-    r = np.random.default_rng(seed); n = len(T["x"]); x, y = T["x"], T["y"]; z = dem(x, y); D = [drifts(r, 150), drifts(r, 45)]; lone = drifts(r, 100); wood = drifts(r, 130); broad = T["form"] <= 1; green = NAMES.index("pine")
+    global T, HAND
+    HAND = len(extra); r = np.random.default_rng(seed); n = len(T["x"]); x, y = T["x"], T["y"]; z = dem(x, y); D = [drifts(r, 150), drifts(r, 45)]; lone = drifts(r, 100); wood = drifts(r, 130); broad = T["form"] <= 1; green = NAMES.index("pine")
     u, W, e = paint(x, y, z, r, D); u = np.argsort(np.argsort(u)) / n; pick = np.minimum((u[:, None] > W).sum(1), len(NAMES) - 1); T["color"] = np.where(broad | (T["form"] >= 5), pick, green)
     near = np.clip(lone(x, y) * 2 - .3, .1, 1.7); v = r.random(n); bare = broad & (v < (F.get("bare", .05) * (1 - e) + F.get("bare_top", F.get("bare", .05)) * e) * near); thin = broad & ~bare & (r.random(n) < (F.get("thin", .10) * (1 - e) + F.get("thin_top", F.get("thin", .10)) * e) * near); T["form"][bare] = 5; T["form"][thin] = 7
     pines = broad & ~bare & ~thin & (r.random(n) < (F.get("pines", .05) * (1 - e) + F.get("pines_top", F.get("pines", .05)) * e) * 2 * wood(x, y)); T["form"][pines] = np.where(e[pines] > .5, F.get("kind_top", F.get("kind", 3)), F.get("kind", 3)); T["color"][pines] = green
@@ -56,6 +56,7 @@ def seen(x, y, lift=12., wider=8.):
     return best
 
 
+HAND = 0      # how many trees at the front of the list were planted by hand
 LOOK = {}      # headings that a place script has measured again
 
 
@@ -68,7 +69,7 @@ def reach_out(clear=(), most=60000, near=420., reach=4300., gap=8.5, dark=118, s
     for lo, hi, k in ((650, 1100, 1.35), (1100, 1800, 1.8), (1800, 2800, 2.6), (2800, reach, 3.6)):
         c = at.mean(0); u = np.arange(-reach - 900, reach + 900, gap * k); x, y = (v.ravel() for v in np.meshgrid(u, u)); x, y = x + c[0] + r.uniform(-.45, .45, len(x)) * gap * k, y + c[1] + r.uniform(-.45, .45, len(y)) * gap * k; d = away(x, y); ok = (d >= lo) & (d < hi) & (np.abs(x) < HALF - 60) & (np.abs(y) < HALF - 60); x, y = x[ok], y[ok]
         v = im[np.clip(((HALF - y) / (2 * HALF) * n).astype(int), 0, n - 1), np.clip(((x + HALF) / (2 * HALF) * n).astype(int), 0, n - 1)]; ok = np.where(inside(x, y), kind(x, y) == 2, v < dark) & (wet(x, y) < -9) & ~shapely.contains_xy(keep, x, y); C.append(np.c_[x[ok], y[ok], np.full(ok.sum(), k)])
-    C = np.concatenate(C); d = seen(C[:, 0], C[:, 1]); C, d = C[np.isfinite(d)], d[np.isfinite(d)]; e = away(T["x"], T["y"]); stay = (e < 650) | (r.random(len(e)) < .12); T = {k: v[stay] for k, v in T.items()}; old = shapely.STRtree(shapely.points(np.c_[T["x"], T["y"]])); far_ = old.query_nearest(shapely.points(C[:, :2]), return_distance=True, all_matches=False)[1]; ok = far_ > gap * .55 * C[:, 2]; C, d = C[ok], d[ok]
+    C = np.concatenate(C); d = seen(C[:, 0], C[:, 1]); C, d = C[np.isfinite(d)], d[np.isfinite(d)]; e = away(T["x"], T["y"]); stay = (e < 650) | (r.random(len(e)) < .12) | (np.arange(len(e)) < HAND); T = {k: v[stay] for k, v in T.items()}; old = shapely.STRtree(shapely.points(np.c_[T["x"], T["y"]])); far_ = old.query_nearest(shapely.points(C[:, :2]), return_distance=True, all_matches=False)[1]; ok = far_ > gap * .55 * C[:, 2]; C, d = C[ok], d[ok]
     big = np.nonzero(T["h"] > 9)[0]; pick = r.choice(big, len(C)); height = dem(T["x"][big], T["y"][big]) if "from" in F else None; 
     if height is not None: o = np.argsort(height); at_ = np.searchsorted(height[o], dem(C[:, 0], C[:, 1])) + r.integers(-250, 251, len(C)); pick = big[o[np.clip(at_, 0, len(big) - 1)]]      # with the colors of the height they grow at
     e = away(T["x"], T["y"]); q = seen(T["x"], T["y"]); score = np.where(np.isfinite(q), np.minimum(q, np.where(e < near, e, 1e9)), np.where(e < near, 900 + 2 * e, 1e5 + e)); down = [(s["x"], s["y"]) for s in P["spots"] if s["pitch"] < -60]; score = np.where(np.min([np.full(len(e), 1e9)] + [np.hypot(T["x"] - a, T["y"] - b) for a, b in down], 0) < 160, e, score); wide = 1 + (C[:, 2] - 1) * .72
