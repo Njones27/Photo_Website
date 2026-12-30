@@ -54,20 +54,20 @@
   "bytes": 6855680,
   "sha256": "2273ffa0986fb89045e94f7cae5f6766d0118190a4ba2e0cfd6a3d9172186237"
  },
- "cr24/bcdb53f3": {
-  "file": "cr24-bcdb53f3.tar",
-  "bytes": 4014080,
-  "sha256": "e9b58a771cfd961213a409b2fb650341da9b00ce58aae022ea0850c0b35fcf6b"
+ "cr24/dd643f7f": {
+  "file": "cr24-dd643f7f.tar",
+  "bytes": 4229120,
+  "sha256": "4c28bcf497d24540095e55ec66c53a36c4e1cfdec51c926c30c82099f642746c"
  },
  "cr25-models/0a4d7ee4": {
   "file": "cr25-models-0a4d7ee4.tar",
   "bytes": 40960,
   "sha256": "21c1b0f55726a22786cdebb6f663c22bdd3955243390ff9e55fb5118b23241c6"
  },
- "cr25/41ef2c1a": {
-  "file": "cr25-41ef2c1a.tar",
-  "bytes": 3624960,
-  "sha256": "2b963f04f24f15d79a4e65602939d9312884c34d1cf0f8314ab321c242995d30"
+ "cr25/b249cc5f": {
+  "file": "cr25-b249cc5f.tar",
+  "bytes": 3840000,
+  "sha256": "47a9ab84ebd0a225b6c11e4d05840cc6aa42dcb8f58d4110f1ed4cdcf2579deb"
  },
  "cr25/e7f50423": {
   "file": "cr25-e7f50423.tar",
