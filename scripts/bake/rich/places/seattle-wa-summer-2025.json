@@ -69,6 +69,13 @@
   0.9
  ],
  "rich": {
-  "glass": 1
+  "glass": 1,
+  "slabs": 1
+ },
+ "towers": "seattle-towers",
+ "approach": {
+  "seattle-2025-streets": {
+   "beside": 75
+  }
  }
 }
