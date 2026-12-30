@@ -86,7 +86,7 @@ def city_center(fine=True):
         street = w.o @ np.array((.75, -.66)) > .7; main = w.o @ np.array((.66, .75)) > .7; w.quad(0, w.L, -3, 0, DARK)
         for f in range(F):
             b = f * st; w.quad(0, w.L, b, b + .9, BLACK); n = round(w.L / 3.2); lit = [r.random() < (.08 if f % 3 else .03) for _ in range(n)]
-            for k in range(n): s0, s1 = w.L * k / n, w.L * (k + 1) / n; w.quad(s0, s1, b + .9, b + st, SIGN if lit[k] and k % 5 else GLASS, -.02); fine and w.block(s0 - .04, s0 + .04, b + .9, b + st, .06, DARK_METAL)
+            for k in range(n): s0, s1 = w.L * k / n, w.L * (k + 1) / n; w.quad(s0, s1, b + .9, b + st, SIGN if lit[k] and k % 5 else GLASS if (k * 7 + f * 3) % 5 == 0 else DARK, -.02); fine and w.block(s0 - .04, s0 + .04, b + .9, b + st, .06, DARK_METAL)
             if not f: continue
             parts = (5 if street else 4) if street or main else 0
             if parts:
@@ -169,7 +169,13 @@ def tuft(m, p, r):
 def railside(at):
     """Gravel from the tracks up to where he stood, and the dry brush along it."""
     here = shapely.Point(at); R = shapely.union_all([a["g"].intersection(here.buffer(90)) for a in load("segment") if a.get("class") == "standard_gauge"]); g = R.buffer(6).union(shapely.LineString([at, tuple(shapely.ops.nearest_points(R, here)[0].coords[0])]).buffer(5)); g = max(getattr(g, "geoms", [g]), key=lambda q: q.area).simplify(.6)
-    world("gravel", engineering.paved(Mesh(), g, z, .05, BALLAST), n=4, reach=1, longest=6); engineering.bare(g); m = Mesh(); r = random.Random(6)
+    world("gravel", engineering.paved(Mesh(), g, z, .12, BALLAST), n=4, reach=1, longest=6); engineering.bare(g); m = Mesh(); r = random.Random(6); d = unit((-618, 783), (-660, 697)); o = np.array((d[1], -d[0]))
+    for k in range(6500):                                                                    # loose stones where he stood, smaller and thinner farther off
+        s = 1.2 + 24 * r.random() ** 1.7; p = np.array(at) + d * s + o * r.uniform(-.75, .75) * (s + 2)
+        if not g.contains(shapely.Point(p)): continue
+        e = r.uniform(.018, .045) * (1 + s * .03); a = r.random() * TAU; h = z(*p) + .12; q = [(p[0] + e * r.uniform(.7, 1.2) * math.cos(a + t), p[1] + e * r.uniform(.7, 1.2) * math.sin(a + t), h - .01) for t in (0, 2.1, 4.2)]; top = (*(p + (r.uniform(-.3, .3) * e, r.uniform(-.3, .3) * e)), h + e * r.uniform(.45, .9)); mat = r.choice((BALLAST, BALLAST, BALLAST, TAN, DARK_METAL))
+        for i in range(3): m.face([q[i], q[(i + 1) % 3], top], mat)
+    world("stones", m, big=True, n=1, reach=.3); m = Mesh(); r = random.Random(6)
     for k in range(420):
         s = r.uniform(0, 80); d = unit((-634, 723), (-700, 575)); o = np.array((-d[1], d[0])); side_ = r.choice((1, 1, -1)); p = np.array(at) + d * (s + 3) + o * (r.uniform(1.5, 13) if side_ > 0 else -r.uniform(20, 30))
         if R.distance(shapely.Point(p)) > 3.4: tuft(m, p, r)
@@ -246,7 +252,7 @@ def lexington():
     A = drive((268, 1762), (198, 1704), 2., 9, 1, 14) + drive(up, down, 2., 9, 2) + drive(up, down, 5.2, 11, 3); B = drive(down, up, 2., 13, 4) + drive(down, up, 5.2, 17, 5); C_ = drive((447, 1572), (285, 1757), 4.6, 21, 6) + drive((275, 1768), (213, 1838), 4., 14, 7)
     many("going", [p for p in A if math.dist(p[:2], (281, 1770)) > 9][::2], tail(car(DARK)), tail(car(DARK, False)), few=8); many("going-b", [p for p in A if math.dist(p[:2], (281, 1770)) > 9][1::2], tail(car(WHITE)), tail(car(WHITE, False)), few=8); many("coming", B[::2] + C_[::2], car(BRIGHT, True, True), car(BRIGHT, False, True), few=8); many("coming-b", B[1::2] + C_[1::2], car(DARK, True, True), car(DARK, False, True), few=8)
     # the railroad
-    world("walking-bridge", walking_bridge(), n=12, reach=3); m, st = tracks(P_[3]); world("rails", m, n=6, reach=1); world("ballast", st, n=4, reach=1); railside(P_[3]); world("pylons", pylons(), n=2, reach=1); near_ = Mesh(); r = random.Random(2)
+    world("walking-bridge", walking_bridge(), n=12, reach=3); m, st = tracks(P_[3]); world("rails", m, n=6, reach=1); world("ballast", st, n=4, reach=1); railside(P_[3]); AREAS.append([[-630, 753], [-608, 753], [-608, 776], [-630, 776]]); AREAS.append([[-672, 764], [-648, 764], [-648, 784], [-672, 784]]); world("pylons", pylons(), n=2, reach=1); near_ = Mesh(); r = random.Random(2)
     for a in load("building"):
         q = a["g"]
         for s, reach_ in ((P_[3], 130), (P_[4], 170)):
@@ -255,7 +261,13 @@ def lexington():
     memorial_hall(globals(), LAMPS)
     line = avenue(); world("fire-station", fire_station(), n=10, reach=4); d = lambda s, side_: (lambda p, q: (*(np.array(p) + np.array((unit(p, q)[1], -unit(p, q)[0])) * side_), math.degrees(math.atan2(*unit(p, q)))))(line.interpolate(s).coords[0], line.interpolate(s + 3).coords[0])
     many("south", [(*d(s, 2.4)[:2], d(s, 2.4)[2], 1, .06) for s in (120, 131, 175, 214, 260)], tail(car(DARK)), tail(car(DARK, False))); many("north", [(*d(s, -2.4)[:2], d(s, -2.4)[2] + 180, 1, .06) for s in (104, 150, 196, 240)], car(BRIGHT, True, True), car(BRIGHT, False, True))
-    return dict(clear=[[[-266, 476], [-286, 478], [-322, 456], [-300, 428], [-268, 456], [-266, 476]]], rich=dict(paints=LEX_PAINTS, lamps=[[float(v) for v in p] for p in LAMPS], strings=[], floods=[[-311.6, 441.7, 60, 13, .5, .17, .02, 1.5, .62, .08]]))
+    # trees and thicket along the cutting, taller on the right as he saw it
+    rail = shapely.union_all([a["g"] for a in load("segment") if a.get("class") == "standard_gauge"]); solid = shapely.union_all([a["g"] for a in load("building") if a["g"].distance(shapely.Point(P_[3])) < 260]); T = []; r = random.Random(12); d = unit((-634, 723), (-700, 575)); o = np.array((d[1], -d[0]))
+    for k in range(170):
+        s_, right = r.uniform(22, 210), r.random() < .6; q = P_[3] + d * s_ + o * (r.uniform(9, 34) if right else -r.uniform(17, 40)); t = shapely.Point(q)
+        if rail.distance(t) > 6.5 and solid.distance(t) > 4 and all(math.dist(q, b[:2]) > 4.2 for b in T): h = r.uniform(6, 13) if right else r.uniform(5, 11); T.append((float(q[0]), float(q[1]), h, h * r.uniform(.7, .95)))
+    print("trees at the tracks", len(T))
+    return dict(grove=[[round(x, 2), round(y, 2), round(h, 1), round(w, 1), round(float(z(x, y)), 2)] for x, y, h, w in T], clear=[[[-266, 476], [-286, 478], [-322, 456], [-300, 428], [-268, 456], [-266, 476]]], rich=dict(paints=LEX_PAINTS, lamps=[[float(v) for v in p] for p in LAMPS], strings=[], floods=[[-311.6, 441.7, 60, 36, .5, .17, .02, 1.5, .62, .08]]))
 
 
 def blade(text, at, turn, z0):
@@ -268,4 +280,4 @@ def blade(text, at, turn, z0):
     t = -math.radians(turn); c, s = math.cos(t), math.sin(t); m.v = [(x * c - y * s + at[0], x * s + y * c + at[1], zz + z0, nx * c - ny * s, nx * s + ny * c, nz, q) for x, y, zz, nx, ny, nz, q in m.v]; return m
 
 
-LEX_PAINTS = [*turf.FIELD_PAINTS]; LEX_PAINTS[4] = [.135, .118, .100, .1, 3]; LEX_PAINTS[5] = [.02, .085, .045, .3]; LEX_PAINTS[6] = [.02, .06, .15, .5]; LEX_PAINTS[7] = [.125, .100, .080, .1, 3]; LEX_PAINTS[2] = [.115, .098, .040, .02]; LEX_PAINTS[8] = [.075, .066, .058, .05]
+LEX_PAINTS = [*turf.FIELD_PAINTS]; LEX_PAINTS[4] = [.135, .118, .100, .1, 3]; LEX_PAINTS[5] = [.02, .085, .045, .3]; LEX_PAINTS[6] = [.02, .06, .15, .5]; LEX_PAINTS[7] = [.125, .100, .080, .1, 3]; LEX_PAINTS[2] = [.115, .098, .040, .02]; LEX_PAINTS[8] = [.185, .172, .158, .05, 3]

@@ -28,8 +28,6 @@ def markings(z):
     """Lines of the three pitches: football in white, soccer and lacrosse in darker colors."""
     m = Mesh(); L = .10
     for v0 in PITCH:
-        ribbon(m, box_(0, LONG, v0, v0 + WIDE), .12, z, L, WHITE, closed=True)
-        for k in range(1, 10): u = LONG * k / 10; ribbon(m, [at(u, v0), at(u, v0 + WIDE)], .10, z, L, WHITE if k % 2 else PALE)
         c = at(LONG / 2, v0 + WIDE / 2); ribbon(m, ring(c, 7.3), .12, z, L + .012, LINE, 2)
         for s in (0, 1):
             e = lambda d: d if s == 0 else LONG - d; v = v0 + WIDE / 2; ribbon(m, [at(e(0), v - 9), at(e(12), v - 9), at(e(12), v + 9), at(e(0), v + 9)], .12, z, L + .012, LINE)
@@ -38,13 +36,18 @@ def markings(z):
     return m
 
 
+def pitches():
+    """Where the turf paints its own white lines and mown bands: [corner x, y, heading of the long side, long, wide, metres between lines, where they begin]."""
+    a, b = (236.8, -826.4), (294.8, -732.9); return [[*(round(float(q), 2) for q in at(0, v)), round(HEAD, 3), LONG, WIDE, 9.14, 0] for v in PITCH] + [[*a, round(math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])), 3), round(math.dist(a, b), 2), 49.0, 4.587, 9.14]]
+
+
 def football(z):
     """The field with the blue end zones."""
     F = [np.array(p) for p in ((236.8, -826.4), (294.8, -732.9), (253.1, -707.2), (195.1, -800.8))]; d = (F[1] - F[0]) / np.hypot(*(F[1] - F[0])); o = (F[3] - F[0]) / np.hypot(*(F[3] - F[0])); L, W_ = np.hypot(*(F[1] - F[0])), np.hypot(*(F[3] - F[0])); g = lambda a, b: tuple(F[0] + d * a + o * b); E = 9.14; m = Mesh()
     paved(m, shapely.Polygon([g(-7, -5), g(L + 6, -5), g(L + 6, W_ + 4), g(-7, W_ + 4)]).difference(shapely.union_all([shapely.Polygon([g(a, 0), g(b, 0), g(b, W_), g(a, W_)]) for a, b in ((0, E), (L - E, L))])), z, .05, GREEN, 5.)
     for a, b in ((0, E), (L - E, L)): paved(m, shapely.Polygon([g(a, 0), g(b, 0), g(b, W_), g(a, W_)]), z, .05, PAD, 5.)
     ribbon(m, [g(0, 0), g(L, 0), g(L, W_), g(0, W_)], .30, z, .085, WHITE, 5, True)
-    for k in range(21): a = E + (L - 2 * E) * k / 20; ribbon(m, [g(a, 0), g(a, W_)], .12, z, .085, WHITE, 5)
+    # the lines across it are painted by the turf itself, see pitches()
     for k in range(101):
         a = E + (L - 2 * E) * k / 100
         if k % 5:
@@ -252,9 +255,12 @@ def stadium(m, ring_, low, H=42., deep=44.):
         for k in (0, 1): P, Q = q(a, .4 if k else -8.5, 0), q(a, 1.2, H - 3.6) if k == 0 else q(a, .4, H - 3.8); tube(m, P, Q, 1., .8, CONCRETE)
 
 
-def lit(power, sodium=6.):
+def lit(power, z, sodium=6.):
     """The light of the masts on the field, and of the lamps along the lot and the street behind it."""
-    return dict(rich=dict(paints=FIELD_PAINTS, lamps=[[round(x, 1), round(y, 1), 24, power, power, round(power * .92, 2), 95] for x, y, e in MASTS] + [[round(float(p[0]), 1), round(float(p[1]), 1), 22, round(power * .55, 2), round(power * .55, 2), round(power * .5, 2), 60] for p in (at(u, v) for u in (8, LONG / 2, LONG - 8) for v in (14, 52, 90))] + [[x, y, 8, sodium, round(sodium * .55, 2), round(sodium * .2, 2), 26] for x, y in ((262, -650), (300, -640), (212, -880), (238, -905), (268, -920), (182, -760), (200, -720))]))
+    big = [[round(x, 1), round(y, 1), 24, power, power, round(power * .92, 2), 82] for x, y, e in MASTS]; aimed = [[round(float(p[0]), 1), round(float(p[1]), 1), 22, round(power * w, 2), round(power * w, 2), round(power * w * .92, 2), 40] for u, v, w in ((14, 18, .62), (LONG - 14, 18, .62), (LONG / 2, 60, .34), (12, 100, .5), (LONG - 12, 100, .5)) for p in [at(u, v)]]
+    street = [[x, y, 8, sodium, round(sodium * .55, 2), round(sodium * .2, 2), 26] for x, y in ((262, -650), (300, -640), (212, -880), (238, -905), (268, -920), (182, -760), (200, -720))]
+    halo = [[x, y, round(z(x, y) + 24.2, 1), x, y, round(z(x, y) + 24.2, 1), 0, 1, "w", s] for x, y, e in MASTS for s in (9, 20)]
+    return dict(rich=dict(paints=FIELD_PAINTS, pitches=pitches(), lamps=big + aimed + street, strings=halo))
 
 
 def turf(kit, lights=True):
@@ -293,4 +299,4 @@ def turf(kit, lights=True):
     for k in range(9): p = e + d * (6 + k * 14 + r.uniform(-3, 3)) + o * r.uniform(9, 17); T.append((*p, r.uniform(8, 13), r.uniform(7, 11)))
     solid = shapely.union_all([a["g"] for a in load("building") if a["g"].distance(shapely.Point(at(45, 60))) < 200]); T = [t for t in T if solid.distance(shapely.Point(t[:2])) > 3]
     off = shapely.union_all([carpet, blue]).buffer(1); bare(off); keep = shapely.Polygon([at(-8, -9), at(LONG + 9, -9), at(LONG + 9, 129), at(-8, 129)]).union(blue)
-    return dict(off=off, plants=dict(rich=dict(paints=FIELD_PAINTS), grove=[[round(x, 2), round(y, 2), round(h, 1), round(w, 1), round(z(x, y), 2)] for x, y, h, w in T], clear=[[[round(a, 1), round(b, 1)] for a, b in keep.convex_hull.exterior.coords[:-1]]]))
+    return dict(off=off, plants=dict(rich=dict(paints=FIELD_PAINTS, pitches=pitches()), grove=[[round(x, 2), round(y, 2), round(h, 1), round(w, 1), round(z(x, y), 2)] for x, y, h, w in T], clear=[[[round(a, 1), round(b, 1)] for a, b in keep.convex_hull.exterior.coords[:-1]]]))
