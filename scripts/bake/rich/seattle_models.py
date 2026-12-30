@@ -119,7 +119,7 @@ def spheres(fine=True):
     m = Mesh(); D = [(-20.5, 0, 14.3, 11.2, 25.4), (0., 1.0, 17.6, 12.0, 28.9), (21.5, 0, 14.6, 10.5, 24.2)]     # x, y, radius, height of the middle, top
     n = 16 if fine else 10; rings_ = 9 if fine else 6
     for q, (cx, cy, R, zc, top) in enumerate(D):
-        lo = -.62; pts = []
+        lo = -(zc - .2) / (R * .9); pts = []                     # down to the terrace they stand on
         for j in range(rings_ + 1):
             e = math.asin(lo) + (math.pi / 2 - math.asin(lo)) * j / rings_; k_ = n if j < rings_ else 1; pts.append([(cx + R * math.cos(e) * math.cos(TAU * (i + .5 * (j % 2)) / n), cy + R * math.cos(e) * math.sin(TAU * (i + .5 * (j % 2)) / n), zc + (top - zc) * math.sin(e) if e > 0 else zc + R * .9 * math.sin(e)) for i in range(k_)])
         inside = lambda p: any(((p[0] - x) / r) ** 2 + ((p[1] - y) / r) ** 2 + ((p[2] - z) / (t - z)) ** 2 < .93 for i, (x, y, r, z, t) in enumerate(D) if i != q)
@@ -144,7 +144,8 @@ def spheres(fine=True):
             r = R * .62 * math.sqrt(max(0, 1 - ((z - zc) / (top - zc)) ** 2)) if z > zc else R * .6
             if r > 2: m.lathe([(0, z), (r, z), (r, z + .4), (0, z + .45)], 16 if fine else 8, CONCRETE, cx, cy); m.dome(r * .8, z + .45, 2.6, 10 if fine else 6, HEDGE, cx, cy, 3)
         m.lathe([(3.4, 0), (3.0, top - 4)], 12, HEDGE, cx, cy)
-    m.prism([(-39, -15), (40, -15), (40, 16), (-39, 16)], -1.5, .35, PALE); return m
+    for cx, cy, R, *_ in D: m.lathe([(R * .98, -4), (R * .98, .12), (R * .90, .12), (R * .90, .35), (0, .35)], 28 if fine else 14, PALE, cx, cy)      # a round terrace under each dome, inside the lot
+    return m
 
 
 

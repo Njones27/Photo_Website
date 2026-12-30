@@ -31,7 +31,7 @@ def fifth_avenue():
     print("5th Avenue", round(sum(g.length for g in line)), "monorail", [round(g.length) for g in rail])
 
 
-tower_and_spheres(); lake_union(); cascades(); street_life(reach=420); port(); streets(-250, 700, 1500); horizon(); porches(); fifth_avenue()
+tower_and_spheres(); lake_union(); cascades(); street_life(reach=420, verge=STREETS); port(); streets(-250, 700, 1500); horizon(); porches(); fifth_avenue()
 print(len(LAMPS), "lamps", len(STRINGS), "bulbs")
 GROVE = [[-560.5, 706, 13, 9, 0], [-564, 716, 15, 10, 0], [-527.5, 712, 14, 9, 0], [-524, 722, 16, 10, 0], [-535, 735, 6, 5, 0]]
 done(stand={"seattle-space-needle": dict(x=-545, y=690, z=round(z(-545, 690) + 1.65, 2), yaw=358, pitch=32, hfov=56), "seattle-lake-union-2024": dict(mood=BLUE_HOUR, hfov=60, mirrorBelow=[40, 150]), "seattle-port-night": dict(mood=DARK_, yaw=174.8, pitch=-2.62, hfov=10.5, minLens=8, mirror=0, mirrorBelow=[400, 500], streaks=.22), "seattle-downtown-night": dict(mood=NIGHT_, yaw=135.9, pitch=-10.6, hfov=21, minLens=8)}, plants={"rich": light(), "grove": [[x, y, h, w, round(z(x, y), 2)] for x, y, h, w, _ in GROVE]})
