@@ -145,15 +145,20 @@ def planted(line, r, colors, most=2600):
         for b in np.arange(1912, 2004, 4.6):
             a_, b_ = a + r.normal(0, 1.3), b + r.normal(0, 1.3)
             if UNDER.contains(shapely.Point(a_, b_)): h = r.uniform(11, 19); T.append((a_, b_, h, h * r.uniform(.42, .60), int(r.choice([0, 1, 7, 5], p=[.24, .24, .32, .20])), r.choice(["gold", "amber", "rust", "red", "moss", "olive", "brown"], p=[.28, .18, .12, .03, .16, .17, .06]), int(r.integers(12, 31))))
+    for _ in range(520):                                                # the wild clearing below the first photo
+        a_, b_ = r.uniform(-1450, -1250), r.uniform(1660, 1850)
+        if BRUSH.contains(shapely.Point(a_, b_)) and not len(old.query(shapely.Point(a_, b_).buffer(3), predicate="intersects")) and not PAVED.contains(shapely.Point(a_, b_)): h = r.uniform(.9, 2.6) if r.random() < .93 else r.uniform(5, 9); T.append((a_, b_, h, h * r.uniform(1., 1.5) if h < 4 else h * .5, 6 if h < 4 else 7, r.choice(["brown", "olive", "rust", "moss"], p=[.4, .3, .1, .2]), int(r.integers(10, 28))))
     T.sort(key=lambda t: near(t[0], t[1])); print("planted", len(T)); return T[:most]
 
 
 def kinds():
     """The dam in kind.png: gray stone toward the lake, mown grass behind."""
     f = WORK + "/kind.png"; K = np.asarray(Image.open(f)).copy(); n = len(K); q = P["near"]; g = q["size_m"] / n; X, Y = np.meshgrid(q["x"] + (np.arange(n) + .5) * g, q["y"] - (np.arange(n) + .5) * g); on = shapely.contains_xy(CREST.buffer(110, cap_style=2), X, Y); p = shapely.points(X[on], Y[on]); s = shapely.line_locate_point(CREST, p); c = shapely.line_interpolate_point(CREST, s); east = X[on] - shapely.get_x(c); d = shapely.distance(p, c); w = woods.wet(X[on], Y[on])
-    k = K[on]; k = np.where((east > 0) & (w < 1) & (d > 5) & (d < 62), 6, np.where((east > 0) & (w < 1), 0, np.where((east <= 0) & (d < 105) & (k != 2), 1, k))); K[on] = k; meadow = (K != 2) & (K != 6) & (K > 0); K[meadow] = 1; e_ = woods.wet(X.ravel(), Y.ravel()).reshape(X.shape); K[meadow & (e_ > -26) & ~shapely.contains_xy(CREST.buffer(125), X, Y) & (Y > 2120)] = 2; K[meadow & (e_ > -26) & (X > -1370) & (Y < 2120)] = 2; bare = shapely.contains_xy(shapely.Polygon([(-1640, 1960), (-1560, 1930), (-1500, 2010), (-1475, 2060), (-1545, 2110), (-1620, 2090)]), X, Y) & (K != 2); K[bare] = 4; lots = shapely.union_all([a['g'] for a in load('infrastructure') if a['class'] == 'parking' and a['g'].area > 1]); K[shapely.contains_xy(lots, X, Y) | shapely.contains_xy(shapely.Polygon(TOWER_LOT[1:4] + TOWER_LOT[9:]), X, Y)] = 3; Image.fromarray(K).save(f, optimize=True)
+    k = K[on]; k = np.where((east > 0) & (w < 1) & (d > 5) & (d < 62), 6, np.where((east > 0) & (w < 1), 0, np.where((east <= 0) & (d < 105) & (k != 2), 1, k))); K[on] = k; meadow = (K != 2) & (K != 6) & (K > 0); K[meadow] = 1; e_ = woods.wet(X.ravel(), Y.ravel()).reshape(X.shape); K[meadow & (e_ > -26) & ~shapely.contains_xy(CREST.buffer(125), X, Y) & (Y > 2120)] = 2; K[meadow & (e_ > -26) & (X > -1370) & (Y < 2120)] = 2; bare = shapely.contains_xy(shapely.Polygon([(-1640, 1960), (-1560, 1930), (-1500, 2010), (-1475, 2060), (-1545, 2110), (-1620, 2090)]), X, Y) & (K != 2); K[bare] = 4; K[(K == 1) & shapely.contains_xy(BRUSH, X, Y)] = 2; lots = shapely.union_all([a['g'] for a in load('infrastructure') if a['class'] == 'parking' and a['g'].area > 1]); K[shapely.contains_xy(lots, X, Y) | shapely.contains_xy(shapely.Polygon(TOWER_LOT[1:4] + TOWER_LOT[9:]), X, Y)] = 3; Image.fromarray(K).save(f, optimize=True)
 
 
+BRUSH = shapely.Point(-1345, 1765).buffer(98)
+PAVED = shapely.union_all([g.buffer(2.5) for g in woods.paths.make()[0]])
 UNDER = shapely.Point(-1340, 1957).buffer(44)
 CANAL = [(-1693, 2521.5), (-1693, 2530), (-1745, 2534), (-1748, 2537.5), (-1950, 2552), (-2060, 2561), (-2060, 2545), (-1950, 2536), (-1748, 2520.5), (-1744, 2523)]
 
