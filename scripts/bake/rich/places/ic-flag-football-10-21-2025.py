@@ -4,4 +4,4 @@ from turf import *
 from kit import *
 from turf import at                             # places on the pitches, not on the map
 
-F = turf(globals()); street_life(reach=300, off=F["off"], benches=False); done(plants=F["plants"])
+F = turf(globals()); street_life(reach=300, off=F["off"], benches=False); done(plants=F["plants"] | lit(4.6))

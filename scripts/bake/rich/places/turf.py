@@ -9,6 +9,7 @@ O, U_, V_ = np.array((257.9, -837.7)), np.array((.8506, -.5259)), np.array((.525
 at = lambda u, v: tuple(O + U_ * u + V_ * v); HEAD = math.degrees(math.atan2(*U_))                 # the heading of u
 box_ = lambda u0, u1, v0, v1: [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)]
 SW = [(338.7, -900.6), (293.3, -873.2), (292.2, -875.1), (248.9, -848.1), (247.3, -850.0), (205.2, -824.0), (203.5, -826.5), (182.3, -813.9), (186.8, -807.3), (183.0, -805.1)]; NE = [(409.5, -782.5), (398.6, -775.4), (275.5, -697.1), (263.7, -689.6)]; EAST = [(341.5, -896.5), (408.5, -787.5)]
+HEADS = 42                                      # cool white that glows after dark
 MASTS = [(299, -731, 1), (394, -775.5, 1), (247.5, -842, 1), (336.5, -896, 1), (190, -806, 0), (243.5, -704, 0), (240.5, -834, 0)]
 
 
@@ -123,7 +124,7 @@ def lamp_(m, x, y, z, fine):
     A, B, C = R(.12, -.28), R(.33, .02), R(.33, .10)
     for P, Q in ((A, B), (B, C)):
         for k in range(n): j = (k + 1) % n; m.face([P[k], Q[k], Q[j], P[j]], SILVER)
-    m.face(A, SILVER) if False else m.face(A[::-1], SILVER); m.face(C[::-1], LAMP); m.face(C, LAMP)
+    m.face(A, SILVER) if False else m.face(A[::-1], SILVER); m.face(C[::-1], HEADS); m.face(C, HEADS)
 
 
 def goal(wide=7.3, tall=2.44, deep=1.9, mat=WHITE, mesh=.24):
@@ -249,6 +250,11 @@ def stadium(m, ring_, low, H=42., deep=44.):
         m.face([q(a, 1.5, H - 4), q(b, 1.5, H - 4), q(b, 1.5, H), q(a, 1.5, H)], CONCRETE); m.face([(*i0, low + 3), q(a, 1.5, H - 4), q(b, 1.5, H - 4), (*i1, low + 3)][::1], CONCRETE); m.face([(*i0, low + 3.4), (*i1, low + 3.4), q(b, 1.5, H), q(a, 1.5, H)], BLUE)
         for h in (11.5, 17.5): m.face([q(a, -4, h), q(b, -4, h), q(b, -4, h + 1.3), q(a, -4, h + 1.3)], CONCRETE)
         for k in (0, 1): P, Q = q(a, .4 if k else -8.5, 0), q(a, 1.2, H - 3.6) if k == 0 else q(a, .4, H - 3.8); tube(m, P, Q, 1., .8, CONCRETE)
+
+
+def lit(power, sodium=6.):
+    """The light of the masts on the field, and of the lamps along the lot and the street behind it."""
+    return dict(rich=dict(paints=FIELD_PAINTS, lamps=[[round(x, 1), round(y, 1), 24, power, power, round(power * .92, 2), 95] for x, y, e in MASTS] + [[round(float(p[0]), 1), round(float(p[1]), 1), 22, round(power * .55, 2), round(power * .55, 2), round(power * .5, 2), 60] for p in (at(u, v) for u in (8, LONG / 2, LONG - 8) for v in (14, 52, 90))] + [[x, y, 8, sodium, round(sodium * .55, 2), round(sodium * .2, 2), 26] for x, y in ((262, -650), (300, -640), (212, -880), (238, -905), (268, -920), (182, -760), (200, -720))]))
 
 
 def turf(kit, lights=True):

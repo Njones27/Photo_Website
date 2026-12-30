@@ -31,6 +31,12 @@ def tower(z0, fine=True):
     roof(m, TOWER, z0 + H, WEATHERED); x, y = -240, 492; m.box(x - 6, x + 6, y - 4, y + 4, z0 + H - .9, z0 + H + 3.4, CONCRETE, WEATHERED); return m
 
 
+def vault_(w, g, deep, spring):
+    """The sides of an arch: brick below, pale stone where it curves."""
+    r = list(shapely.geometry.polygon.orient(g).exterior.coords)
+    for (u, v), (x, y) in zip(r, r[1:]): w.m.face([w.at(u, v), w.at(u, v, -deep), w.at(x, y, -deep), w.at(x, y)][::-1], PALE if (v + y) / 2 > spring - .01 else UK_BRICK)
+
+
 def brick_hall(ring, z0, H, storeys, fine=True, doors=(), arcade=(), sill=PALE, mat=UK_BRICK):
     """A brick building. doors, arcade: which of its walls have tall glass doors, or a walk behind arches, along the ground."""
     m = Mesh(); W = walls(m, ring, z0); st = H / (storeys + .25)
@@ -40,7 +46,7 @@ def brick_hall(ring, z0, H, storeys, fine=True, doors=(), arcade=(), sill=PALE, 
         if i in arcade:                                # round arches with rims of pale stone, dark brick below a band
             bay = w.L / max(1, round(w.L / 4.4)); n = round(w.L / bay); spring, r = 3.0, 1.45
             for k in range(n):
-                g = arched((k + .5) * bay, 0, r * 2, spring, r, 14 if fine else 7); holes.append(g); w.reveal(g, 1.0, UK_BRICK); w.ring(g, .42, .07, PALE, spring - .5)
+                g = arched((k + .5) * bay, 0, r * 2, spring, r, 14 if fine else 7); holes.append(g); vault_(w, g, 1.0, spring); w.ring(g, .34, .07, PALE, spring)
                 if fine: w.block((k + .5) * bay + r + .02, (k + 1.5) * bay - r - .02 if k < n - 1 else w.L, 1.05, 1.17, .05, DARK_METAL, -1.); w.block((k + .5) * bay + r - .07, (k + 1.5) * bay - r + .07 if k < n - 1 else w.L, -DEEP, 1.05, .09, UK_BRICK, -1.05)
             w.quad(0, w.L, -2, st * 1.25, UK_BRICK, -3.6); [w.shape(shapely.box((k + .5) * bay - 1.0, 0, (k + .5) * bay + 1.0, 2.7), GLASS, -3.55) for k in range(0, n, 2)]; w.m.face([w.at(0, spring + r + .15, -3.6), w.at(w.L, spring + r + .15, -3.6), w.at(w.L, spring + r + .15, -1), w.at(0, spring + r + .15, -1)][::-1], PALE); w.m.face([w.at(0, .03, -3.6), w.at(0, .03, 0), w.at(w.L, .03, 0), w.at(w.L, .03, -3.6)], RED_WALK)
             w.pierced([], spring + r + .15, spring + r + .16, UK_BRICK, out=-1); first = 1
@@ -52,9 +58,16 @@ def brick_hall(ring, z0, H, storeys, fine=True, doors=(), arcade=(), sill=PALE, 
         for f in range(first, storeys):
             for k in range(n):
                 if fine is None: c = (k + .5) * bay; w.quad(c - .9, c + .9, f * st + 1.2, f * st + 3.25, GLASS, .03); w.quad(c - 1., c + 1., f * st + 1.05, f * st + 1.2, sill, .05); w.quad(c - .04, c + .04, f * st + 1.2, f * st + 3.25, DARK_METAL, .04); continue
-                holes.append(w.window((k + .5) * bay, f * st + 1.25, 1.75, 1.95, DARK_METAL, GLASS, .22 if fine else .1, (2, 2) if fine else (1, 1), sill=sill))
-        w.pierced(holes, -DEEP, H, mat); w.block(0, w.L, H - .75, H - .45, .10, PALE)
-        for f in range(1, storeys) if fine is not None else (): w.block(0, w.L, f * st + .18, f * st + .38, .05, PALE)
+                c = (k + .5) * bay; holes.append(w.window(c, f * st + 1.25, 1.75, 1.95, FRAME, GLASS, .26 if fine else .12, (2, 2) if fine else (1, 1), sill=sill, wide=.10)); w.block(c - 1.12, c + 1.12, f * st + 3.20, f * st + 3.48, .06, sill)
+        if fine is not None:                           # uprights of brick between the windows, on a base of stone
+            low = first * st + (.42 if first else 0)
+            for k in range(n + 1): c = min(max(k * bay, .34), w.L - .34); w.block(c - .34, c + .34, low, H - .75, .17, mat)
+            if not first: w.block(0, w.L, -DEEP, .72, .24, PALE)
+        else:
+            for k in range(n + 1): c = min(max(k * bay, .34), w.L - .34); w.block(c - .34, c + .34, 0, H - .75, .15, mat)
+            w.quad(0, w.L, -DEEP, .7, PALE, .19)
+        w.pierced(holes, -DEEP, H, mat); w.block(0, w.L, H - .75, H - .45, .26, PALE)
+        for f in range(1, storeys) if fine is not None else (): w.block(0, w.L, f * st + .18, f * st + .38, .21, PALE)
     roof(m, ring, z0 + H, WEATHERED); r = random.Random(len(ring)); p = shapely.Polygon(ring).buffer(-4)
     for _ in range(14):
         q = np.array([r.uniform(p.bounds[0], p.bounds[2]), r.uniform(p.bounds[1], p.bounds[3])])
@@ -172,7 +185,7 @@ def engineering(kit):
     court = next(a["g"] for a in load("land_use") if a["class"] == "pedestrian" and name(a) == "" and a["g"].area > 2500 and a["g"].contains(shapely.Point(-190, 488)) or a["class"] == "pedestrian" and a["g"].distance(shapely.Point(-203, 500)) < 5)
     solid = shapely.union_all([shapely.Polygon(r) for r in (TOWER, RALPH, RAYMOND, *BEDS)]); plaza = shapely.Polygon([(-204, 499.5), (-217, 513.6), (-226.5, 524), (-224, 536), (-216, 540), (-206, 541), (-199, 533), (-199.2, 530.4), (-190, 519)]); floor_ = court.union(plaza).buffer(.3, join_style=2).difference(solid.buffer(-.1))
     m = paved(Mesh(), floor_, z, .07, RED_WALK); world("brick-court", m, n=12, reach=5, longest=9, yaw=-41.5)
-    strip_ = shapely.Polygon([(-151.5, 522.9), (-113.8, 480.1), (-111.7, 483.4), (-115.8, 487.6), (-150.8, 526.2), (-153.5, 527.5)]).difference(solid); m = paved(Mesh(), strip_, z, .06, PALE); world("arcade-walk", m, n=12, reach=4, longest=9)
+    strip_ = shapely.Polygon([(-151.5, 522.9), (-113.8, 480.1), (-111.7, 483.4), (-115.8, 487.6), (-150.8, 526.2), (-153.5, 527.5)]).difference(solid); m = paved(Mesh(), strip_, z, .12, PALE); world("arcade-walk", m, n=12, reach=4, longest=9)
     bare(floor_.union(strip_).buffer(1.2)); m = beds(floor); world("court-beds", m, n=20, reach=4)
     m = Mesh()
     for w in WALKS:
@@ -185,4 +198,4 @@ def engineering(kit):
     many("litter-bin", [(-168.8, 510.4, 0, 1, .07), (-143.2, 482.6, 0, 1, .07)], bin_(), n=16, reach=2)
     T = [(-233, 531, 15, 13), (-238, 547, 12, 10), (-227, 549, 10, 8), (-248, 527, 13, 11), (-128, 521, 15, 13), (-114, 505, 13, 11), (-103, 492, 12, 10), (-142, 540, 12, 10)]
     mid = lambda r: tuple(np.mean(r, 0)); locust = [(*mid(r), 7.4, 5.2) for r in BEDS if shapely.Polygon(r).area < 20] + [(-170.4, 466, 7, 5), (-165.4, 468.6, 7, 5), (-193.6, 496.6, 7.6, 5.4), (-188.6, 493.3, 7.2, 5)]
-    return dict(floor=floor, off=floor_.union(strip_).buffer(1), plants=dict(grove=[[round(x, 2), round(y, 2), h, w, round(z(x, y), 2)] for x, y, h, w in T] + [[round(x, 2), round(y, 2), h, w, floor + .3] for x, y, h, w in locust], clear=[[[round(a, 1), round(b, 1)] for a, b in g.exterior.coords[:-1]] for g in (floor_.buffer(2).convex_hull.simplify(1),)]))
+    return dict(floor=floor, off=floor_.union(strip_).buffer(1), plants=dict(grove=[[round(x, 2), round(y, 2), h, w, round(z(x, y), 2)] for x, y, h, w in T] + [[round(x, 2), round(y, 2), h, w, floor + .3] for x, y, h, w in locust], clear=[[[round(a, 1), round(b, 1)] for a, b in g.exterior.coords[:-1]] for g in (floor_.buffer(2).convex_hull.simplify(1), strip_.buffer(1.5).simplify(.3))]))
