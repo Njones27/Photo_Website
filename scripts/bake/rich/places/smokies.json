@@ -165,7 +165,7 @@
     0.036
    ]
   },
-  "country": 2,
+  "country": 3,
   "paints": [
    [
     0.028,
@@ -318,10 +318,12 @@
   "smokies-valley": -6
  },
  "sky_at": {
-  "smokies-spruce": 158
+  "smokies-spruce": 158,
+  "smokies-ridge-spot": 139
  },
  "sky_contrast": {
   "smokies-ridge-spot": 1.9,
   "smokies-spruce": 2.0
- }
+ },
+ "sky_seam": 1
 }

@@ -29,7 +29,7 @@ def many(name, spots, big, small=None, few=None, hd=False, **k):
     if not spots: return
     r = [[round(x, 2), round(y, 2), round(yaw % 360, 1), round(s, 3), round(h, 2)] for x, y, yaw, s, h in spots]; f = finish(big, name, ground=0, **k)
     if few is None or few >= len(r):
-        OUT.append(dict(file=f, at=r) | (dict(hd=True) if hd else dict(lite=finish(small, name + "-lite", ground=0, n=24)) if small else {}))
+        OUT.append(dict(file=f, at=r) | (dict(hd=True) if hd else dict(lite=finish(small, name + "-lite", ground=0, n=24, dim=k.get("dim", 1.))) if small else {}))
     else: OUT.extend([dict(file=f, at=r[:few]), dict(file=f, at=r[few:], hd=True)])
 
 
