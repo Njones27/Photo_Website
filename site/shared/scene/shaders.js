@@ -7,7 +7,11 @@ export const COMMON = /* glsl */`
   uniform sampler2DShadow uShadeNear, uShadeAll; uniform mat4 uToNear, uToAll; uniform vec2 uShadeOn;
   vec2 onMap(vec3 d) { return vec2(atan(d.x, d.z) / 6.2831853 + .5, sqrt(clamp(asin(clamp(d.y, 0., 1.)) / 1.5707963, 0., 1.))); }
   /** uCam 1: the sky is a photograph, see dev/skies.py, and shaders write light instead of display values, as its root of 2.2. The last pass develops it as a camera would. */
-  vec3 dome(vec3 d, float soft) { vec3 c = pow(textureLod(uCloudMap, onMap(d), soft).rgb, vec3(1.0909)); if (uDomes > 0.) c = mix(c, pow(textureLod(uCloudMap2, onMap(d), soft).rgb, vec3(1.0909)), uDomes); return c * 2.2579 * uAir; }      // two skies on the way between hours
+  /** A photographed sky without the squares its compression leaves in clear blue: only neighbors of nearly the same color are mixed in, so clouds keep their edges. */
+  vec3 clean(sampler2D sky, vec2 at, float soft) { vec3 a = textureLod(sky, at, soft).rgb; if (soft > .5) return a; vec2 o = 11. / vec2(textureSize(sky, 0)); vec3 s = a * .08; float n = .08;
+    for (int i = 0; i < 6; i++) { float w = float(i) * 1.0472 + .3; vec3 b = textureLod(sky, at + vec2(cos(w), sin(w)) * o * (i % 2 == 0 ? 1. : .55), 2.5).rgb, e = abs(a - b); w = 1. - smoothstep(.010, .034, max(e.r, max(e.g, e.b))); s += b * w; n += w; }
+    return s / n; }
+  vec3 dome(vec3 d, float soft) { vec3 c = pow(clean(uCloudMap, onMap(d), soft), vec3(1.0909)); if (uDomes > 0.) c = mix(c, pow(clean(uCloudMap2, onMap(d), soft), vec3(1.0909)), uDomes); return c * 2.2579 * uAir; }      // two skies on the way between hours
   vec3 skyAt(vec3 d) {
     if (uCam > .5) return dome(normalize(vec3(d.x, max(d.y, .02), d.z)), 5.);
     float y = max(d.y, 0.);
