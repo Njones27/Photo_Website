@@ -239,6 +239,16 @@
   "bytes": 8228352,
   "sha256": "35244b88ffac4708bba4d49652c027e771dfb2ea8d1a300a68e33c3b5969f044"
  },
+ "lex/71634013": {
+  "file": "lex-71634013.tar",
+  "bytes": 6328320,
+  "sha256": "4e0733c5f58e568fb1febefdc6ad57990f4c380e4be5a76eb1e1c345813bedbe"
+ },
+ "lexington-models/2ed95eb2": {
+  "file": "lexington-models-2ed95eb2.tar",
+  "bytes": 7567360,
+  "sha256": "7160388fc19993144abc3dc9c92bdf81f8bfec1cdb737b868f39324289562db8"
+ },
  "logan-jones-2010-dodge-ram-1500/34f3d03c": {
   "file": "logan-jones-2010-dodge-ram-1500-34f3d03c.tar",
   "bytes": 2724864,
