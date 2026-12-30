@@ -88,7 +88,7 @@ Tree forms: 0 round broadleaf, 1 tall broadleaf, 2 spruce or fir, 3 pine, 4 palm
 | 3 | uint8 | wall kind: 0 plain, 1 brick, 2 stone, 3 concrete, 4 glass, 5 metal, 6 painted wood |
 | 4 | uint8 | roof shape: 0 flat, 1 flat with a raised edge, 2 gabled, 3 hipped, 4 pyramid, 5 dome, 6 cone |
 | 5 | uint8 | ridge direction: degrees from north `* 256 / 180`, used by gabled and hipped |
-| 6 | uint8 | flags: bit 0 no windows, bit 1 floodlit after dark |
+| 6 | uint8 | flags: bit 0 no windows, bit 1 floodlit after dark, bit 2 a tower added by `gaps.py`, which picks its own facade so that the others keep theirs |
 | 7 | uint8 | storey height in decimetres, 0 means 36 |
 | 8 | int16 | bottom, decimetres from `base_m` |
 | 10 | uint16 | full height with roof, decimetres |

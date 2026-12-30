@@ -90,12 +90,12 @@ export function solidMesh(place, max, extras = 0) {
   stand(first); const share = [i];
   for (const b of list) {
     const p = b.pts, n = p.length / 2, base = b.bottom, top = base + b.height, eave = b.roof > 1 ? top - Math.min(b.roofH, b.height) : top, wallC = (palette[b.color] ?? [.35, .33, .31]).map(root), roofC = (palette[b.roofColor] ?? palette[b.color] ?? [.2, .2, .2]).map(root);
-    seed = (seed * 16807) % 2147483647; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, turn = 0;
+    if (!b.added) seed = (seed * 16807) % 2147483647; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, turn = 0;
     for (let k = 0; k < n; k++) { x0 = Math.min(x0, p[k * 2]); x1 = Math.max(x1, p[k * 2]); y0 = Math.min(y0, p[k * 2 + 1]); y1 = Math.max(y1, p[k * 2 + 1]); }
     const edge = k => { const m = (k + 1) % n, ex = p[m * 2] - p[k * 2], ey = p[m * 2 + 1] - p[k * 2 + 1], len = Math.hypot(ex, ey) || 1; return [ey / len, -ex / len, len]; }, sides = Array.from({ length: n }, (_, k) => edge(k)); // which way the wall from corner k looks (east, north), and its length
     for (let k = 0; k < n; k++) { const q = sides[(k + n - 1) % n], s = sides[k]; turn = Math.max(turn, Math.acos(clamp(q[0] * s[0] + q[1] * s[1], -1))); }
     const round = n >= 10 && turn < .62, width = Math.min(x1 - x0, y1 - y0), pillar = width < 20 && b.height > width * 4 && !(place.meta.rich?.slabs && Math.abs(p.reduce((s, x, k) => k & 1 ? s : s + x * p[(k + 3) % (n * 2)] - p[(k + 2) % (n * 2)] * p[k + 1], 0)) > 120), glazed = !b.plain && !pillar && b.taper > .99 && eave - base > 2.6;
-    rgb = wallC; kind = b.wall; facts = [1 + seed % 254, Math.round(b.storey * 10), (glazed ? 1 : 0) | (b.flood ? 2 : 0) | (round ? 4 : 0), 0];
+    rgb = wallC; kind = b.wall; facts = [b.added ? 2 + Math.abs(Math.round(b.x * 3 + b.y)) % 126 * 2 : 1 + seed % 254, Math.round(b.storey * 10), (glazed ? 1 : 0) | (b.flood ? 2 : 0) | (round ? 4 : 0), 0];
     const slope = b.taper < .99 ? width / 2 * (1 - b.taper) / b.height : 0, ring = v;
     for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) {
       const s = r ? b.taper : 1, q = sides[(k + n - 1) % n], e = sides[k], m = unit(q[0] + e[0], slope * 2, q[1] + e[1]), o = put(b.x + (p[k * 2] - b.x) * s, r ? eave : base, b.y + (p[k * 2 + 1] - b.y) * s, m, base);

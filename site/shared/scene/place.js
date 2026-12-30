@@ -19,7 +19,7 @@ function readBuildings(buf, meta) {
   const v = new DataView(buf), out = []; let o = 0;
   for (let i = 0; i < meta.count; i++) {
     const n = v.getUint8(o), flags = v.getUint8(o + 6), pts = new Float32Array(n * 2); for (let k = 0; k < n * 2; k++) pts[k] = v.getInt16(o + 16 + k * 2, true) / 4 + (k & 1 ? oy : ox);
-    out.push({ pts, color: v.getUint8(o + 1), roofColor: v.getUint8(o + 2), wall: v.getUint8(o + 3), roof: v.getUint8(o + 4), ridge: v.getUint8(o + 5) / 256 * Math.PI, plain: flags & 1, flood: flags >> 1 & 1, storey: (v.getUint8(o + 7) || 36) / 10,
+    out.push({ pts, color: v.getUint8(o + 1), roofColor: v.getUint8(o + 2), wall: v.getUint8(o + 3), roof: v.getUint8(o + 4), ridge: v.getUint8(o + 5) / 256 * Math.PI, plain: flags & 1, flood: flags >> 1 & 1, added: flags >> 2 & 1, storey: (v.getUint8(o + 7) || 36) / 10,
       bottom: v.getInt16(o + 8, true) / 10, height: v.getUint16(o + 10, true) / 10, roofH: v.getUint16(o + 12, true) / 10, taper: v.getUint8(o + 14) / 255 });
     o += 16 + n * 4;
   }

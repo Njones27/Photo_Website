@@ -68,7 +68,7 @@ def wall(r, p):      # `walls` in the settings: [x0, y0, x1, y1, kind of wall], 
 
 recs = [(wall(r, p), p) for r, p in blocks() if keep(p)]
 if CFG.get("towers"):      # the name of a list from gaps.py: towers the map has no body for
-    for t in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "places", CFG["towers"] + ".json"))): p = np.array(t["at"]); recs.append((bytes([len(p), *t["colors"], t["wall"], 1, 0, 0, round(t["storey"] * 10)]) + struct.pack("<hHHBB", round(t["base"] * 10), round(t["height"] * 10), 0, 255, 0) + np.round(p * 4).astype("<i2").tobytes(), p))
+    for t in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "places", CFG["towers"] + ".json"))): p = np.array(t["at"]); recs.append((bytes([len(p), *t["colors"], t["wall"], 1, 0, 4, round(t["storey"] * 10)]) + struct.pack("<hHHBB", round(t["base"] * 10), round(t["height"] * 10), 0, 255, 0) + np.round(p * 4).astype("<i2").tobytes(), p))
 SPOTS = old["spots"]
 if recs:
     worth = lambda r, p: struct.unpack("<H", r[10:12])[0] / 10 / (120 + min(np.hypot(p.mean(0)[0] - s["x"], p.mean(0)[1] - s["y"]) for s in SPOTS))
