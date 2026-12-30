@@ -162,10 +162,27 @@ def along(L, gap, off, reach_):
 def face_path(foot, x, y): p = shapely.Point(x, y); g = min(foot, key=lambda a: a["g"].distance(p))["g"]; q = g.interpolate(g.project(p)); return math.degrees(math.atan2(q.x - x, q.y - y))
 
 
-def street_life(reach=420, lamps=True, benches=True, traffic=True, off=None):
-    """Lamps and benches along the paths, lamps and cars along the streets, near where he stood and never in front of his pictures. off: a shape to keep clear."""
+def curbs(reach=110, high=.13, wide=.28, mat=PALE, off=None):
+    """Real curbs along the streets around every spot, where the drawn ones would be seen up close."""
+    from paths import make
+    road = shapely.union_all([g for g in make()[0] if near(g.centroid.x, g.centroid.y) < reach + 400]).buffer(.6).buffer(-.6); land = shapely.union_all([shapely.Point(p).buffer(reach) for p, s in zip(SPOTS, P["spots"]) if not s.get("sky") and s["z"] - z(*p) < 30]); land = land.difference(off) if off is not None else land
+    if road.is_empty or land.is_empty: return
+    m = Mesh(); g = shapely.line_merge(road.boundary.simplify(.04).intersection(land))
+    for line in getattr(g, "geoms", [g]):
+        if line.length < 3: continue
+        n = max(1, round(line.length / 2.6)); at = sorted({0., line.length, *(line.length * k / n for k in range(n + 1)), *(line.project(shapely.Point(c)) for c in line.coords)}); q = np.array([line.interpolate(s).coords[0] for s in at]); q = q[np.r_[True, np.hypot(*np.diff(q, axis=0).T) > .05]]
+        if len(q) < 2: continue
+        d = np.gradient(q, axis=0); d /= np.hypot(*d.T)[:, None] + 1e-9; o = np.column_stack([-d[:, 1], d[:, 0]]); mid = len(q) // 2; o = o if not road.contains(shapely.Point(q[mid] + o[mid] * .3)) else -o; flip = np.cross(np.append(d[mid], 0), np.append(o[mid], 0))[2] < 0
+        rows = [[(*(p + e * a), z(*p) + h) for a, h in ((-.02, -.25), (.0, high - .025), (.03, high), (wide - .03, high), (wide, high - .02), (wide, -.25))] for p, e in zip(q, o)]; loft(m, rows, mat, flip=flip)
+        if len(m.v) > 42000: break
+    if m.v: world("curbs", m, longest=0, n=12, reach=1.2)
+
+
+def street_life(reach=420, lamps=True, benches=True, traffic=True, off=None, curb=True):
+    """Curbs, lamps and benches along the paths, lamps and cars along the streets, near where he stood and never in front of his pictures. off: a shape to keep clear."""
     I = load("infrastructure"); W = [a for a in load("segment") if a["subtype"] == "road" and a["g"].geom_type == "LineString"]; foot = [a for a in W if a["class"] in ("footway", "path", "cycleway", "pedestrian")]; road = [a for a in W if a["class"] in ("primary", "secondary", "tertiary", "residential", "unclassified", "trunk", "motorway")]
     wet = [Polygon(w["ring"]).buffer(1) for w in P.get("pools") or [] if len(w["ring"]) > 3 and Polygon(w["ring"]).is_valid]; solid = [shapely.Polygon(p) for _, p in blocks() if len(p) > 2 and near(*p.mean(0)) < reach * 1.6]; shut = shapely.union_all(wet + [g.buffer(.4) for g in solid if g.is_valid] + ([off] if off is not None else [])); shapely.prepare(shut); free = lambda p: not shut.contains(shapely.Point(p[:2])) and near(*p[:2]) > 3.5
+    if curb: curbs(off=off)
     if lamps:
         L = [(*pt(a), 0.) for a in I if a["class"] == "street_lamp" and near(*pt(a)) < reach * 2]; many("globe-lamp", [(x, y, w, 1, 0) for x, y, w in spread([p for p in L + list(along(foot, 34, 2.6, reach)) if free(p) and open_view(*p[:2])], 24, reach)], globe_lamp(False), few=110)
         many("road-lamp", [(x, y, w - 90, 1, 0) for x, y, w in spread([p for p in along(road, 46, 6.5, reach * 1.6) if free(p) and open_view(*p[:2])], 34, 160)], road_lamp(False), few=50)
@@ -180,9 +197,10 @@ def street_life(reach=420, lamps=True, benches=True, traffic=True, off=None):
     print("roads", len(road), "paths", len(foot))
 
 
-def done(flights=(), stand=None, plants=None, files=(), keep=None):
+def done(flights=(), stand=None, plants=None, files=(), keep=None, spots=None):
     """Writes the lists for pack.py. flights: `rich.flights`. stand: {spot id: what changes there}. plants: grove (trees planted by hand: [x, y, height, width, ground]), clear (outlines without trees), beds, pools, mural.
+    spots: a new list of spots, in place of the old one.
     files: more files in WORK that belong to the models, such as an aircraft's skin. keep: names of format 2 landmarks to leave as they were; all of them that were not drawn again when left out."""
     drawn_ = {m["file"].split("/")[-1] for m in OUT}; old = [m for m in P.get("models") or [] if (m["file"].split("/")[-1] not in drawn_ if keep is None else m["file"].split("/")[-1][:-4] in keep)]
-    json.dump([*old, *OUT], open(WORK + "/models.json", "w"), separators=(",", ":")); json.dump(dict(near=GONE, areas=AREAS), open(WORK + "/gone.json", "w")); json.dump(dict(flights=list(flights), stand=stand or {}, plants=plants or {}, files=list(files)), open(WORK + "/extras.json", "w"))
+    json.dump([*old, *OUT], open(WORK + "/models.json", "w"), separators=(",", ":")); json.dump(dict(near=GONE, areas=AREAS), open(WORK + "/gone.json", "w")); json.dump(dict(flights=list(flights), stand=stand or {}, plants=plants or {}, files=list(files), spots=spots), open(WORK + "/extras.json", "w"))
     print(len(OUT), "models,", len(json.dumps(OUT)) // 1024, "KB of list")

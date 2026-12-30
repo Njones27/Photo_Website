@@ -9,7 +9,9 @@
   "buildings": 6800
  },
  "quality": {
-  "ground.webp": 26
+  "ground.webp": 26,
+  "paths-hd.webp": 76,
+  "paths.webp": 66
  },
  "ways": [-2477, 1528, 4000, 6000],
  "sharp": [
