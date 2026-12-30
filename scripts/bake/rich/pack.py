@@ -13,13 +13,19 @@ Q = {"ground-hd.webp": 23, "ground.webp": 0, "far.webp": 50, "near-hd.webp": 44,
 def webp(im, q): b = io.BytesIO(); im.save(b, "webp", quality=q, method=6); return b.getvalue()
 
 
-out = {n: get(src + n) for n in os.listdir(src)}; photo = lambda n, size=None: (lambda im: im.resize((size, size), Image.LANCZOS) if size else im)(Image.open(src + n).convert("RGB"))
+def graded(im):
+    """`grade` in the settings: [how much of its color the picture from the air loses, 0 to 1, then what red, green and blue are multiplied with]."""
+    if "grade" not in CFG: return im
+    pale, *k = CFG["grade"]; a = np.asarray(im).astype("f4") / 255; g = (a @ np.array([.3, .6, .1], "f4"))[..., None]; return Image.fromarray((np.clip((a + (g - a) * pale) * np.array(k, "f4"), 0, 1) * 255).round().astype("u1"))
+
+
+out = {n: get(src + n) for n in os.listdir(src)}; photo = lambda n, size=None: (lambda im: im.resize((size, size), Image.LANCZOS) if size else im)(graded(Image.open(src + n).convert("RGB")))
 out["paths.webp"], out["paths-hd.webp"], out["kind.png"] = get(W + "/paths-phone.webp"), get(W + "/paths-hd.webp"), get(W + "/kind.png"); dome = have("sky.webp")
 if dome: out["sky.webp"], out["sky-hd.webp"] = get(W + "/sky.webp"), get(W + "/sky-hd.webp")      # from site/shared/scene/dev/skies.py
 if Q["ground.webp"]: out["ground.webp"] = webp(photo("ground-hd.webp", 2048), Q["ground.webp"])
 out["ground-hd.webp"] = webp(photo("ground-hd.webp"), Q["ground-hd.webp"])
 if "far.webp" in out: out["far.webp"] = webp(photo("far.webp"), Q["far.webp"])                    # ten kilometres off, in the haze
-for n, size in (("near-hd.webp", 2048), ("near.webp", 1024)): out[n] = webp(photo("near-hd.webp", size), Q[n])      # under clean lawns and streets it only gives the color
+for n, size in (("near-hd.webp", CFG.get("near_px", [2048, 1024])[0]), ("near.webp", CFG.get("near_px", [2048, 1024])[1])): out[n] = webp(photo("near-hd.webp", size), Q[n])      # under clean lawns and streets it only gives the color
 
 # trees planted by hand come first, so that a phone has them too
 tn = old["trees"]["count"]; b = heights(); b += out["place.bin"][len(b):]; body = len(b) - tn * 10; ox, oy = old["trees"]["origin"]; GROVE = PLANTS.get("grove", []); GARDEN = shapely.union_all([shapely.Polygon(q) for q in PLANTS.get("clear", [])])
@@ -29,6 +35,7 @@ def clear(r): x, y = np.frombuffer(r[:4], "<i2") / 4 + [ox, oy]; return not GARD
 
 
 T = [struct.pack("<hhHBBBB", round((x - ox) * 4), round((y - oy) * 4), round((z - old["trees"]["z0"]) * 32), round(h * 4), round(w * 8), (k * 7) & 31, (2 if k % 3 else 4) << 5 | 24) for k, (x, y, h, w, z) in enumerate(GROVE)] + [r for r in (b[body + k * 10:body + k * 10 + 10] for k in range(tn)) if clear(r)]
+if have("trees.bin"): t_ = get(W + "/trees.bin"); T = [t_[k:k + 10] for k in range(0, len(t_), 10)]; tn = len(T); old["trees"]["palette"] = saved("palette.json", old["trees"]["palette"])      # a forest from woods.py
 T = T[:tn]; T += T[len(T) - tn:] if len(T) < tn else []                         # the count stays as it was: where more were cleared than planted, the last few are listed twice
 out["place.bin"] = b[:body] + b"".join(T); lite["trees"] = min(lite["trees"], tn); out["place-lite.bin"] = out["place.bin"][:body + lite["trees"] * 10]
 

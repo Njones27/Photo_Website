@@ -41,11 +41,15 @@ def make():
         if not w or low: continue
         one=any((r.get('access_type')=='denied' and (r.get('when') or {}).get('heading')=='backward') for r in a.get('access_restrictions') or [])
         if not one and a.get('subclass')!='link' and not any(r.get('value') for r in a.get('width_rules') or []): w={'primary':21,'secondary':17,'tertiary':12}.get(c,w)
-        (walk if c in('footway','path','cycleway','pedestrian','steps') else road).append(a['g'].buffer(w/2,quad_segs=6))
+        w=CFG.get('widths',{}).get(c,w)      # country roads are narrower than streets
+        if not w: continue
+        (walk if c in CFG.get('unpaved',('footway','path','cycleway','pedestrian','steps')) or any(box(*q).contains(a['g'].centroid) for q in CFG.get('gravel',[])) else road).append(a['g'].buffer(w/2,quad_segs=6))
     I=load('infrastructure'); L=load('land_use')
     road+=[a['g'] for a in I if a.get('class')=='parking' and a['g'].area>1]+[a['g'].buffer(23 if a['class']=='runway' else 11) for a in I if a.get('class') in('runway','taxiway','taxilane') and a['g'].area<=1]+[a['g'] for a in I if a.get('class') in('runway','taxiway') and a['g'].area>1]
     walk+=[a['g'] for a in I if a.get('class') in('apron','helipad') and a['g'].area>1]      # concrete, see `airfield` in the shader
     walk+=[a['g'] for a in L if a.get('class') in('pedestrian','plaza') and a['g'].area>1]
+    for q,w in CFG.get('roads',[]): road.append(shapely.LineString(q).buffer(w/2,quad_segs=6))      # what the map does not have: [[x, y], ...] and how wide
+    for q,w in CFG.get('walks',[]): walk.append(shapely.LineString(q).buffer(w/2,quad_segs=6))
     return road,walk
 def sdf(m,k=k): # a strip at a time with 8 metres to spare, because nothing further than 6 is kept
     out=np.zeros(m.shape,'f4'); far=int(8*k)

@@ -1,0 +1,20 @@
+{
+ "center": [38.095, -83.515],
+ "models": "cave",
+ "sky_from": ["syferfontein_6d_clear_puresky", 248.9, 0.25],
+ "phone": {"trees": 26000, "buildings": 558},
+ "widths": {"primary": 7.6, "secondary": 7.2, "tertiary": 6.8, "residential": 5.5, "unclassified": 5.5, "service": 4.8, "track": 3.2, "path": 1.4, "footway": 1.8},
+ "unpaved": ["footway", "path", "cycleway", "pedestrian", "steps", "track", "unknown", "bridleway"],
+ "sharp": [[-1640, 2160, 380, 330], [-1300, 3240, 520, 330]],
+ "grade": [0.3, 0.62, 0.60, 0.56],
+ "quality": {"ground.webp": 34, "ground-hd.webp": 30, "near-hd.webp": 44, "near.webp": 50, "far.webp": 60},
+ "near_px": [3072, 1280],
+ "forest": {
+  "mix": {"pine": 6, "moss": 16, "olive": 28, "gold": 20, "amber": 13, "rust": 9, "red": 3, "brown": 5},
+  "palette": {"pine": [0.045, 0.075, 0.018], "moss": [0.085, 0.105, 0.014], "olive": [0.17, 0.135, 0.012], "gold": [0.42, 0.205, 0.010], "amber": [0.45, 0.125, 0.006], "rust": [0.25, 0.065, 0.008], "red": [0.33, 0.022, 0.014], "brown": [0.17, 0.085, 0.035]},
+  "bare": 0.07, "thin": 0.16, "pines": 0.06
+ },
+ "rich": {"forest": {"shore": 13, "rock": [0.36, 0.29, 0.21], "litter": 0.75}, "country": true},
+ "sky": {"tint": [0.90, 0.92, 1.0], "hazeKm": 11, "land": [1, 1, 1], "leaf": [1, 1, 1], "deep": [0.014, 0.036, 0.075], "deep2": [0.02, 0.05, 0.10], "windows": 0.02},
+ "light": {"sun": [3.7, 2.3, 1.15], "sky": [0.30, 0.40, 0.62]}
+}
