@@ -2,7 +2,7 @@
 import json,os,hashlib,shutil,struct,io,gzip,shapely,numpy as np; from PIL import Image; from data import P,S,SITE,WORK
 old=P; src=S; R=SITE; W=WORK; KIND=open(W+'/kind.png','rb').read(); GONE=json.load(open(W+'/gone.json')); GONE,AREAS=GONE['near'],[shapely.Polygon(a).buffer(0) for a in GONE['areas']]
 out={n:open(src+n,'rb').read() for n in os.listdir(src)}
-RICH=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'washington.json'))); lite=RICH['lite']; RICH['models']=json.load(open(W+'/models.json'))
+RICH=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'washington.json'))); lite=RICH['lite']; RICH['models']=json.load(open(W+'/models.json')); FLIGHTS=json.load(open(W+'/flights.json'))
 def webp(im,q): b=io.BytesIO(); im.save(b,'webp',quality=q,method=6); return b.getvalue()
 out['paths.webp']=open(W+'/paths-phone.webp','rb').read(); out['paths-hd.webp']=open(W+'/paths-hd.webp','rb').read()
 out['kind.png']=KIND
@@ -38,20 +38,26 @@ f=f"/w/dc/{h.hexdigest()[:8]}/"
 os.makedirs(R+f,exist_ok=True)
 for n,v in out.items(): open(R+f+n,'wb').write(v)
 # every new model in one folder, named after what is in it
-OLD={m['file'] for m in old['models']}; fresh={m[k] for m in RICH['models'] for k in('file','lite') if k in m and m[k] not in OLD}; mh=hashlib.sha256()
+OLD={m['file'] for m in old['models']}; fresh={m[k] for m in RICH['models']+FLIGHTS for k in('file','lite') if k in m and m[k] not in OLD}; mh=hashlib.sha256()
 for x in sorted(fresh,key=lambda x:x.split('/')[-1]): mh.update(open(R+x,'rb').read())
+mh.update(open(W+'/f35-skin.webp','rb').read())
 box=f"/w/dc-models/{mh.hexdigest()[:8]}/"; os.makedirs(R+box,exist_ok=True)
 for m in RICH['models']:
     for k in('file','lite'):
         if m.get(k) in fresh: to=box+m[k].split('/')[-1]; shutil.copyfile(R+m[k],R+to); m[k]=to
+shutil.copyfile(W+'/f35-skin.webp',R+box+'f35-skin.webp')
+for m in FLIGHTS:
+    if 'skin' in m: m['skin']=box+m['skin']
+    for k in('file','lite'):
+        if m[k] in fresh: to=box+m[k].split('/')[-1]; os.path.exists(R+to) or shutil.copyfile(R+m[k],R+to); m[k]=to
 new=json.loads(json.dumps(old)); stand=json.load(open(W+'/stand.json'))
 for s in new['spots']: s.update(stand.get(s['id'],{}))
 new['files']=f; mute=lambda c:[round(sum(c)/3+(v-sum(c)/3)*min(1,.16/(max(c)-min(c)+1e-6)),3) if max(c)-min(c)>.16 and not c[0]>c[1]>c[2]*.9 else v for v in c]      # paint that no real roof has, such as the pink one on the Mall
 new['buildings']={**old['buildings'],'palette':[mute(c) for c in old['buildings']['palette']],'count':len(recs),'bytes':len(out['buildings.bin'])}
 new['models']=RICH.get('models') or old['models']; new['credit']=old['credit']+RICH.get('credit',[])
-new['pools']=old['pools']+PLANTS['pools']; new['rich']={'lite':lite,'mural':PLANTS['mural'],'sky':RICH['sky'],'beds':PLANTS['beds'],'dome':True,**{k:RICH[k] for k in('ways','runways','airfield')}}; new['light']={**old['light'],**RICH['light']}; new['trees']['count']=tn
+new['pools']=old['pools']+PLANTS['pools']; new['rich']={'lite':lite,'mural':PLANTS['mural'],'sky':RICH['sky'],'beds':PLANTS['beds'],'dome':True,'flights':FLIGHTS,**{k:RICH[k] for k in('ways','runways','airfield')}}; new['light']={**old['light'],**RICH['light']}; new['trees']['count']=tn
 json.dump(new,open(R+'/loc/dc/place.json','w'),separators=(',',':'))
 gz=lambda n:len(gzip.compress(out[n],9)) if n.endswith('.bin') else len(out[n])
-m=lambda k:sum(len(gzip.compress(open(R+x,'rb').read(),9)) for x in {(q.get('lite') or q['file']) if k else q['file'] for q in new['models'] if not(k and q.get('hd'))})
+m=lambda k:sum(len(gzip.compress(open(R+x,'rb').read(),9)) for x in {(q.get('lite') or q['file']) if k else q['file'] for q in new['models']+FLIGHTS if not(k and q.get('hd'))})
 ph=[n for n in out if n in('place-lite.bin','buildings-lite.bin','ground.webp','near.webp','kind.png','far.webp','water.png','paths.webp','sky.webp')]; hd=[n for n in out if n in('place.bin','buildings.bin','ground-hd.webp','near-hd.webp','kind.png','far.webp','water.png','paths-hd.webp','sky-hd.webp')]
 print('phone %.2f MB'%((sum(map(gz,ph))+m(1))/1e6),'computer %.2f MB'%((sum(map(gz,hd))+m(0))/1e6), {n:gz(n)//1000 for n in ph})

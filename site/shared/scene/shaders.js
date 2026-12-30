@@ -428,6 +428,37 @@ export const trail = {
     vec3 c = tone(vec3(.82) * (uSunC * .32 + uAmbC) * (.75 + .5 * n)); if (uJet > .5) c = mix(c, vec3(1.7, 1.1, .5), smoothstep(.985, 1., 1. - vK.z)); outC = vec4(haze(c, vRel), a * .72); }`,
 };
 
+/** An aircraft in the air: painted or coated skin, tinted glass, burnt metal. Its own metres in vM, nose toward +y. */
+export const jets = {
+  how: { side: 2 },
+  vertexShader: /* glsl */`in vec4 aN, aC; out vec3 vM, vN, vL, vRel; out float vOpen; flat out vec4 vC; void main() { vM = position; vL = aN.xyz; vOpen = aN.w; vC = aC; vN = mat3(modelMatrix) * aN.xyz; vec4 w = modelMatrix * vec4(position, 1.); vRel = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: /* glsl */`in vec3 vM, vN, vL, vRel; in float vOpen; flat in vec4 vC; uniform sampler2D uSkin; uniform float uSkinned; uniform vec3 uGrade;
+    void main() { vec3 N = normalize(vN), V = normalize(vRel), L = normalize(vL), base = vC.rgb * vC.rgb; if (dot(N, V) > 0.) N = -N; int kind = int(vC.a * 255. + .5); float rough = .34, shine = .05, open_ = .45 + .55 * vOpen; vec3 tint = vec3(1.), hot = vec3(0.);
+      if (kind == 30 && uSkinned > .5) { // three views of the skin in one picture: from above, below and the side
+        vec2 at = vec2((7.85 - vM.y) / 15.7, abs(vM.x) / 5.35 / 3.); if (abs(L.x) > .72) at.y = 2. / 3. + clamp(1.9 - vM.z, 0., 5.3) / 5.35 / 3.; else if (L.z < 0.) at.y += 1. / 3.; vec3 s = texture(uSkin, at).rgb; float tone_ = (s.r - .5) * 2.; base *= clamp(1. + tone_ * 2.6, .25, 1.9) * (1. - .55 * s.b); base = mix(base, base * vec3(1.10, 1., .86), s.b);
+        rough = mix(.62, .30, s.g * 1.6) + s.b * .2; shine = .09; vec2 d = vec2(dFdx(s.r), dFdy(s.r)); N = normalize(N - (d.x * normalize(dFdx(vRel)) + d.y * normalize(dFdy(vRel))) * 1.4); }                    // coated, with worn edges and seams that catch the light
+      else if (kind == 31) { rough = .05; shine = .22; tint = vec3(1., .82, .52); }
+      else if (kind == 32) { float back = clamp((-5.85 - vM.y) / 1.5, 0., 1.), a = atan(vM.x, vM.z) * 15. / 6.2831853, leaf_ = abs(fract(a) - .5) * 2.; base = mix(mix(vec3(.21, .20, .19), vec3(.30, .20, .10), smoothstep(.05, .45, back)), vec3(.13, .11, .19), smoothstep(.45, .85, back)) * (1. - .6 * smoothstep(.90, .98, leaf_)) * (.75 + .5 * texture(uNoise, vec2(a * .31, vM.y * .5)).a); shine = .55; tint = base * 3.; rough = .36; hot = vec3(1., .22, .04) * .12 * smoothstep(.7, 1., back); }
+      else if (kind == 33) { float deep = clamp((vM.y + 7.3) / 1.2, 0., 1.), mid = 1. - smoothstep(0., .55, length(vM.xz)); base = vec3(.02); shine = 0.; hot = mix(vec3(1.4, .36, .06), vec3(2.6, 1.7, .9), deep * .7 + mid * .5) * (.35 + .9 * deep); }
+      else if (kind == 34) { shine = 0.; open_ = .2; }
+      else if (kind == 13 || kind == 5) { shine = .5; tint = base * 1.5; rough = .3; } else if (kind == 14) shine = .06; else if (kind == 15) hot = vec3(2.2, 1.9, 1.4);
+      float sun = max(dot(N, uLight), 0.), up_ = N.y * .5 + .5; vec3 below = uAmbC * vec3(.30, .31, .25) + uSunC * .03, c = base * (uSunC * sun * smoothstep(.2, .6, vOpen) + mix(below, uAmbC, up_) * open_);
+      vec3 R = reflect(V, N); float fr = shine + (1. - shine) * pow(1. - max(-dot(V, N), 0.), 5.) * (1. - rough * .8); vec3 seen = mix(below * .5, pow(dome(normalize(vec3(R.x, max(R.y, .02), R.z)), rough * 7.), vec3(2.2)), smoothstep(-.12, .10, R.y)); c = c * (1. - fr) + seen * tint * fr * open_;
+      vec3 H = normalize(uLight - V); float e = exp2(9. * (1. - rough)); c += uSunC * tint * sun * pow(max(dot(N, H), 0.), e) * shine * e * .08; outC = vec4(haze(tone(c) + hot, vRel), 1.); }`,
+};
+/** What an aircraft leaves in the air and the lights on it. aK: across, along, kind (1 landing light, 2 wingtip vapor, 3 exhaust, 4 fire, 5 glow of the engine, 6 red, 7 green, 8 white flash), strength. */
+export const plumes = {
+  how: { side: 2, transparent: true, depthWrite: false, premultipliedAlpha: true },
+  vertexShader: /* glsl */`in vec4 aK; out vec4 vK; out vec3 vRel; void main() { vK = aK; vRel = position - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
+  fragmentShader: /* glsl */`in vec4 vK; in vec3 vRel; uniform float uTime; void main() { int kind = int(vK.z + .5); float p = vK.w; vec3 c = vec3(0.); float a = 0.;
+      if (kind == 2 || kind == 3) { float n = texture(uNoise, vec2(vK.y * 2.6 - uTime * .05, vK.x * .16 + .3)).a * .6 + texture(uNoise, vec2(vK.y * 8., vK.x * .3 + uTime * .02)).a * .4, e = 1. - vK.x * vK.x; // vapor and exhaust thin out behind
+        a = smoothstep(.1, 1., e * (.45 + n)) * p * pow(1. - vK.y, kind == 2 ? .9 : 1.6) * smoothstep(0., kind == 2 ? .012 : .05, vK.y); c = kind == 2 ? tone(vec3(.80) * (uSunC * .30 + uAmbC * .9)) : tone(vec3(.17, .15, .14) * (uSunC * .3 + uAmbC)); if (kind == 3) a *= .42; c = haze(c, vRel) * a; }
+      else if (kind == 4) { float e = max(1. - vK.x * vK.x, 0.), beads = .55 + .45 * cos(vK.y * 26. - .5); vec3 fire = mix(vec3(1.5, .95, .55), vec3(.75, .26, .10), smoothstep(0., .6, vK.y)); c = fire * e * e * beads * pow(1. - vK.y, 1.5) * p * .8 * (.9 + .1 * sin(uTime * 40.)); }
+      else { float d = length(vK.xy), core = exp(-d * d * 26.), veil = pow(max(1. - d, 0.), 2.6); if (kind == 1) { float t = atan(vK.y, vK.x), star = pow(abs(cos(t * 4. + .3)), 60.) * max(1. - d, 0.) * .5 + pow(abs(cos(t * 7.)), 90.) * pow(max(1. - d, 0.), 2.) * .35; c = vec3(1.5, 1.25, .85) * (core * 2.6 + star * exp(-d * 2.) * 1.3 + veil * .20); }
+        else c = (kind == 5 ? vec3(1.1, .42, .12) : kind == 6 ? vec3(1.6, .12, .06) : kind == 7 ? vec3(.10, 1.3, .45) : kind == 9 ? vec3(1.2) : vec3(1.6)) * (core * (kind == 5 ? .7 : 1.8) + veil * (kind == 5 ? .34 : .25)); c *= p; }
+      outC = vec4(max(c, 0.), a); }`,
+};
+
 export const dots = {
   vertexShader: `in float aS; uniform float uEx, uPx; void main() { gl_Position = projectionMatrix * viewMatrix * ${POINT}; gl_PointSize = aS * 2. * uPx; }`,
   fragmentShader: `uniform float uA; void main() { float r = length(gl_PointCoord - .5) * 2.; outC = vec4(1., .93, .80, uA * (smoothstep(.46, .36, r) + smoothstep(1., .3, r) * .35)); }`,
