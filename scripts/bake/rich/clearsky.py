@@ -15,7 +15,7 @@ def basis(e, g):
 def sky(fit, W, H, gain=1., vivid=1., thin=0., seed=4):
     F = json.load(open(fit)); h, a = np.radians(F["sun"]); e = ((np.arange(H)[::-1] + .5) / H) ** 2 * 90; az = 2 * np.pi - (np.arange(W) + .5) / W * 2 * np.pi; E, A = np.radians(e)[:, None], az[None]
     g = np.arccos(np.clip(np.sin(E) * np.sin(a) + np.cos(E) * np.cos(a) * np.cos(A - h), -1, 1)); L = np.minimum(np.exp(basis(np.broadcast_to(e[:, None], g.shape), g) @ np.array(F["fit"])), 3.); l = (L @ [.3, .6, .1])[..., None]; L = np.maximum(l + (L - l) * vivid, .002)
-    L[..., 1] = np.maximum(L[..., 1], L[..., 2] * .34)                           # a high sky is blue, never violet
+    L[..., 1] = np.maximum(L[..., 1], L[..., 2] * .25)                           # a high sky is blue, never violet
     low = np.exp(-e / 2.5)[:, None, None] * (1 - np.exp(-np.degrees(g) / 60))[..., None]; L = L * (1 - low * .6) + low * .6 * np.array([.62, .62, .66])           # opposite the sun the horizon is a pale gray
     k = (np.exp(-(e / 14) ** 2)[:, None] * np.exp(-(np.degrees(g) / 75) ** 2))[..., None] * .8; L = L * (1 - k) + k * (L @ [.3, .6, .1])[..., None] * np.array([1.13, 1., .78])                # and pale gold on its side
     if thin:                                                                    # streaks of high cloud, long and level

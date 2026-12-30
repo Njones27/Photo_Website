@@ -131,7 +131,7 @@ def shore(reach=950, rocks=1500, phone=420, crest=True):
     print("shore", len(x), "stretches of slabs", len(S)); return x, y, ux, uy
 
 
-def planted(line, r, colors, most=2600):
+def planted(line, r, colors, most=6500):
     """Bushes and young trees between the slabs and the forest, which the survey from the air is too coarse to have."""
     x, y, ux, uy = line; T, seen = [], set(); foot = {"broad": (0, 1), "thin": (7,), "bare": (5,), "low": (6,)}
     old = shapely.STRtree(shapely.points(np.c_[woods.T["x"], woods.T["y"]][:20000])); road = shapely.union_all([shapely.LineString([(-1391, 2013), (-1412, 2075)]).buffer(16), CREST.buffer(150), shapely.Polygon([(-1470, 1950), (-1390, 1940), (-1375, 2050), (-1470, 2030)])]); shapely.prepare(road)
@@ -141,31 +141,40 @@ def planted(line, r, colors, most=2600):
             if c in seen or shapely.contains_xy(road, a, b) or not (LAKE + .5 < z(a, b) < LAKE + 26) or len(old.query(shapely.Point(a, b).buffer(1.5 if low else 3.2), predicate="intersects")): continue
             seen.add(c); h = r.uniform(1.2, 3.6) if low else r.uniform(6, 15); form = 6 if low else r.choice([0, 1, 7, 5, 3], p=[.36, .24, .24, .10, .06]); T.append((a, b, h, h * r.uniform(.9, 1.3) if low else h * r.uniform(.42, .62), int(form), "pine" if form == 3 else r.choice(list(colors), p=U(list(colors.values())) / sum(colors.values())), int(r.integers(14, 30))))
     n = len(T)
-    for a in np.arange(-1395, -1290, 4.6):                              # the crowns he looked down on: small, close together, half of them nearly bare
-        for b in np.arange(1912, 2004, 4.6):
+    x0, y0, x1, y1 = UNDER.bounds; step = 4.6 if PLACE == 'cr24' else 6.2; tint = [.28, .18, .12, .03, .16, .17, .06] if PLACE == 'cr24' else [.10, .13, .08, .02, .32, .25, .10]
+    for a in np.arange(x0, x1, step):                              # the crowns he looked down on: small, close together, half of them nearly bare
+        for b in np.arange(y0, y1, step):
             a_, b_ = a + r.normal(0, 1.3), b + r.normal(0, 1.3)
-            if UNDER.contains(shapely.Point(a_, b_)): h = r.uniform(11, 19); T.append((a_, b_, h, h * r.uniform(.42, .60), int(r.choice([0, 1, 7, 5], p=[.24, .24, .32, .20])), r.choice(["gold", "amber", "rust", "red", "moss", "olive", "brown"], p=[.28, .18, .12, .03, .16, .17, .06]), int(r.integers(12, 31))))
-    for _ in range(520):                                                # the wild clearing below the first photo
-        a_, b_ = r.uniform(-1450, -1250), r.uniform(1660, 1850)
-        if BRUSH.contains(shapely.Point(a_, b_)) and not len(old.query(shapely.Point(a_, b_).buffer(3), predicate="intersects")) and not PAVED.contains(shapely.Point(a_, b_)): h = r.uniform(.9, 2.6) if r.random() < .93 else r.uniform(5, 9); T.append((a_, b_, h, h * r.uniform(1., 1.5) if h < 4 else h * .5, 6 if h < 4 else 7, r.choice(["brown", "olive", "rust", "moss"], p=[.4, .3, .1, .2]), int(r.integers(10, 28))))
+            if UNDER.contains(shapely.Point(a_, b_)) and woods.wet(np.array([a_]), np.array([b_]))[0] < -7: h = r.uniform(11, 19); T.append((a_, b_, h, h * r.uniform(.42, .60), int(r.choice([0, 1, 7, 5], p=[.24, .24, .32, .20] if PLACE == 'cr24' else [.44, .44, .08, .04])), r.choice(["gold", "amber", "rust", "red", "moss", "olive", "brown"], p=tint), int(r.integers(12, 31))))
+    for _ in range(480 if PLACE == "cr25" else 0):                                # the pale bare trees below the fifth photo
+        w_, l_ = math.radians(303 + r.normal(0, 17)), r.uniform(38, 210); a_, b_ = -1622.7 + math.sin(w_) * l_, 1087.9 + math.cos(w_) * l_
+        if not PAVED.contains(shapely.Point(a_, b_)): h = r.uniform(11, 19); T.append((a_, b_, h, h * r.uniform(.34, .5), int(r.choice([5, 7, 0], p=[.3, .4, .3])), r.choice(["pale", "amber", "gold"], p=[.5, .32, .18]), int(r.integers(22, 32))))
+    for _ in range(5200 if PLACE == 'cr24' else 0):                                                # the wild clearing below the first photo
+        a_, b_ = r.uniform(-1446, -1244), r.uniform(1665, 1864)
+        if BRUSH.contains(shapely.Point(a_, b_)) and not len(old.query(shapely.Point(a_, b_).buffer(3), predicate="intersects")) and not PAVED.contains(shapely.Point(a_, b_)): h = r.uniform(.8, 3.0) if r.random() < .93 else r.uniform(4.5, 10); T.append((a_, b_, h, h * r.uniform(1., 1.5) if h < 4 else h * .5, 6 if h < 4 else r.choice([7, 0, 3, 5]), r.choice(["brown", "olive", "rust", "gold"], p=[.38, .32, .08, .22]), int(r.integers(10, 28))))
     T.sort(key=lambda t: near(t[0], t[1])); print("planted", len(T)); return T[:most]
 
 
 def kinds():
     """The dam in kind.png: gray stone toward the lake, mown grass behind."""
     f = WORK + "/kind.png"; K = np.asarray(Image.open(f)).copy(); n = len(K); q = P["near"]; g = q["size_m"] / n; X, Y = np.meshgrid(q["x"] + (np.arange(n) + .5) * g, q["y"] - (np.arange(n) + .5) * g); on = shapely.contains_xy(CREST.buffer(110, cap_style=2), X, Y); p = shapely.points(X[on], Y[on]); s = shapely.line_locate_point(CREST, p); c = shapely.line_interpolate_point(CREST, s); east = X[on] - shapely.get_x(c); d = shapely.distance(p, c); w = woods.wet(X[on], Y[on])
-    k = K[on]; k = np.where((east > 0) & (w < 1) & (d > 5) & (d < 62), 6, np.where((east > 0) & (w < 1), 0, np.where((east <= 0) & (d < 105) & (k != 2), 1, k))); K[on] = k; meadow = (K != 2) & (K != 6) & (K > 0); K[meadow] = 1; e_ = woods.wet(X.ravel(), Y.ravel()).reshape(X.shape); K[meadow & (e_ > -26) & ~shapely.contains_xy(CREST.buffer(125), X, Y) & (Y > 2120)] = 2; K[meadow & (e_ > -26) & (X > -1370) & (Y < 2120)] = 2; bare = shapely.contains_xy(shapely.Polygon([(-1640, 1960), (-1560, 1930), (-1500, 2010), (-1475, 2060), (-1545, 2110), (-1620, 2090)]), X, Y) & (K != 2); K[bare] = 4; K[(K == 1) & shapely.contains_xy(BRUSH, X, Y)] = 2; lots = shapely.union_all([a['g'] for a in load('infrastructure') if a['class'] == 'parking' and a['g'].area > 1]); K[shapely.contains_xy(lots, X, Y) | shapely.contains_xy(shapely.Polygon(TOWER_LOT[1:4] + TOWER_LOT[9:]), X, Y)] = 3; Image.fromarray(K).save(f, optimize=True)
+    k = K[on]; k = np.where((east > 0) & (w < 1) & (d > 5) & (d < 62), 6, np.where((east > 0) & (w < 1), 0, np.where((east <= 0) & (d < 105) & (k != 2), 1, k))); K[on] = k; meadow = (K != 2) & (K != 6) & (K > 0); K[meadow] = 1 if PLACE == 'cr24' else 2; e_ = woods.wet(X.ravel(), Y.ravel()).reshape(X.shape); K[meadow & (e_ > -26) & ~shapely.contains_xy(CREST.buffer(125), X, Y) & ((Y > 2120) | (Y < 1930) | (X > -1370) | (X < -1660))] = 2; bare = shapely.contains_xy(shapely.Polygon([(-1640, 1960), (-1560, 1930), (-1500, 2010), (-1475, 2060), (-1545, 2110), (-1620, 2090)]), X, Y) & (K != 2); K[bare] = 4; K[(K == 1) & shapely.contains_xy(BRUSH, X, Y)] = 2; lots = shapely.union_all([a['g'] for a in load('infrastructure') if a['class'] == 'parking' and a['g'].area > 1]); K[shapely.contains_xy(lots, X, Y) | shapely.contains_xy(shapely.Polygon(TOWER_LOT[1:4] + TOWER_LOT[9:]), X, Y)] = 3; Image.fromarray(K).save(f, optimize=True)
 
 
-BRUSH = shapely.Point(-1345, 1765).buffer(98)
+BRUSH = shapely.Point(-1345, 1765).buffer(98 if PLACE == 'cr24' else .1)
 PAVED = shapely.union_all([g.buffer(2.5) for g in woods.paths.make()[0]])
-UNDER = shapely.Point(-1340, 1957).buffer(44)
+UNDER = shapely.Point(-1340, 1957).buffer(44) if PLACE == 'cr24' else shapely.Point(-1139, 1477).buffer(115)      # where he looked straight down on the crowns
 CANAL = [(-1693, 2521.5), (-1693, 2530), (-1745, 2534), (-1748, 2537.5), (-1950, 2552), (-2060, 2561), (-2060, 2545), (-1950, 2536), (-1748, 2520.5), (-1744, 2523)]
 
 
-def lake(people=True, crowd=1., colors=None, seed=3):
-    """Everything both stories share. crowd: how full the parking lot is."""
-    line = shore(); kinds(); r = np.random.default_rng(seed)
+def lake(crowd=1., colors=None, seed=3, dam=True):
+    """The forest and the shore, and the dam with the boat ramp where they are in view."""
+    line = shore(); kinds(); r = np.random.default_rng(seed); dam and works(r, crowd)
+    woods.grow(clear=[TOWER_LOT, UNDER.exterior.coords], extra=planted(line, r, colors or {"gold": 4, "amber": 4, "rust": 4, "red": 1.6, "brown": 4, "olive": 4, "moss": 2})); woods.reach_out(clear=[TOWER_LOT, UNDER.exterior.coords, CREST.buffer(118).exterior.coords, shapely.Polygon(CANAL).buffer(14).exterior.coords]); woods.save()
+
+
+def works(r, crowd):
+    """The dam, its tower, the boat ramp and the parking lots. crowd: how full those are."""
     GONE.append([*map(float, TOWER_AT), 9]); world("intake", tower_and_bridge(), longest=6, n=24); s0 = 118
     for k, side in enumerate((-4.3, 4.3)): world(f"crest-{k}", crest_rail(side, s0, CREST.length - 4), n=8)
     one("dock", -1395.2, 2047.6, LAKE, 0, dock(), dock(False), front=70.0)
@@ -181,7 +190,6 @@ def lake(people=True, crowd=1., colors=None, seed=3):
     for k, c in enumerate((WHITE, RED, DARK)): many(f"pickup-{k}", pk[k], pickup(c), pickup(c, False), n=24); many(f"trailer-{k}", tr[k], trailer(k), trailer(k, False), n=16)
     short = [(-1399 - 3.05 * i * .55, 1979.5 + 3.05 * i * .84, 303) for i in range(7)]; more = [(-1531.6, 2036 + 5.6 * i, 262) for i in range(11)] + [(-1886, 2382.5, 4), (-1868, 2384, 4), (-1846, 2385.4, 184), (-1762, 2384, 4), (-1970, 2442, 125), (-1033, 3141, 70), (-835, 3131, 100), (-822, 3114, 170), (-1196, 3127, 50)]; V = [p for p in short + more if r.random() < .55 * crowd + .1]
     for k, c in enumerate((WHITE, DARK, SILVER)): many(f"wagon-{k}", [(x, y, w, 1.06, .04) for x, y, w in V[k::3]], car(c), car(c, False), n=24)
-    woods.grow(clear=[TOWER_LOT, UNDER.exterior.coords], extra=planted(line, r, colors or {"gold": 4, "amber": 4, "rust": 4, "red": 1.6, "brown": 4, "olive": 4, "moss": 2})); woods.reach_out(clear=[TOWER_LOT, UNDER.exterior.coords, CREST.buffer(118).exterior.coords, shapely.Polygon(CANAL).buffer(14).exterior.coords]); woods.save()
 
 
 TOWER_LOT = [(-1463, 1993), (-1459, 1981), (-1413, 1951), (-1390, 1955), (-1378, 1970), (-1388, 2014), (-1396, 2046), (-1404, 2048), (-1420, 2028), (-1437, 2027), (-1452, 2015)]
