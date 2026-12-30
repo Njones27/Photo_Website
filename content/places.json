@@ -484,40 +484,50 @@
   "bytes": 7014400,
   "sha256": "88e86482f1c7c554cc4fdb9636e63d536d3259b395915d647bddec026292a3e8"
  },
+ "seafair-models/c328b7ec": {
+  "file": "seafair-models-c328b7ec.tar",
+  "bytes": 3543040,
+  "sha256": "3acedfc3e560700e4a2e3f9f44bf2997eb1aaa580e460e2126994f964a994886"
+ },
+ "seafair/96a60d93": {
+  "file": "seafair-96a60d93.tar",
+  "bytes": 7505920,
+  "sha256": "b5434d896fc613c43f7a20d08182ee331c954758fa1438f8d597cd92f3101657"
+ },
  "seafair/a2663215": {
   "file": "seafair-a2663215.tar",
   "bytes": 8752640,
   "sha256": "aea09a0b1366712090bf294f6be61189528ce32eeb1cf95038267b39a880b74e"
  },
- "seattle-city-models/1b65387d": {
-  "file": "seattle-city-models-1b65387d.tar",
-  "bytes": 4014080,
-  "sha256": "96b61abe25eb59641835b16b1f7ae055d6bde98b1be63585c9ad1ad767252762"
+ "seattle-city-models/ed235fae": {
+  "file": "seattle-city-models-ed235fae.tar",
+  "bytes": 4157440,
+  "sha256": "bcf4d790784ed3845605a343771827acdd57b3486261238e133dceafe3808c63"
  },
  "seattle-lake-models/a94e4c92": {
   "file": "seattle-lake-models-a94e4c92.tar",
   "bytes": 2867200,
   "sha256": "a65e0a01bb543a3b39c9626c93bda1d9b5e87f0cf0ca2daad4ba0dcf4238999d"
  },
- "seattle-summer-models/95781f1e": {
-  "file": "seattle-summer-models-95781f1e.tar",
+ "seattle-summer-models/2b9fe934": {
+  "file": "seattle-summer-models-2b9fe934.tar",
   "bytes": 3450880,
-  "sha256": "57bfd12aa411bc740f0671d8ddaa07ba810021f495fd718b2e568045e1703e36"
+  "sha256": "eb2bcca54c7122a503eba87cfde36c94b9d3af4a3184441a968428f90fb66cf5"
  },
- "seattle-wa-summer-2025/d0036ff9": {
-  "file": "seattle-wa-summer-2025-d0036ff9.tar",
-  "bytes": 7178240,
-  "sha256": "1afd090259917ce3dcbf733f2e31f255b88be69f3b77b8cc19e0956d1cc86d6f"
+ "seattle-wa-summer-2025/222c6ebc": {
+  "file": "seattle-wa-summer-2025-222c6ebc.tar",
+  "bytes": 7168000,
+  "sha256": "1e6dca227715382c665e8e64a3f4fc3f388947e35b4af69fc7d84655e5fddbc3"
  },
  "seattle-wa-summer-2025/f9de7cb3": {
   "file": "seattle-wa-summer-2025-f9de7cb3.tar",
   "bytes": 8084992,
   "sha256": "d0b3501325f0b85aabac68bd779112da03a39bce70ace2eb397959366a0f4a46"
  },
- "seattle/3afcd656": {
-  "file": "seattle-3afcd656.tar",
+ "seattle/af4327a5": {
+  "file": "seattle-af4327a5.tar",
   "bytes": 7198720,
-  "sha256": "ada26826adefaf434e821986c510a84b1f67e9a4bcb57c24b311337292a7b566"
+  "sha256": "91c67ee0b8b2e54a43b11a0a44e4429df34b2f3189990c4fa93a71e7c3722349"
  },
  "seattle/be5c4820": {
   "file": "seattle-be5c4820.tar",
