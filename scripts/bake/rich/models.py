@@ -26,44 +26,6 @@ def half_ring(m, c, u, r, thick, n, mat, sag=1.):
         up = np.array([0, 0, thick]); o = out * thick; m.face([tuple(a - up), tuple(b - up), tuple(b + o), tuple(a + o)], mat); m.face([tuple(a + o), tuple(b + o), tuple(b + up), tuple(a + up)], mat)
 
 
-def seated(z0, faces):
-    """The seated Lincoln, 5.8 m high, facing east: a drawing in balls and rods, melted together the way clay is."""
-    bpy.ops.object.select_all(action="DESELECT"); parts = []
-    def ball(c, r, turn=(0, 0, 0)): bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=14, location=c); o = bpy.context.object; o.scale = r; o.rotation_euler = turn; parts.append(o)
-    def rod(a, b, r0, r1, flat=1.):
-        a, b = Vector(a), Vector(b); bpy.ops.mesh.primitive_cone_add(vertices=20, radius1=r0, radius2=r1, depth=(b - a).length, location=(a + b) / 2); o = bpy.context.object; o.rotation_mode = "QUATERNION"; o.rotation_quaternion = (b - a).to_track_quat("Z", "Y"); o.scale = (1, flat, 1); parts.append(o); ball(a, (r0,) * 3); ball(b, (r1,) * 3)
-    def block(x0, x1, y0, y1, h0, h1): bpy.ops.mesh.primitive_cube_add(size=1, location=((x0 + x1) / 2, (y0 + y1) / 2, (h0 + h1) / 2)); o = bpy.context.object; o.scale = (x1 - x0, y1 - y0, h1 - h0); parts.append(o)
-    # the chair: a seat, a high back with cloth thrown over it, and arms that end in bundles of rods
-    block(-9.0, -6.6, -1.5, 1.5, 0, 1.35); block(-9.25, -8.75, -1.5, 1.5, 0, 4.0); rod((-9.0, -1.5, 4.0), (-9.0, 1.5, 4.0), .27, .27)
-    for k in range(9): y = -1.4 + k * .35; rod((-8.72, y, 4.0), (-8.74, y + .05, 1.4), .09, .13)
-    for s_ in (-1, 1):
-        block(-9.0, -6.3, s_ * 1.72 - .24, s_ * 1.72 + .24, 0, 2.0); block(-9.0, -6.1, s_ * 1.72 - .34, s_ * 1.72 + .34, 2.0, 2.26)
-        for k in range(10): a = TAU * k / 10; rod((-6.25 + .27 * math.cos(a), s_ * 1.72 + .27 * math.sin(a), 0), (-6.25 + .27 * math.cos(a), s_ * 1.72 + .27 * math.sin(a), 2.0), .10, .10)
-        for h in (.35, 1.05, 1.72): bpy.ops.mesh.primitive_torus_add(location=(-6.25, s_ * 1.72, h), major_radius=.36, minor_radius=.06, major_segments=20, minor_segments=8); parts.append(bpy.context.object)
-        # legs, boots and the skirts of the coat
-        fwd = .28 if s_ < 0 else -.12; knee = (-5.95 + fwd * .4, s_ * .66, 2.18); foot = (-5.75 + fwd, s_ * .72, .42); rod((-7.9, s_ * .55, 1.85), knee, .56, .40); rod(knee, (foot[0], foot[1], .62), .37, .31); rod((foot[0], foot[1], .62), foot, .33, .29); rod((foot[0] - .12, foot[1], .22), (foot[0] + .62, foot[1] + s_ * .07, .15), .23, .17); rod((-7.3, s_ * .98, 2.05), (-6.35, s_ * 1.02, 1.86), .30, .16); rod((-7.3, s_ * .30, 2.42), (-6.5, s_ * .62, 2.52), .20, .10)
-        for k in range(5): rod((-7.6 + k * .32, s_ * (1.06 + .03 * k), 1.75), (-7.55 + k * .30, s_ * (1.20 + .04 * (k % 2)), .55 + .1 * k), .17, .13)
-        # shoulders, arms along the chair, hands: one closed, one open
-        shoulder = (-8.08, s_ * .93, 3.98); elbow = (-7.72, s_ * 1.62, 2.86); wrist = (-6.45, s_ * 1.66, 2.62); rod(shoulder, elbow, .40, .33); rod(elbow, wrist, .33, .23); [rod((-7.72 - .30 * q, s_ * (1.42 - .5 * q), 3.05 + 1.0 * q), (-7.45 - .30 * q, s_ * (1.72 - .55 * q), 2.80 + 1.0 * q), .07, .05) for q in (0, .22, .42, .7)]; rod((-6.62, s_ * 1.66, 2.62), (-6.50, s_ * 1.66, 2.61), .29, .29); rod(wrist, (-6.2, s_ * 1.66, 2.58), .19, .19)
-        if s_ > 0: ball((-5.95, 1.66, 2.55), (.27, .24, .23))
-        else:
-            ball((-6.0, -1.66, 2.54), (.27, .24, .14))
-            for k in range(4): rod((-5.85, -1.82 + k * .11, 2.55), (-5.52, -1.85 + k * .12, 2.36), .062, .05)
-        rod((-7.36, s_ * .22, 4.12), (-7.10, s_ * .40, 3.0), .13, .15); rod((-7.10, s_ * .40, 3.0), (-6.95, s_ * .62, 2.25), .15, .13); rod((-7.40, s_ * .50, 4.05), (-7.05, s_ * .62, 2.9), .09, .12); [rod((-7.0 + .5 * q, s_ * (.25 + .1 * q), 2.32 - .05 * q), (-6.6 + .5 * q, s_ * (.95 - .05 * q), 2.36), .07, .05) for q in (0, .6, 1.3)]; [rod((-5.95 + .35 * s_ * -.2 + .03 * q, s_ * (.40 + .13 * q), 1.95), (-5.62 - .02 * q, s_ * (.60 + .08 * q), .62), .07, .10) for q in range(4)]                                    # the open edge of the coat
-        ball((-7.63, s_ * .30, 4.25), (.16, .22, .26), (0, 0, s_ * .4))
-    rod((-8.2, 0, 1.9), (-8.12, 0, 3.0), .98, .92, 1.); rod((-8.12, 0, 3.0), (-8.12, 0, 3.3), .92, .84); ball((-8.1, 0, 3.92), (.68, 1.10, .50)); rod((-7.30, 0, 3.75), (-7.02, 0, 2.6), .22, .30); rod((-8.05, 0, 4.3), (-7.93, 0, 4.8), .33, .29); ball((-7.55, 0, 4.36), (.12, .20, .10))
-    # the head, bent a little forward: skull, brow, long cheeks, nose, beard along the jaw, ears and parted hair
-    H_ = Vector((-7.86, 0, 5.12)); at = lambda x, y, z: (H_.x + x * 1.16, H_.y + y * 1.16, H_.z + z * 1.16); ball0 = ball; ball = lambda c, r, turn=(0, 0, 0): ball0(c, tuple(v * 1.16 for v in r), turn); ball(at(-.05, 0, .14), (.43, .345, .40)); ball(at(.06, 0, -.10), (.34, .29, .42)); ball(at(.17, 0, -.42), (.21, .21, .17)); ball(at(.09, 0, -.36), (.27, .285, .17)); rod(at(.36, 0, .10), at(.455, 0, -.115), .045, .072); ball(at(.33, 0, -.25), (.075, .125, .035)); ball(at(.33, 0, -.30), (.07, .10, .035)); rod(at(.315, -.20, .135), at(.315, .20, .135), .062, .062)
-    for s_ in (-1, 1):
-        ball(at(.27, s_ * .19, -.09), (.10, .085, .09)); ball(at(-.04, s_ * .335, -.03), (.085, .045, .13)); rod(at(-.02, s_ * .29, -.16), at(.12, s_ * .20, -.42), .075, .085); ball(at(.31, s_ * .125, .045), (.05, .06, .03))
-        ball(at(-.02, s_ * .13, .30), (.38, .25, .24), (s_ * -.35, 0, 0)); ball(at(.24, s_ * .22, .27), (.13, .12, .15)); ball(at(.02, s_ * .30, .12), (.24, .09, .20))
-        ball(at(-.20, s_ * .27, -.05), (.20, .12, .26))
-    me = None; bpy.ops.object.select_all(action="DESELECT")
-    for o in parts: o.select_set(True)
-    bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); bpy.ops.object.join(); o = bpy.context.object
-    r = o.modifiers.new("melt", "REMESH"); r.mode = "VOXEL"; r.voxel_size = .034; r.use_smooth_shade = True; q = o.modifiers.new("soften", "SMOOTH"); q.factor = .5; q.iterations = 2; t = bpy.data.textures.new("folds", "CLOUDS"); t.noise_scale = .42; w = o.modifiers.new("folds", "DISPLACE"); w.texture = t; w.strength = .10; w.mid_level = .5; g = o.vertex_groups.new(name="cloth"); bpy.ops.object.modifier_apply(modifier="melt"); bpy.ops.object.modifier_apply(modifier="soften"); w.vertex_group = "cloth"; g.add([v.index for v in o.data.vertices if v.co.z < 4.35 and abs(v.co.y) < 1.5 and v.co.x > -8.6 and v.co.z > .45], 1, "REPLACE"); d = o.modifiers.new("fewer", "DECIMATE"); d.ratio = min(1, faces / (len(o.data.polygons) * 2)); o.data.transform(Matrix.Translation((0, 0, z0))); return o
-
-
 def lincoln(fine=True):
     """Lincoln Memorial: 36 fluted columns 13.4 m high around a hall, with its frieze, garlands and stairs. Front to the east."""
     m = Mesh(); F = 7.3; steps = 3
@@ -89,14 +51,12 @@ def lincoln(fine=True):
     for (x0, y0), u, L, n in (((13.4, -22.4), (0, 1, 0), 44.8, 14), ((13.4, 22.4), (-1, 0, 0), 26.8, 8), ((-13.4, 22.4), (0, -1, 0), 44.8, 14), ((-13.4, -22.4), (1, 0, 0), 26.8, 8)):
         for k in range(n): s = (k + .5) * L / n; half_ring(m, (x0 + u[0] * s, y0 + u[1] * s, 27.9), np.array(u, float), L / n * .42, .24, 8 if fine else 4, MARBLE, .72)
     for y in (-20.5, 20.5): m.box(-12.5, 12.5, min(y, y * .95), max(y, y * .95), F, 20.7, MARBLE)
-    m.box(-12.5, -11.5, -20.5, 20.5, F, 20.7, MARBLE); m.face([(-11.45, -9.2, F), (-11.45, 9.2, F), (-11.45, 9.2, 20.2), (-11.45, -9.2, 20.2)], LAMPLIT); m.face([(-11.4, -9.2, F + .03), (11.4, -9.2, F + .03), (11.4, 9.2, F + .03), (-11.4, 9.2, F + .03)], HONED)
-    for y in (-9.2, 9.2): f = [(-11.4, y, F), (11.4, y, F), (11.4, y, 20.2), (-11.4, y, 20.2)]; m.face(f if y > 0 else f[::-1], LAMPLIT)
+    m.box(-12.5, -11.5, -20.5, 20.5, F, 20.7, MARBLE); m.face([(-11.45, -9.2, F), (-11.45, 9.2, F), (-11.45, 9.2, 20.2), (-11.45, -9.2, 20.2)], BLACK)      # the hall lies in the dark, so the statue in it is left out
+    for x0, x1, mat in ((-11.4, 7.5, BLACK), (7.5, 11.4, HONED)): m.face([(x0, -9.2, F + .03), (x1, -9.2, F + .03), (x1, 9.2, F + .03), (x0, 9.2, F + .03)], mat)
+    for y in (-9.2, 9.2): f = [(-11.4, y, F), (11.4, y, F), (11.4, y, 20.2), (-11.4, y, 20.2)]; m.face(f if y > 0 else f[::-1], BLACK)
     for a, b in ((-20.5, -6.7), (6.7, 20.5)): m.box(11.5, 12.5, a, b, F, 20.7, MARBLE)
-    m.box(-11.5, 11.5, -19.5, 19.5, 20.2, 20.7, WARM, bottom=True); m.box(-3, 1, -3, 3, 20.0, 20.2, LAMP, bottom=True)
+    m.box(-11.5, 11.5, -19.5, 19.5, 20.2, 20.7, BLACK, bottom=True)
     for y in (-3.1, 3.1): fluted(m, 10.8, y, .95, F, 20.2, MARBLE, 12, 1)
-    # Lincoln in his chair
-    m.box(-9.7, -4.3, -2.6, 2.6, F, F + .35, LAMPLIT); m.box(-9.5, -4.6, -2.35, 2.35, F + .35, F + 2.8, LAMPLIT); m.box(-9.7, -4.4, -2.55, 2.55, F + 2.8, F + 3.1, LAMPLIT, bottom=True)
-    from_blender(m, seated(F + 3.1, 9000 if fine else 1100), STATUE, 1.1)
     # two flights of stairs between stone cheeks, each with its tripod urn
     n = 26 if fine else 9; m.steps(20.4, 34, -11.6, 11.6, .6, F - .1, "E", n, WARM); m.steps(38, 50, -19, 19, -3, .6, "E", n // 2, WARM); m.box(33, 38.4, -19, 19, -3, .6, WARM)
     for s in (-1, 1):

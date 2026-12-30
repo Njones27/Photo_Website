@@ -14,7 +14,8 @@ for name,size,q in(('near-hd.webp',2048,44),('near.webp',1024,54)): out[name]=we
 tn=old['trees']['count']; b=heights(); b=b+out['place.bin'][len(b):]; body=len(b)-tn*10
 # trees planted by hand come first, so that a phone has them too
 PLANTS=json.load(open(W+'/plants.json')); ox,oy=old['trees']['origin']; T=[b[body+k*10:body+k*10+10] for k in range(tn)]; GARDEN=shapely.union_all([shapely.Polygon(q) for q in PLANTS['clear']]); clear=lambda r:(lambda x,y:not GARDEN.contains(shapely.Point(x,y)) and all(np.hypot(x-g[0],y-g[1])>5 for g in PLANTS['grove']))(*(np.frombuffer(r[:4],'<i2')/4+[ox,oy]))
-T=[struct.pack('<hhHBBBB',round((x-ox)*4),round((y-oy)*4),round((z-old['trees']['z0'])*32),round(h*4),round(w*8),(k*7)&31,(2 if k%3 else 4)<<5|24) for k,(x,y,h,w,z) in enumerate(PLANTS['grove'])]+[r for r in T if clear(r)]; T=T[:tn]; assert len(T)==tn or not T; b=out['place.bin']=b[:body]+b''.join(T); tn=len(T)
+# (the count stays as it was: where more were cleared than planted, the last few are listed twice)
+T=[struct.pack('<hhHBBBB',round((x-ox)*4),round((y-oy)*4),round((z-old['trees']['z0'])*32),round(h*4),round(w*8),(k*7)&31,(2 if k%3 else 4)<<5|24) for k,(x,y,h,w,z) in enumerate(PLANTS['grove'])]+[r for r in T if clear(r)]; T=T[:tn]; T+=T[len(T)-tn:] if len(T)<tn else []; b=out['place.bin']=b[:body]+b''.join(T); tn=len(T)
 out['place-lite.bin']=b[:body+lite['trees']*10]
 # buildings: drop those replaced, keep order (most visible first)
 B=out['buildings.bin']; recs=[]; o=0
