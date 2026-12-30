@@ -437,21 +437,32 @@ export const trail = {
 export const jets = {
   how: { side: 2 },
   vertexShader: /* glsl */`in vec4 aN, aC; out vec3 vM, vN, vL, vRel; out float vOpen; flat out vec4 vC; void main() { vM = position; vL = aN.xyz; vOpen = aN.w; vC = aC; vN = mat3(modelMatrix) * aN.xyz; vec4 w = modelMatrix * vec4(position, 1.); vRel = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: /* glsl */`in vec3 vM, vN, vL, vRel; in float vOpen; flat in vec4 vC; uniform sampler2D uSkin; uniform float uSkinned; uniform vec3 uGrade;
-    void main() { vec3 N = normalize(vN), V = normalize(vRel), L = normalize(vL), base = vC.rgb * vC.rgb; if (dot(N, V) > 0.) N = -N; int kind = int(vC.a * 255. + .5); float rough = .34, shine = .05, open_ = .45 + .55 * vOpen; vec3 tint = vec3(1.), hot = vec3(0.);
-      if (kind == 30 && uSkinned > .5) { // three views of the skin in one picture: from above, below and the side
+  fragmentShader: /* glsl */`in vec3 vM, vN, vL, vRel; in float vOpen; flat in vec4 vC; uniform sampler2D uSkin; uniform float uSkinned; uniform vec3 uGrade; uniform vec4 uPaint, uHull, uNumber, uPipe; uniform vec3 uTail;
+    /** The painted skin at this point: four views under each other, see aircraft.py. */
+    vec3 paintAt(vec3 L) {
+      float s = uTail.x - vM.y, all = 4. * uHull.y + 2. * uHull.w + uTail.y; vec3 far = fwidth(vM); float lod = log2(max(max(far.x, max(far.y, far.z)) * float(textureSize(uSkin, 0).x) / uHull.x, 1e-4)) - .4; vec2 at; bool side = abs(L.x) > .72;
+      if (side) { bool right_ = L.x > 0.; at = vec2(right_ ? uHull.x - s : s, 4. * uHull.y + (right_ ? uHull.w : 0.) + uHull.z - vM.z);
+        if (uNumber.w > .5) { vec2 b = vec2(s - uNumber.x, uNumber.y - vM.z) / uNumber.z; b.x = right_ ? .5 - b.x : .5 + b.x; b.y += .5; if (b.x > 0. && b.x < 1. && b.y > 0. && b.y < 1.) at = vec2(uNumber.w - 1. + b.x, b.y) * uNumber.z + vec2(0., all - uTail.y); } }
+      else at = vec2(s, L.z < 0. ? 3. * uHull.y + vM.x : uHull.y - vM.x);
+      vec3 c = textureLod(uSkin, vec2(at.x / uHull.x, at.y / all), clamp(lod, 0., 8.)).rgb; return c * c; }
+    void main() { vec3 N = normalize(vN), V = normalize(vRel), L = normalize(vL), base = vC.rgb * vC.rgb; if (dot(N, V) > 0.) N = -N; int kind = int(vC.a * 255. + .5); float rough = .34, shine = .05, open_ = .45 + .55 * vOpen; vec3 tint = vec3(1.), hot = vec3(0.); vec3 q = vM; float burn = 1.; if (uPaint.x > .5) { q = vec3(abs(vM.x) - uPipe.x, vM.y - uPipe.y - 7.3, vM.z - uPipe.z); q.xz *= .585 / uPipe.w; burn = uTail.z; }
+      if (kind == 30 && uPaint.x > .5) { // glossy, dull or bare metal, as the aircraft is
+        base = paintAt(L); float gray_ = 1. - smoothstep(.06, .22, (max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b))) / max(max(base.r, max(base.g, base.b)), .02)), metal = uPaint.z * gray_; rough = mix(mix(.62, .12, uPaint.y), .22, metal); shine = mix(mix(.035, .055, uPaint.y), .55, metal); tint = mix(vec3(1.), base * 1.5, metal); base *= 1. - .55 * metal; base *= .93 + .14 * texture(uNoise, vM.yx * .11 + vM.z * .07).a; }
+      else if (kind == 31 && uPaint.x > .5 && uPaint.w < .5) { base = paintAt(L) * .55; rough = .04; shine = .075; } // clear glass over whoever sits inside
+      else if (kind == 30 && uSkinned > .5) { // three views of the skin in one picture: from above, below and the side
         vec2 at = vec2((7.85 - vM.y) / 15.7, abs(vM.x) / 5.35 / 3.); if (abs(L.x) > .72) at.y = 2. / 3. + clamp(1.9 - vM.z, 0., 5.3) / 5.35 / 3.; else if (L.z < 0.) at.y += 1. / 3.; vec3 s = texture(uSkin, at).rgb; float tone_ = (s.r - .5) * 2.; base *= clamp(1. + tone_ * 2.6, .25, 1.9) * (1. - .55 * s.b); base = mix(base, base * vec3(1.10, 1., .86), s.b);
         rough = mix(.62, .30, s.g * 1.6) + s.b * .2; shine = .09; vec2 d = vec2(dFdx(s.r), dFdy(s.r)); N = normalize(N - (d.x * normalize(dFdx(vRel)) + d.y * normalize(dFdy(vRel))) * 1.4); }                    // coated, with worn edges and seams that catch the light
       else if (kind == 31) { rough = .05; shine = .22; tint = vec3(1., .82, .52); }
-      else if (kind == 32) { float back = clamp((-5.85 - vM.y) / 1.5, 0., 1.), a = atan(vM.x, vM.z) * 15. / 6.2831853, leaf_ = abs(fract(a) - .5) * 2.; base = mix(mix(vec3(.21, .20, .19), vec3(.30, .20, .10), smoothstep(.05, .45, back)), vec3(.13, .11, .19), smoothstep(.45, .85, back)) * (1. - .6 * smoothstep(.90, .98, leaf_)) * (.75 + .5 * texture(uNoise, vec2(a * .31, vM.y * .5)).a); shine = .55; tint = base * 3.; rough = .36; hot = vec3(1., .22, .04) * .12 * smoothstep(.7, 1., back); }
-      else if (kind == 33) { float deep = clamp((vM.y + 7.3) / 1.2, 0., 1.), mid = 1. - smoothstep(0., .55, length(vM.xz)); base = vec3(.02); shine = 0.; hot = mix(vec3(1.4, .36, .06), vec3(2.6, 1.7, .9), deep * .7 + mid * .5) * (.35 + .9 * deep); }
+      else if (kind == 32) { float back = clamp((-5.85 - q.y) / 1.5, 0., 1.), a = atan(q.x, q.z) * 15. / 6.2831853, leaf_ = abs(fract(a) - .5) * 2.; base = mix(mix(vec3(.21, .20, .19), vec3(.30, .20, .10), smoothstep(.05, .45, back)), vec3(.13, .11, .19), smoothstep(.45, .85, back)) * (1. - .6 * smoothstep(.90, .98, leaf_)) * (.75 + .5 * texture(uNoise, vec2(a * .31, q.y * .5)).a); shine = .55; tint = base * 3.; rough = .36; hot = vec3(1., .22, .04) * .12 * smoothstep(.7, 1., back) * burn; }
+      else if (kind == 33) { float deep = clamp((q.y + 7.3) / 1.2, 0., 1.), mid = 1. - smoothstep(0., .55, length(q.xz)); base = vec3(.02); shine = 0.; hot = mix(vec3(1.4, .36, .06), vec3(2.6, 1.7, .9), deep * .7 + mid * .5) * (.35 + .9 * deep) * burn; }
       else if (kind == 34) { shine = 0.; open_ = .2; }
       else if (kind == 13 || kind == 5) { shine = .5; tint = base * 1.5; rough = .3; } else if (kind == 14) shine = .06; else if (kind == 15) hot = vec3(2.2, 1.9, 1.4);
       float sun = max(dot(N, uLight), 0.), up_ = N.y * .5 + .5; vec3 below = uAmbC * vec3(.30, .31, .25) + uSunC * .03, c = base * (uSunC * sun * smoothstep(.2, .6, vOpen) + mix(below, uAmbC, up_) * open_);
       vec3 R = reflect(V, N); float fr = shine + (1. - shine) * pow(1. - clamp(-dot(V, N), 0., 1.), 5.) * (1. - rough * .8); vec3 seen = mix(below * .5, pow(dome(normalize(vec3(R.x, max(R.y, .02), R.z)), rough * 7.), vec3(2.2)), smoothstep(-.12, .10, R.y)); c = c * (1. - fr) + seen * tint * fr * open_;
       vec3 H = normalize(uLight - V); float e = exp2(9. * (1. - rough)); c += uSunC * tint * sun * pow(max(dot(N, H), 0.), e) * shine * e * .08; outC = vec4(haze(tone(c) + hot, vRel), 1.); }`,
 };
-/** What an aircraft leaves in the air and the lights on it. aK: across, along, kind (1 landing light, 2 wingtip vapor, 3 exhaust, 4 fire, 5 glow of the engine, 6 red, 7 green, 8 white flash), strength. */
+/** What an aircraft leaves in the air and the lights on it. aK: across, along, kind (1 landing light, 2 wingtip vapor, 3 exhaust, 4 fire, 5 glow of the engine, 6 red, 7 green, 8 white flash,
+    10 a turning propeller, 11 and a part of the noise it starts at: show smoke, 12 vapor over the wings, 13 a flare, 14 its smoke, 15 the flame of a rocket), strength. */
 export const plumes = {
   how: { side: 2, transparent: true, depthWrite: false, premultipliedAlpha: true },
   vertexShader: /* glsl */`in vec4 aK; out vec4 vK; out vec3 vRel; void main() { vK = aK; vRel = position - cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
@@ -459,8 +470,12 @@ export const plumes = {
       if (kind == 2 || kind == 3) { float n = texture(uNoise, vec2(vK.y * 2.6 - uTime * .05, vK.x * .16 + .3)).a * .6 + texture(uNoise, vec2(vK.y * 8., vK.x * .3 + uTime * .02)).a * .4, e = 1. - vK.x * vK.x; // vapor and exhaust thin out behind
         a = smoothstep(.1, 1., e * (.45 + n)) * p * pow(1. - back, kind == 2 ? .9 : 1.6) * smoothstep(0., kind == 2 ? .012 : .05, vK.y); c = kind == 2 ? tone(vec3(.80) * (uSunC * .30 + uAmbC * .9)) : tone(vec3(.17, .15, .14) * (uSunC * .3 + uAmbC)); if (kind == 3) a *= .42; c = haze(c, vRel) * a; }
       else if (kind == 4) { float e = max(1. - vK.x * vK.x, 0.), beads = .55 + .45 * cos(vK.y * 26. - .5); vec3 fire = mix(vec3(1.5, .95, .55), vec3(.75, .26, .10), smoothstep(0., .6, vK.y)); c = fire * e * e * beads * pow(1. - back, 1.5) * p * .8 * (.9 + .1 * sin(uTime * 40.)); }
+      else if (kind == 10) { float d = length(vK.xy), t = atan(vK.y, vK.x), blade = pow(max(.5 + .5 * cos(t * p - uTime * 7.), 0.), 3.); a = smoothstep(1., .96, d) * smoothstep(.10, .20, d) * (.07 + .20 * blade * (1.2 - d)); vec3 paint = mix(vec3(.03), vec3(.75, .50, .03), smoothstep(.90, .93, d)); c = haze(tone(paint * (uSunC * .5 + uAmbC)), vRel) * a; }
+      else if (kind == 11 || kind == 12 || kind == 14) { float along = kind == 11 ? back * 14. - (vK.z - 11.) * 2.5 : vK.y * 1.7 - uTime * .3, n = texture(uNoise, vec2(along, vK.x * .22 + .3)).a * .55 + texture(uNoise, vec2(along * 3., vK.x * .45 + .1)).a * .45, e = max(1. - vK.x * vK.x, 0.); // white smoke in the sun, lumpy at its edges
+        float lit = clamp(.62 + .30 * vK.x * sign(uLight.y) + (n - .5) * 1.1, 0., 1.2); a = smoothstep(.10, .62, e * (.35 + 1.25 * n)) * p * (kind == 11 ? smoothstep(0., .006, back) * pow(1. - back, .8) * .92 : kind == 14 ? .62 * (1. - .5 * back) : .60 * smoothstep(0., .12, back) * pow(1. - back, 1.3)); c = haze(tone(vec3(.86) * (uSunC * .34 * lit + uAmbC * (.62 + .3 * lit))), vRel) * a; }
+      else if (kind == 15) { float e = max(1. - vK.x * vK.x, 0.), n = texture(uNoise, vec2(vK.y * 3. - uTime * 1.3, vK.x * .3)).a, f = 1. - back; c = mix(vec3(2.9, 1.5, .45), vec3(3.4, 2.9, 2.1), e * e * f) * pow(e, 1.4) * pow(f, .8) * (.65 + .7 * n) * p; a = clamp(e * f * .9, 0., 1.) * p; }
       else { float d = length(vK.xy), core = exp(-d * d * 26.), veil = pow(max(1. - d, 0.), 2.6); if (kind == 1) { float t = atan(vK.y, vK.x), star = pow(abs(cos(t * 4. + .3)), 60.) * max(1. - d, 0.) * .5 + pow(abs(cos(t * 7.)), 90.) * pow(max(1. - d, 0.), 2.) * .35; c = vec3(1.5, 1.25, .85) * (core * 2.6 + star * exp(-d * 2.) * 1.3 + veil * .20); }
-        else c = (kind == 5 ? vec3(1.1, .42, .12) : kind == 6 ? vec3(1.6, .12, .06) : kind == 7 ? vec3(.10, 1.3, .45) : kind == 9 ? vec3(1.2) : vec3(1.6)) * (core * (kind == 5 ? .7 : 1.8) + veil * (kind == 5 ? .34 : .25)); c *= p; }
+        else c = (kind == 5 ? vec3(1.1, .42, .12) : kind == 6 ? vec3(1.6, .12, .06) : kind == 7 ? vec3(.10, 1.3, .45) : kind == 9 ? vec3(1.2) : kind == 13 ? vec3(3.2, 2.1, 1.1) : vec3(1.6)) * (core * (kind == 5 ? .7 : 1.8) + veil * (kind == 5 ? .34 : .25)); c *= p; }
       outC = vec4(max(c, 0.), a); }`,
 };
 
