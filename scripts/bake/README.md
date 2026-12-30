@@ -185,6 +185,7 @@ Each place has up to three files, and `make.py` works without them:
 | `grade`, `grade_far` | `[red, green, blue, how vivid, contrast]`, a change to the pictures from the air, and to that of the land around the block. `ground.webp` needs a `quality` for it |
 | `wild` | 0 to 1: how much woods and fields keep the aerial photo instead of drawn ground. For places seen from high above |
 | `quality` | WebP quality of the pictures from the air, by file name. This is where most of the weight is |
+| `shore` | `[x1, y1, x2, y2]`, where the ground is brought to the edge of the drawn water |
 | `airfield`, `runways`, `rich`, `spots`, `place`, `credit` | see the table below. `rich` adds anything to the rich part, `spots` replaces the list of spots, `place` replaces other values of `place.json` |
 
 `kit.py` has: `one` (a landmark with a big and a small file), `many` (the same thing at many places), `world` (something drawn in the metres of the place), `rail`, `loft`, `sheet`, `slab`, `bridge`, `drawn` (a big building with real windows from its outline), `street_life`, `along`, `spread`, `open_view`, `GONE` and `AREAS` (where plain blocks make room), `z(x, y)` (the ground), `load(kind)` (the map). `models.py` has cars, lamps, benches, flags, hedges, stones, fountains and halls, and `meshes.py` the materials.
