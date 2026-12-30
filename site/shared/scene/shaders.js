@@ -143,8 +143,8 @@ export const pools = /* glsl */`in vec3 vM; in vec3 vRel; uniform vec2 uMirrorOn
 
 /** Woods too far away for single trees, from the picture from the air: crowns, and the colors of this fall by height and drift. */
 const CANOPY = /* glsl */`uniform vec4 uForest; uniform vec3 uFall;
-  vec3 canopy(vec3 c, vec2 m, float d) { if (uForest.x < .5 || uFall.x <= 0.) return c; float l = dot(c, vec3(.3, .6, .1)), wood = smoothstep(.56, .42, l) * smoothstep(200., 800., d), a = texture(uNoise, m / 61.).a, b = texture(uNoise, m / 23. + .3).a, e = texture(uNoise, m / 390.).b;
-    vec3 t = uFall * mix(vec3(.62, .84, .9), vec3(1.30, 1.05, .8), smoothstep(.3, .7, e * .5 + a * .5)) * (.12 + 1.15 * a + .75 * b); return mix(c, tone(t * (uSunC * .42 * smoothstep(.10, .42, l) + uAmbC * .55)) * mix(vec3(1.), uPhoto, .5) * mix(vec3(.62, .72, .95), vec3(1.), smoothstep(.15, .9, uSunC.x)), wood * .9); }`;
+  vec3 canopy(vec3 c, vec2 m, float d) { if (uForest.x < .5 || uFall.x <= 0.) return c; if (uForest.z > 1.5) { float f = texture(uNoise, m / 7.7).a, g = texture(uNoise, m / .61).a, q = texture(uNoise, m / 2.9 + .3).a; vec3 leaves = mix(vec3(.050, .030, .017), vec3(.170, .090, .040), f * .5 + q * .5) * (.45 + 1.1 * g) * mix(1., 1.6, smoothstep(.5, .68, texture(uNoise, m / 1.3).a)); c = mix(c, tone(leaves * (uSunC * .36 + uAmbC * .5)), smoothstep(700., 200., d)); } float l = dot(c, vec3(.3, .6, .1)), wood = smoothstep(.56, .42, l) * smoothstep(200., 800., d), a = texture(uNoise, m / 830.).a, b = texture(uNoise, m / 410. + .3).a, e = texture(uNoise, m / 2600.).b, side = .6 * smoothstep(.42, .08, abs(vRel.y) / length(vRel)); // from the side the crowns close up, and gaps between them do not show
+    vec3 t = uFall * mix(vec3(.62, .84, .9), vec3(1.30, 1.05, .8), smoothstep(.3, .7, e * .5 + a * .5)) * mix(mix(.10 + 1.9 * smoothstep(.34, .72, a) * (.4 + b), .78, smoothstep(1500., 5000., d) * .8 * step(1.5, uForest.z)), .95, side); return mix(c, tone(t * (uSunC * .42 * mix(smoothstep(.10, .42, l), .72, side) + uAmbC * .55)) * mix(vec3(1.), uPhoto, .5) * mix(vec3(.62, .72, .95), vec3(1.), smoothstep(.15, .9, uSunC.x)), wood * .9); }`;
 
 export const far = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMap; uniform vec3 uPhoto; ${CANOPY} uniform float uFarSize, uOpen; uniform vec3 uDeep, uDeep2;
   void main() { vec3 c = canopy(texture(uMap, vec2(vM.x, -vM.z) / uFarSize + .5).rgb * uPhoto, vec2(vM.x, -vM.z), length(vRel) * 100.);
@@ -175,7 +175,7 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
   int kindAt(vec2 m, vec3 c) {
     vec2 w = (vec2(texture(uNoise, m / 23.).a, texture(uNoise, m / 23. + .37).a) - .5) * 7. + (vec2(texture(uNoise, m / 4.7).a, texture(uNoise, m / 4.7 + .5).a) - .5) * 2.5, n = vec2(m.x + w.x - uBox.x, m.y + w.y - (uBox.y - uBox.z)) / max(uBox.z, 1.);
     int k = uBox.z > 0. && min(min(n.x, n.y), min(1. - n.x, 1. - n.y)) > 0. ? int(texture(uKind, n).r * 255. + .5) : 0;
-    if (k < 1 || k > 7) { float hi = max(c.r, max(c.g, c.b)), sat = (hi - min(c.r, min(c.g, c.b))) / (hi + .01); k = c.g > max(c.r * .98, c.b * 1.06) ? hi < .3 ? 2 : 1 : sat < .14 ? 6 : 4; }
+    if (k < 1 || k > 7) { float hi = max(c.r, max(c.g, c.b)), sat = (hi - min(c.r, min(c.g, c.b))) / (hi + .01); k = c.g > max(c.r * .98, c.b * 1.06) ? hi < .3 ? 2 : 1 : sat < .14 ? 6 : 4; if (uForest.z > 1.5) k = 2; }
     return k;
   }
   /** A material without a visible repeat: two shifted copies, mixed in soft patches. */
@@ -187,6 +187,8 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
   float band(float x, float at, float half_, float w) { return smoothstep(half_ + w, half_, abs(x - at)) * min(1., half_ * 3. / w); }
   ${LAWN}
   /** Clean lawn, asphalt, paving and shore in place of the aerial photo, lit by this scene's own sun and shadows. Returns display colors; k becomes the material it is made of. on: how much of it to use. */
+  /** Leaves on the ground, one by one, and tufts of dry grass between them. */
+  vec3 fallen(vec2 m) { float a = texture(uNoise, m / .37).a, b = texture(uNoise, m.yx / .53 + .3).a, g = texture(uNoise, m / 5.3).a * .6 + texture(uNoise, m / 1.7 + .2).a * .4; return mix(vec3(.45), mix(vec3(3.2, 2.5, 1.3), vec3(2.7, 1.5, .9), b), smoothstep(.44, .58, a)) * mix(vec3(1.), vec3(2.7, 2.9, 2.1), smoothstep(.46, .62, g)); }
   vec3 built(vec2 m, vec3 photo, float d, inout int k, out float on) {
     vec2 e = min(m - uWays.xy + vec2(0., uWays.w), uWays.xy + vec2(uWays.z, 0.) - m); on = smoothstep(0., 130., min(e.x, e.y)) * mix(.96, .62, smoothstep(900., 4600., d)); if (on <= 0.) return photo;
     vec3 soft = picture(m, 3.5); float wob = (texture(uNoise, m / 6.1).a - .5) * .12, px = fwidth(m.x) + fwidth(m.y); vec2 w = ways(m) + wob * vec2(.3, 1.); float aa = max(px * .6, .06);
@@ -200,11 +202,11 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
       if (known) { under_ = u_; yard = smoothstep(.22, .78, y_); } k = !known ? k : yard > .5 ? max(k, 3) : under_ > .5 ? 2 : 1; }
     bool field = m.x > uField.x && m.y > uField.y && m.x < uField.z && m.y < uField.w; float verge = max(w.x, w.y);
     if (field && k > 2) { k = 1; c = lawnAt(m, .5) * mix(vec3(1.02, 1., .95), vec3(.70, 1., .95), smoothstep(.4, .6, uLight.y)); }
-    { c *= .52 + .96 * tuft; c = mix(c, vec3(.175, .165, .072) * (.7 + .6 * tuft), smoothstep(.56, .70, texture(uNoise, m / 17. + .15).b * .6 + tuft * .4) * .55); if (uForest.z > .5) c *= vec3(.80, .88, .46); // tufts, and drier grass in patches
+    { c *= .52 + .96 * tuft; c = mix(c, vec3(.175, .165, .072) * (.7 + .6 * tuft), smoothstep(.56, .70, texture(uNoise, m / 17. + .15).b * .6 + tuft * .4) * .55); if (uForest.z > .5) { c *= vec3(.80, .88, .46); c = mix(vec3(dot(c, vec3(.3, .6, .1))) * vec3(.72, .70, .50), c, smoothstep(.15, .9, uSunC.x)); } // tufts, and drier grass in patches
       c *= 1. + .07 * smoothstep(-.25, .25, sin(dot(m, field ? vec2(.99, .08) : vec2(.34, .94)) * 1.55)) * smoothstep(-1.8, -3.8, verge) * smoothstep(1.2, .3, px);                             // the lanes of the mower
       c = mix(c, vec3(.155, .125, .085) * (.7 + .6 * small), smoothstep(-1.5, -.1, verge + (tuft - .5) * 2.6) * .7 * (1. - .6 * float(field))); }                                       // earth where people cut the corner
     if (field) c *= mix(vec3(1.), vec3(.80, 1., .92), smoothstep(.4, .6, uLight.y)); // mown grass is green by day
-    if (!field) { vec3 floor_ = mix(vec3(.060, .066, .028), vec3(.110, .100, .052), wear); if (uForest.x > .5) floor_ = mix(floor_, mix(vec3(.050, .030, .017), vec3(.150, .080, .036), wear * .5 + tuft * .5) * (.6 + .8 * texture(uNoise, m / .61).a), uForest.w); c = mix(c, floor_, smoothstep(.15, .95, under_ + (tuft - .5) * .5) * step(.001, under_)); }   // leaf litter under the trees
+    if (!field) { vec3 floor_ = mix(vec3(.060, .066, .028), vec3(.110, .100, .052), wear); if (uForest.x > .5) floor_ = mix(floor_, mix(vec3(.050, .030, .017), vec3(.150, .080, .036), wear * .5 + tuft * .5) * (.6 + .8 * texture(uNoise, m / .61).a) * mix(vec3(1.), fallen(m), smoothstep(260., 60., d)) * mix(vec3(.55, .80, 1.15), vec3(1.), smoothstep(.15, .9, uSunC.x)), uForest.w); c = mix(c, floor_, smoothstep(.15, .95, under_ + (tuft - .5) * .5) * step(.001, under_)); }   // leaf litter under the trees
     if (yard > 0. && !field) { vec3 bare = mix(vec3(.17, .16, .145), soft * soft * .9 + .05, .5) * (.75 + .5 * wear);                        // yards, building sites, gravel
       if (k == 3 && uForest.z > .5) bare = mix(vec3(.150, .146, .140), vec3(.225, .218, .205), wear) * (.72 + .5 * small);                          // an old parking lot
       else if (k == 6 && uForest.x > .5) bare = mix(vec3(.060, .072, .092), vec3(.125, .142, .170), wear * .6 + small * .4) * (.40 + 1.2 * texture(uNoise, m / 2.3).a) * (.62 + .75 * texture(uNoise, m / 7.7 + .4).a) * mix(1., .55 + .9 * texture(uNoise, m / .83).a, smoothstep(1.2, .3, px)); // gray stone on the face of a dam
@@ -240,7 +242,7 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
       mark = max(mark, band(as, 9., 3., ws) * band(near_, 330., 23., wt)); for (int j = 1; j < 4; j++) mark = max(mark, smoothstep(.25 + ws / 3., .25 - ws / 3., abs(fract((as - 5.) / 3.) - .5)) * step(5., as) * step(as, 5. + 3. * float(4 - j)) * band(near_, 152. * float(j) + (j > 1 ? 152. : 0.), 11., wt));
       c = mix(c, mix(r_, vec3(.60, .59, .56), mark * (.62 + .3 * small)), in_); road = max(road, in_); walk *= 1. - in_; }
     float shade = sunny(vM, vec3(0., 1., 0.)), under = 1. - .28 * smoothstep(.9, .2, shade) * (1. - max(yard, max(road, walk))); on = max(on, 0.);
-    on *= 1. - uWild * (k == 2 ? 1. : k == 1 ? .45 : .75) * (1. - max(road, walk)); // seen from high above, the aerial photo keeps its woods and fields
+    on *= 1. - uWild * (k == 2 ? 1. : k == 1 ? (uForest.x > .5 && (m.x < uBox.x || m.x > uBox.x + uBox.z || m.y > uBox.y || m.y < uBox.y - uBox.z) ? 1. : .45) : .75) * (1. - max(road, walk)); // seen from high above, the aerial photo keeps its woods and fields
     if (road > .5) k = 6; else if (walk > .5) k = 6; else if (shore > .5) k = 5;
     vec3 own_ = c; c *= (uSunC * (max(uLight.y, 0.) * 1.35 + .10) * mix(.25, 1., shade) + uAmbC * 1.25) * under;
     if (uCam > .5) { vec3 v = normalize(vRel), R = reflect(v, normalize(vec3((small - .5) * .16, 1., (mid - .5) * .16))); float hard = max(road, walk * .8), fr = pow(1. - min(abs(v.y), 1.), 5.); c += mix(around(R, .5), pow(skyAt(vec3(R.x, .3, R.z)), vec3(2.2)), smoothstep(40., 160., d)) * vec3(1.06, 1., .90) * (.012 + .11 * fr) * hard * (.30 + 1.3 * small * small) * mix(.55, 1., shade); } // stone and asphalt shine when seen at a low angle
@@ -253,7 +255,7 @@ export const ground = /* glsl */`in vec3 vM; in vec3 vRel; uniform sampler2D uMa
   /** The picture has a pixel for every half metre or two. Closer than that, the real material takes over the detail and the picture keeps the color. */
   float on_(vec2 m) { vec2 e = min(m - uWays.xy + vec2(0., uWays.w), uWays.xy + vec2(uWays.z, 0.) - m); return smoothstep(0., 130., min(e.x, e.y)); }
   vec3 underfoot(vec2 m, vec3 plain, float d) {
-    int made = 0; float on = 0.; plain *= uPhoto; if (uRich > .5 && uBox.z > 0.) { made = kindAt(m, picture(m, 3.)); vec3 w = made == 2 || on_(m) < .5 ? canopy(plain, m, d) : plain; vec3 b = built(m, plain, d, made, on); plain = mix(w, b, made == 2 && uForest.x > .5 && uFall.x > 0. ? on * smoothstep(1100., 550., d) : on); if (on < .05) made = 0; }
+    int made = 0; float on = 0.; plain *= uPhoto; if (uRich > .5 && uBox.z > 0.) { made = kindAt(m, picture(m, 3.)); vec3 w = made == 2 || on_(m) < .5 ? mix(plain, canopy(plain, m, d), mix(1., uGrow, uWild)) : plain; vec3 b = built(m, plain, d, made, on); plain = mix(w, b, made == 2 && uForest.x > .5 && uFall.x > 0. ? on * smoothstep(1100., 550., d) : on); if (on < .05) made = 0; if (made == 0 && uForest.z > 1.5) return plain; }
     float near = smoothstep(uReach.y, uReach.x, d); if (near <= 0.) return plain;
     float low = uLow01 * smoothstep(420., 40., d);
     vec2 wob = (texture(uNoise, m / 21.).ba - .5) * 3. + (texture(uNoise, m / 5.3 + .2).ba - .5) * 1.2;

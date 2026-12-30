@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: # side by side, because Direct3D without a graphics card is slow
-        places: ['show-golden,city-day', 'show-night,city-golden', 'show-wide', 'dc'] # dc is the place with every surface of the richer look
+        places: ['show-golden,city-day', 'show-night,city-golden', 'show-wide', 'dc', 'indianapolis-christmas-2024', 'rcshs-homecoming-2024'] # the last three are real places of the richer look: by day, with street light at night, and with a forest
     defaults:
       run:
         working-directory: site/shared/scene/dev
@@ -42,9 +42,9 @@ jobs:
           python fixtures.py
 
       - name: Get the real place
-        if: matrix.places == 'dc'
+        if: ${{ !startsWith(matrix.places, 'show') }}
         working-directory: .
-        run: node scripts/places.mjs fetch dc
+        run: node scripts/places.mjs fetch ${{ matrix.places }}
 
       - name: Draw every surface
         env:
