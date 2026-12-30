@@ -5,12 +5,12 @@ import os, sys
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates, minimum_filter1d
-from data import P, WORK
+from data import CFG, P, WORK
 
 ids, to, gain, vivid = sys.argv[1].split(","), sys.argv[2], *([float(v) for v in sys.argv[3:5]] + [1., 1.][len(sys.argv) - 3:]); W, H = 4096, 1024; e = np.radians(((np.arange(H)[::-1] + .5) / H) ** 2 * 90)[:, None]; az = 360 - (np.arange(W) + .5)[None] / W * 360
 total, weight = np.zeros((H, W, 3)), np.full((H, W, 1), 1e-6); means = []
 for i in ids:
-    s = next(s for s in P["spots"] if s["id"] == i); yaw = s["yaw"]; a = np.asarray(Image.open(f"{WORK}/photos/{s['photos'][0]}.jpg").convert("RGB").resize((1600, 900), Image.LANCZOS)).astype(float) / 255; h, w = a.shape[:2]; a = a ** 2.2; f = .5 / np.tan(np.radians(s["hfov"] / 2)); half = s["hfov"] / 2 * .985
+    s = next(s for s in P["spots"] if s["id"] == i); yaw = CFG.get("sky_at", {}).get(i, s["yaw"]); a = np.asarray(Image.open(f"{WORK}/photos/{s['photos'][0]}.jpg").convert("RGB").resize((1600, 900), Image.LANCZOS)).astype(float) / 255; h, w = a.shape[:2]; a = a ** 2.2; f = .5 / np.tan(np.radians(s["hfov"] / 2)); half = s["hfov"] / 2 * .985
     lum = gaussian_filter(a @ [.3, .6, .1], 1.5); dark = lum < .075; ridge = np.where(dark.any(0), dark.argmax(0), h - 1); ridge = np.maximum(minimum_filter1d(ridge, 9) - 14, 8)      # where the hills begin
     under = gaussian_filter(np.stack([a[max(0, r - 8):r, x].mean(0) for x, r in enumerate(ridge)]), (60, 0), mode="nearest"); y_ = np.arange(h)[:, None]; k = np.clip((y_ - ridge[None] + 40) / 40, 0, 1)[..., None]; a = a * (1 - k) + under[None] * k      # below them the lowest sky goes on
     d = (az - yaw + 540) % 360 - 180; m = np.abs((d / half + 1) % 4 - 2) - 1; q = np.radians(-m * half); p = np.radians(s["pitch"])                       # mirrored at the sides of the photo
