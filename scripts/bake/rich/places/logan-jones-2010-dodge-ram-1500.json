@@ -1,0 +1,73 @@
+{
+ "ways": [
+  -2500,
+  2500,
+  5000,
+  5000
+ ],
+ "phone": {
+  "trees": 26000,
+  "buildings": 6800
+ },
+ "quality": {
+  "ground-hd.webp": 44,
+  "ground.webp": 44,
+  "near-hd.webp": 50,
+  "near.webp": 52,
+  "far.webp": 55
+ },
+ "pixels": {
+  "near-hd.webp": 4096,
+  "near.webp": 2048
+ },
+ "crowns": [
+  [
+   1.45,
+   1.1
+  ],
+  [
+   1.15,
+   1
+  ]
+ ],
+ "wild": 1,
+ "sky_from": [
+  "kloppenheim_02_puresky",
+  253.4,
+  0,
+  0.085,
+  1.15,
+  3,
+  98,
+  0.3
+ ],
+ "sky": {
+  "deep": [
+   0.01,
+   0.014,
+   0.02
+  ],
+  "deep2": [
+   0.014,
+   0.02,
+   0.028
+  ],
+  "hazeKm": 11,
+  "windows": 0.75
+ },
+ "models": "high-dark",
+ "grade": [
+  0.62,
+  0.6,
+  0.52,
+  1.5,
+  2.1
+ ],
+ "grade_far": [
+  0.42,
+  0.4,
+  0.42,
+  0.45,
+  1.4
+ ]
+}
