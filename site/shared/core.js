@@ -44,12 +44,22 @@
   const pc = v => +(v * 100).toFixed(3) + '%';
   function thumbHTML(p, { square = false } = {}) {
     if (!p.thumb || !D.sheets) return `<img src="${src(p, 'sm')}" alt="" loading="lazy">`;
+    // width and height are needed: without them a waiting sheet is 0 high and lies outside its tile, and Safari never loads it
     // trim a pixel off each edge so rounding never shows a sliver of the neighbouring photo on the sheet
     const [n, x0, y0, w0, h0] = p.thumb, sh = D.sheets[n], x = x0 + 1, y = y0 + 1, w = w0 - 2, h = h0 - 2;
     const m = square ? Math.min(w, h) : 0, bw = square ? m : w, bh = square ? m : h;
     const ox = square ? x + (w - m) / 2 : x, oy = square ? y + (h - m) / 2 : y;
-    return `<span class="nj-thumb" style="aspect-ratio:${bw} / ${bh}"><img src="${sh.src}" alt="" loading="lazy" decoding="async" style="width:${pc(sh.w / bw)};left:${pc(-ox / bw)};top:${pc(-oy / bh)}"></span>`;
+    return `<span class="nj-thumb" style="aspect-ratio:${bw} / ${bh};--tint:${p.color.glow}"><img src="${sh.src}" width="${sh.w}" height="${sh.h}" alt="" loading="lazy" decoding="async" style="width:${pc(sh.w / bw)};left:${pc(-ox / bw)};top:${pc(-oy / bh)}"></span>`;
   }
+  // a picture whose download failed is asked for again after 1, 4 and 15 seconds, and whenever the connection comes back
+  const failed = new Map(), again = im => { const u = im.getAttribute('src'); if (!im.isConnected || !im.complete || im.naturalWidth || !u) return; im.removeAttribute('src'); im.src = u; }; // taken off first: Safari ignores an address it already has
+  addEventListener('error', e => {
+    const im = e.target; if (!(im instanceof HTMLImageElement) || !im.getAttribute('src')) return;
+    const n = failed.get(im) ?? 0; failed.set(im, n + 1);
+    if (n < 3) setTimeout(again, [1000, 4000, 15000][n], im);
+  }, true);
+  addEventListener('load', e => failed.delete(e.target), true);
+  addEventListener('online', () => { for (const im of [...failed.keys()]) { if (!im.isConnected) failed.delete(im); else { failed.set(im, 0); again(im); } } });
   const isPortrait = p => p.h > p.w;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
