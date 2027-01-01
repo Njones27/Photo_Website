@@ -1,12 +1,13 @@
-// Opens the site the way a phone does on its first visit, touches nothing, and adds up what it and its workers download. Fails over the limit.
+// Opens the site the way a phone does on its first visit, touches nothing, and adds up what it and its workers download. Fails over the limits:
+// one for what the visitor waits for, the page with its photos, and one for everything, with the 3D that is prepared quietly after that.
 //
-//   node scripts/check_weight.mjs https://dev.nathanjonesphoto.co 3      (address, limit in MB; default 3)
+//   node scripts/check_weight.mjs https://dev.nathanjonesphoto.co 3 7      (address, the two limits in MB; default 3 and 7)
 //
 // The deploy workflow runs it on each stage after a release. Needs Chrome (CHROME=/path/to/chrome) and no packages.
 import { chrome, wait } from '../site/shared/scene/dev/tools.mjs';
 
-const [address, limit = '3'] = process.argv.slice(2);
-if (!address || !(+limit > 0)) { console.error('Usage: node scripts/check_weight.mjs <address> [MB]'); process.exit(64); }
+const [address, limit = '3', limitAll = '7'] = process.argv.slice(2);
+if (!address || !(+limit > 0) || !(+limitAll > 0)) { console.error('Usage: node scripts/check_weight.mjs <address> [MB] [MB with the 3D]'); process.exit(64); }
 const QUIET = 4000, LONGEST = 60000; // done once nothing has been downloading for this long
 
 const browser = await chrome();
@@ -26,12 +27,13 @@ try {
   const url = new URL(address); url.searchParams.set('force', ''); await page.open(url.href);
   for (const from = Date.now(); Date.now() - from < LONGEST && (Date.now() - last < QUIET || [...files.values()].some((f) => f.open)); ) await wait(200);
 
-  const all = [...files.values()].sort((a, b) => b.bytes - a.bytes), mb = all.reduce((sum, f) => sum + f.bytes, 0) / 1e6;
+  const all = [...files.values()].sort((a, b) => b.bytes - a.bytes), size = (list) => list.reduce((sum, f) => sum + f.bytes, 0) / 1e6, quiet = (f) => /\/w\/(?!photos)[^/]+\/[^/]+\/|\/atlas(-[^/]*)?\/(wide|east|near)|\/tex(-[^/]*)?\//.test(new URL(f.url).pathname), total = size(all), mb = size(all.filter((f) => !quiet(f)));
   for (const f of all.slice(0, 15)) console.log(`${String(Math.round(f.bytes / 1000)).padStart(6)} KB  ${f.after?.toFixed(1) ?? '   '} s  ${f.url.replace(url.origin, '').slice(0, 110)}`);
   const photos = all.filter((f) => f.type === 'Image' && f.status === 200), cinematics = await page.run(`document.querySelector('#cine')?.getAttribute('aria-checked')`);
-  console.log(`${all.length} files, ${mb.toFixed(2)} MB before scrolling (limit ${limit} MB), Cinematics ${cinematics === 'true' ? 'on' : 'off'}`);
+  console.log(`${all.length} files before scrolling, ${mb.toFixed(2)} MB for the page (limit ${limit} MB), ${total.toFixed(2)} MB with the 3D (limit ${limitAll} MB), Cinematics ${cinematics === 'true' ? 'on' : 'off'}`);
   const wrong = [
     mb > +limit && `a first visit on a phone downloads ${mb.toFixed(2)} MB before scrolling, over the ${limit} MB limit`,
+    total > +limitAll && `a first visit on a phone downloads ${total.toFixed(2)} MB with the 3D, over the ${limitAll} MB limit`,
     !photos.length && 'the page showed no photo, so its size says nothing',
     cinematics !== 'true' && 'Cinematics did not start on, so its size says nothing',
     ...all.filter((f) => f.status >= 400).map((f) => `${f.url} answered ${f.status}`),

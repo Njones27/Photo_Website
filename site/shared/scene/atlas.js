@@ -5,7 +5,7 @@
 //
 // section: the tall part of the page, pin: what sticks to the screen in it, img: the cover photo filling the pin (object-fit: cover).
 // copy, block, map: the words over the photo, over the block and over the map. lights: [{ x, y, el }], a link for each light, with its km on the map (toKm in earth.js), placed here.
-// film: the same way out as pictures (film.js), shown from the first scroll until the 3D is ready. It is freed after that. Without one the photo simply stays that long.
+// film: the same way out as a clip (film.js), shown from the first scroll until the 3D is ready. It is freed after that. Without one the photo simply stays that long.
 // go: a promise; nothing of the 3D is downloaded or built before it. ground(x, y): the map's heights in km, for the lights while the film shows, or null as long as they are not here.
 // still(why): called when this device ends up without 3D. <html> gets the class atlas-live while the 3D is on screen.
 //
@@ -17,7 +17,7 @@ import { work } from './work.js';
 import { PACE, isPhone } from './settings.js';
 import { framingOut, out as outward } from './film.js';
 import { KM, R, heightsIn, nameBox, onEarth, placeNames } from './earth.js';
-const { PI } = Math, FADE = .5 /* seconds from the film to the 3D */, rad = d => d * PI / 180, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
+const { PI } = Math, FADE = .35 /* seconds from the film to the 3D */, rad = d => d * PI / 180, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, over = (a, b, v) => clamp((v - a) / (b - a));
 const root = document.documentElement, CATCHUP = 1.8; // screens a second
 
@@ -136,9 +136,9 @@ export function createAtlas({ canvas, film = null, go = Promise.resolve(), secti
     if (s.lights > 0) placeLights(s);
   }
   function placeLights(s) {
-    const real = ready && land && view, high = film && blend < 1 && ground(0, 0) !== null; if (!real && !high) return; // no view yet when the page was measured from further down
+    const real = ready && land && view, high = film?.ready && blend < 1 && ground(0, 0) !== null; if (!real && !high) return; // no view yet when the page was measured from further down
     const drawn = high && lights.map(l => film.toScreen(ex => onEarth(l.x, l.y, ground(l.x, l.y) * ex), s, box)), ex = real && land.u.uEx.value;
-    if (drawn && !real) names ??= placeNames(lights.map((l, i) => ({ ...film.toScreen(ex => onEarth(l.x, l.y, ground(l.x, l.y) * ex), { out: 1 }, box), w: l.el.querySelector('span').offsetWidth })), [14, 68, box.vw - 14, box.vh - 56]);
+    if (drawn && !real) names ??= placeNames(lights.map((l, i) => ({ ...film.toScreen(ex => onEarth(l.x, l.y, ground(l.x, l.y) * ex), { out: 1 }, box, true), w: l.el.querySelector('span').offsetWidth })), [14, 68, box.vw - 14, box.vh - 56]);
     lights.forEach((l, i) => { const p = real && toScreen(spot(l, ex)), q = drawn ? drawn[i] : p, f = real ? drawn ? blend : 1 : 0, x = f ? mix(q.x, p.x, f) : q.x, y = f ? mix(q.y, p.y, f) : q.y; l.el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`; l.el.dataset.side = real ? view.sides[i] : names[i]; });
   }
 
@@ -147,7 +147,7 @@ export function createAtlas({ canvas, film = null, go = Promise.resolve(), secti
     if (now - last < (calm && scrollY === ys ? PACE.idle : PACE.moving)) return wake();
     const gapT = (now - last) / 1000, dt = Math.min(.05, gapT || .016); last = now;
     const moving = ready || !!film?.ready && film.fits(box); // something to show behind the photo: the film, and then the 3D
-    if (ready && blend < 1) { blend = film && scrollY < box.top + section.offsetHeight ? Math.min(1, blend + dt / FADE) : 1; if (film) film.canvas.style.opacity = 1 - smooth(0, 1, blend); if (blend === 1) film?.free(); }
+    if (ready && blend < 1) { blend = film?.exact && scrollY < box.top + section.offsetHeight ? Math.min(1, blend + dt / FADE) : 1; if (film) film.canvas.style.opacity = 1 - smooth(0, 1, blend); if (blend === 1) film?.free(); }
     const target = moving ? scrollY : box.top, gap = target - ys; // until then the photo simply stays
     if (!moving && scrollY > box.top + box.vh * .3) { waited += dt; if (waited > 14) return giveUp('took too long to load'); }
     stood = ready && !gap && fly === goal && blend === 1 ? stood + Math.min(gapT, 1) : 0; const below = target > box.top + section.offsetHeight;

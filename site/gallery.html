@@ -1139,7 +1139,7 @@ document.addEventListener('click', e => {
 /* ---------- the way out of the home photo ---------- */
 /* Lights come from loc/atlas/lights.json, made from the pins by scripts/map_lights.mjs. */
 const homeSec = $('.hero'), homeMap = $('#map');
-let atlas = null, atlasData = null, homeNo = 0, film = null; // film: the way out as pictures, until the 3D is ready
+let atlas = null, atlasData = null, homeNo = 0, film = null; // film: the way out as a clip, until the 3D is ready
 const storyFor = k => Object.values(STORY).find(e => e.s.album === k)?.s;
 const getAtlas = () => atlasData ??= Promise.all([...['loc/atlas/atlas.json', 'loc/atlas/lights.json', 'loc/cr24/place.json'].map(u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status))), import('./shared/scene/earth.js')]).then(([a, lights, p, earth]) => {
   const credit = [...new Map([...a.credit, ...p.credit].map(c => [c.text, c])).values()], placeOf = k => D.albums[k].place;
@@ -1201,7 +1201,7 @@ function leaveHome() {
   homeNo++; film?.free(); film = null; if (!atlas) return;
   const { canvas } = atlas; atlas.dispose(); canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove(); atlas = null;
 }
-/** The first sign that the visitor is going on. Until then the home page downloads no 3D files, only the small pictures that follow the first scroll. */
+/** The first sign that the visitor is going on. The 3D starts at once then. Without one it starts quietly as soon as the photo and the clip that follows the first scroll are here, or not at all where the visitor saves data. */
 const onward = new Promise(go => { for (const t of ['scroll', 'wheel', 'touchmove', 'keydown']) addEventListener(t, go, { once: true, passive: true }); addEventListener('pointermove', function f(e) { if (e.pointerType === 'mouse') { removeEventListener('pointermove', f); go(); } }, { passive: true }); });
 async function enterHome() {
   if (atlas) return;
@@ -1216,9 +1216,10 @@ async function enterHome() {
     if (mine !== homeNo || !scene) return;
     const { createFilm } = await import('./shared/scene/film.js'); if (mine !== homeNo || !scene) return;
     const reel = film = createFilm({ url: `loc/atlas/film-${innerWidth < innerHeight ? 'tall' : 'wide'}.bin`, changed: () => atlas?.wake() }); getGround(a).then(() => atlas?.wake(), () => {});
-    const { createAtlas } = await import('./shared/scene/atlas.js'); if (mine !== homeNo || !scene) return reel.free(); // the code is small; the place and the map are not, and wait for a sign
+    const { createAtlas } = await import('./shared/scene/atlas.js'); if (mine !== homeNo || !scene) return reel.free(); // the code is small; the place and the map are not, and come after the clip
+    const go = navigator.connection?.saveData ? onward : Promise.race([onward, reel.whole.then(() => new Promise(r => setTimeout(r, 300)))]);
     const canvas = document.createElement('canvas'); $('.hero-pin').prepend(canvas, film.canvas);
-    atlas = Object.assign(createAtlas({ canvas, film, go: onward, ground: (x, y) => a.ground ? a.ground(x, y) : null, section: homeSec, pin: $('.hero-pin'), img: $('#hero-img'), copy: $('.hero-copy'), block: $('#home-block'), map: homeMap,
+    atlas = Object.assign(createAtlas({ canvas, film, go, ground: (x, y) => a.ground ? a.ground(x, y) : null, section: homeSec, pin: $('.hero-pin'), img: $('#hero-img'), copy: $('.hero-copy'), block: $('#home-block'), map: homeMap,
       lights: a.lights.map((l, i) => ({ x: l.x, y: l.y, el: $('#lights').children[i] })), place: 'loc/cr24/', data: 'loc/atlas/', still: why => { if (failed(why)) cat = null; stay(); } }), { canvas }); // cat: a collection opened before has to be drawn again without the 3D
   } catch (e) { console.warn('no map:', e); if (mine === homeNo) { homeSec.classList.remove('flies'); $('#places').hidden = true; } }
 }

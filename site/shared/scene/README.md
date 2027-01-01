@@ -20,7 +20,7 @@ How a frame is made: water close to the camera first gets the scene drawn upside
 **A laptop must stay cool.** Nothing is drawn while nothing moves: the overview and the aircraft come to rest a while after the last scroll. `PACE` in `settings.js` holds the picture rate to 60 a second (30 while only the overview turns), also on a 120 Hz screen. On a computer a fast moving picture is drawn with less sharpness (`quick`), and a sharp one follows as soon as it slows down. Anything new that moves by itself must also stop by itself: `draw()` returns true only while something still moves.
 
 When frames run slow later on, the scene gives up its glow, then the reflection, then the filled-in far trees, then sharpness; after that the page falls back to the still version.
-- `film.js` is the same way out as about forty small pictures, drawn from the 3D beforehand. The home page follows the first scroll with them, because the 3D needs seconds to download and prepare, and `atlas.js` fades them into the 3D once that is ready. They are the only thing of the 3D that is downloaded before the visitor moves. Draw them again with `home.mjs film` after any change to how Cave Run or the map looks from above.
+- `film.js` is the same way out as a short clip of 150 pictures, drawn from the 3D beforehand. The home page follows the first scroll with it, because the 3D needs seconds to download and prepare, and `atlas.js` fades it into the 3D once that is ready. It never blends two of its pictures, which would show two camera positions at once. The 3D itself is downloaded and prepared quietly once the photo and the clip are here, or at the first scroll if that comes sooner. Draw the clip again with `home.mjs film` after any change to how Cave Run or the map looks from above.
 - `atlas.js` is the home page's way out of the cover photo: back to Cave Run Lake, then to the map with a light for each place. It draws the map from `site/loc/atlas/` around the scene's block with the same renderer, and works out how far to pull back so that every light and name fits the screen. `earth.js` turns degrees into a spot on that map and picks a side for each name; the still map uses it too.
 - **`settings.js` holds every number a phone test may change**: tree and building counts, resolution, blur, how dark the scene goes behind a photo, and when quality drops.
 - `three.r187.min.js` holds only the parts of three.js 0.187.0 used here.
@@ -41,7 +41,7 @@ They need Node 24, Python with numpy and Pillow, and Google Chrome (`CHROME=<pat
     node shots.mjs /tmp/out dc,cr24 portrait    # pictures along a place's path
 
     PHOTOS=<main folder>/site node home.mjs /tmp/out portrait    # the home page along its scroll (desktop, portrait, landscape, short)
-    node home.mjs film                          # writes the pictures of the way out that show until the 3D is ready
+    node home.mjs film                          # writes the clip of the way out that shows until the 3D is ready; needs ffmpeg and OpenCV
     node home.mjs still                         # writes the still maps and the camera of each; run it after every atlas.py
 
 `PILOT_PHOTOS` and `LOC` point the tools at the pilot's photos and at real places kept elsewhere.
