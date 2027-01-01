@@ -1,0 +1,236 @@
+{
+ "models": "uk-turf-night",
+ "sky_from": [
+  "qwantani_dusk_2_puresky",
+  262,
+  0
+ ],
+ "light": {
+  "sun": [
+   0.01,
+   0.01,
+   0.015
+  ],
+  "sky": [
+   0.02,
+   0.022,
+   0.034
+  ]
+ },
+ "sky": {
+  "air": [
+   1,
+   1,
+   1
+  ],
+  "photo": [
+   0.05,
+   0.055,
+   0.08
+  ],
+  "windows": 0.6,
+  "land": [
+   0.06,
+   0.065,
+   0.09
+  ],
+  "leaf": [
+   0.5,
+   0.52,
+   0.55
+  ]
+ },
+ "place": {
+  "season": "fall"
+ },
+ "spots": [
+  {
+   "id": "flag-football-10-21-sunset",
+   "photos": [
+    "ic-flag-football-10-21-2025-ad0a2195",
+    "ic-flag-football-10-21-2025-ad0a2196",
+    "ic-flag-football-10-21-2025-ad0a2273",
+    "ic-flag-football-10-21-2025-ad0a2338",
+    "ic-flag-football-10-21-2025-ad0a2339",
+    "ic-flag-football-10-21-2025-ad0a2378",
+    "ic-flag-football-10-21-2025-ad0a2202-2",
+    "ic-flag-football-10-21-2025-ad0a2291-2",
+    "ic-flag-football-10-21-2025-ad0a2297"
+   ],
+   "x": 333.69,
+   "y": -814.01,
+   "yaw": 250,
+   "pitch": 6,
+   "hfov": 50,
+   "mood": {
+    "dome": 1,
+    "sky": {
+     "air": [
+      1,
+      1,
+      1
+     ],
+     "photo": [
+      0.07,
+      0.055,
+      0.09
+     ],
+     "windows": 0.6,
+     "land": [
+      0.06,
+      0.065,
+      0.09
+     ],
+     "leaf": [
+      0.5,
+      0.52,
+      0.55
+     ]
+    },
+    "light": {
+     "sun": [
+      0.03,
+      0.012,
+      0.02
+     ],
+     "sky": [
+      0.034,
+      0.026,
+      0.045
+     ]
+    }
+   },
+   "z": 311.82,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "flag-football-10-21-lights",
+   "photos": [
+    "ic-flag-football-10-21-2025-ad0a2424-2",
+    "ic-flag-football-10-21-2025-ad0a2380",
+    "ic-flag-football-10-21-2025-ad0a2440",
+    "ic-flag-football-10-21-2025-ad0a2448",
+    "ic-flag-football-10-21-2025-ad0a2460"
+   ],
+   "x": 312.06,
+   "y": -814.75,
+   "yaw": 120,
+   "pitch": 5,
+   "hfov": 50,
+   "z": 311.66,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "flag-football-10-21-huddle",
+   "photos": [
+    "ic-flag-football-10-21-2025-ad0a2465",
+    "ic-flag-football-10-21-2025-ad0a2471",
+    "ic-flag-football-10-21-2025-ad0a2480",
+    "ic-flag-football-10-21-2025-ad0a2483",
+    "ic-flag-football-10-21-2025-ad0a2491",
+    "ic-flag-football-10-21-2025-ad0a2515",
+    "ic-flag-football-10-21-2025-ad0a2516"
+   ],
+   "x": 329.82,
+   "y": -846.89,
+   "yaw": 300,
+   "pitch": 6,
+   "hfov": 50,
+   "z": 312.27,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  }
+ ],
+ "skies": [
+  [
+   "qwantani_dusk_2_puresky",
+   262,
+   0
+  ]
+ ],
+ "forest": {
+  "mix": {
+   "pine": 8,
+   "moss": 48,
+   "olive": 36,
+   "gold": 6,
+   "amber": 1.5,
+   "rust": 0.5
+  },
+  "palette": {
+   "pine": [
+    0.045,
+    0.075,
+    0.018
+   ],
+   "moss": [
+    0.04,
+    0.062,
+    0.013
+   ],
+   "olive": [
+    0.062,
+    0.078,
+    0.016
+   ],
+   "gold": [
+    0.13,
+    0.115,
+    0.014
+   ],
+   "amber": [
+    0.14,
+    0.095,
+    0.012
+   ],
+   "rust": [
+    0.1,
+    0.062,
+    0.014
+   ],
+   "red": [
+    0.21,
+    0.04,
+    0.013
+   ],
+   "brown": [
+    0.15,
+    0.095,
+    0.045
+   ]
+  },
+  "bare": 0.01,
+  "thin": 0.04,
+  "pines": 0.08,
+  "apart": 0.42,
+  "crown": 1.0
+ },
+ "rich": {
+  "forest": {
+   "litter": 0,
+   "far": [
+    0.09,
+    0.085,
+    0.02
+   ]
+  },
+  "film": 3
+ }
+}

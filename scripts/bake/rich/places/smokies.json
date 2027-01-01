@@ -1,0 +1,329 @@
+{
+ "center": [
+  35.6615,
+  -83.4765
+ ],
+ "sky_from": [
+  "photo:smokies-ridge-spot",
+  0,
+  0,
+  1.25,
+  1.05
+ ],
+ "phone": {
+  "trees": 48000,
+  "buildings": 300
+ },
+ "widths": {
+  "primary": 7.6,
+  "secondary": 7.2,
+  "tertiary": 6.8,
+  "residential": 5.5,
+  "unclassified": 5.5,
+  "service": 4.8,
+  "track": 3.2,
+  "path": 0.1,
+  "footway": 0.1,
+  "trunk": 7.4
+ },
+ "sharp": [
+  [
+   -4990,
+   5740,
+   230,
+   230
+  ],
+  [
+   4750,
+   -4850,
+   200,
+   200
+  ],
+  [
+   2230,
+   -6370,
+   200,
+   200
+  ],
+  [
+   -560,
+   2070,
+   220,
+   220
+  ]
+ ],
+ "grade": [
+  0.3,
+  0.6,
+  0.6,
+  0.56
+ ],
+ "quality": {
+  "ground.webp": 34,
+  "ground-hd.webp": 30,
+  "near-hd.webp": 44,
+  "near.webp": 50,
+  "far.webp": 60
+ },
+ "pixels": {
+  "near-hd.webp": 3072,
+  "near.webp": 1280
+ },
+ "forest": {
+  "mix": {
+   "pine": 14,
+   "moss": 10,
+   "olive": 14,
+   "gold": 16,
+   "amber": 16,
+   "rust": 14,
+   "red": 2,
+   "brown": 14,
+   "night": 0
+  },
+  "palette": {
+   "pine": [
+    0.02,
+    0.034,
+    0.024
+   ],
+   "moss": [
+    0.06,
+    0.07,
+    0.022
+   ],
+   "olive": [
+    0.11,
+    0.1,
+    0.026
+   ],
+   "gold": [
+    0.42,
+    0.225,
+    0.014
+   ],
+   "amber": [
+    0.42,
+    0.15,
+    0.012
+   ],
+   "rust": [
+    0.2,
+    0.078,
+    0.02
+   ],
+   "red": [
+    0.26,
+    0.04,
+    0.03
+   ],
+   "brown": [
+    0.115,
+    0.098,
+    0.086
+   ],
+   "night": [
+    0.007,
+    0.012,
+    0.01
+   ]
+  },
+  "bare": 0.06,
+  "thin": 0.18,
+  "pines": 0.14,
+  "bare_top": 0.66,
+  "thin_top": 0.36,
+  "pines_top": 0.34,
+  "apart": 0.42,
+  "crown": 1.0,
+  "from": 780,
+  "over": 300,
+  "top": {
+   "pine": 22,
+   "moss": 1,
+   "olive": 4,
+   "gold": 1,
+   "amber": 5,
+   "rust": 14,
+   "red": 0.3,
+   "brown": 56
+  },
+  "kind_top": 2
+ },
+ "rich": {
+  "forest": {
+   "shore": 0,
+   "rock": [
+    0.2,
+    0.18,
+    0.16
+   ],
+   "litter": 0.9,
+   "far": [
+    0.115,
+    0.078,
+    0.036
+   ]
+  },
+  "country": 3,
+  "paints": [
+   [
+    0.028,
+    0.023,
+    0.02,
+    0.02
+   ],
+   [
+    0.07,
+    0.022,
+    0.008,
+    0.05
+   ],
+   [
+    0.022,
+    0.027,
+    0.01,
+    0.05
+   ],
+   [
+    0.65,
+    0.24,
+    0.016,
+    0.05
+   ],
+   [
+    1.0,
+    0.74,
+    0.11,
+    0.05
+   ],
+   [
+    0.46,
+    0.03,
+    0.05,
+    0.05
+   ],
+   [
+    0.0015,
+    0.003,
+    0.0025,
+    0.0
+   ],
+   [
+    0.4,
+    0.17,
+    0.03,
+    0.05
+   ],
+   [
+    0.013,
+    0.015,
+    0.019,
+    0.04
+   ],
+   [
+    0.62,
+    0.36,
+    0.05,
+    0.1
+   ],
+   [
+    0.62,
+    0.62,
+    0.6,
+    0.1
+   ],
+   [
+    0.12,
+    0.112,
+    0.1,
+    0.04,
+    11
+   ],
+   [
+    0.062,
+    0.03,
+    0.016,
+    0.02
+   ],
+   [
+    0.165,
+    0.08,
+    0.045,
+    0.03
+   ]
+  ]
+ },
+ "sky": {
+  "tint": [
+   0.27,
+   0.42,
+   0.52
+  ],
+  "hazeKm": 6.5,
+  "land": [
+   1,
+   1,
+   1
+  ],
+  "leaf": [
+   1,
+   1,
+   1
+  ],
+  "windows": 0.02
+ },
+ "light": {
+  "sun": [
+   1.0,
+   0.9,
+   0.78
+  ],
+  "sky": [
+   0.5,
+   0.54,
+   0.58
+  ]
+ },
+ "sky_dark": 0.17,
+ "sky_spread": 99,
+ "sky_inside": 0.9375,
+ "sky_smooth": 420,
+ "sky_clear": 0.28,
+ "sky_even": 1,
+ "skies": [
+  [
+   "photo:smokies-spruce",
+   0,
+   0,
+   1.35,
+   1.1
+  ],
+  [
+   "photo:smokies-valley",
+   0,
+   0,
+   1.3,
+   0.2
+  ]
+ ],
+ "sky_ridge": {
+  "smokies-spruce": 0.262,
+  "smokies-valley": 0.04,
+  "smokies-ridge-spot": 0.32
+ },
+ "sky_tilt": {
+  "smokies-spruce": -15.9,
+  "smokies-ridge-spot": -2,
+  "smokies-valley": -6
+ },
+ "sky_at": {
+  "smokies-spruce": 158,
+  "smokies-ridge-spot": 139
+ },
+ "sky_contrast": {
+  "smokies-ridge-spot": 1.9,
+  "smokies-spruce": 2.0
+ },
+ "sky_seam": 1
+}

@@ -1,0 +1,5 @@
+{
+ "phone": {"trees": 12000, "buildings": 6000},
+ "mute": 0.075,
+ "sky_from": ["qwantani_morning_puresky", 248.5, 0, 0.8, 1.35, 12, 90, 1, 0.1]
+}

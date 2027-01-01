@@ -1,0 +1,252 @@
+{
+ "sky_from": [
+  "kloofendal_48d_partly_cloudy_puresky",
+  222,
+  0.12
+ ],
+ "skies": [
+  [
+   "kloofendal_overcast_puresky",
+   222,
+   0
+  ]
+ ],
+ "models": "uk-field-2026",
+ "spots": [
+  {
+   "id": "takes-flight-2026-field",
+   "photos": [
+    "uk-engineering-takes-flight-2026-ad0a6884-duplicate",
+    "uk-engineering-takes-flight-2026-ad0a6918",
+    "uk-engineering-takes-flight-2026-ad0a6884"
+   ],
+   "x": 404,
+   "y": -1788,
+   "yaw": 140,
+   "pitch": 16,
+   "hfov": 56,
+   "mood": {
+    "dome": 1,
+    "light": {
+     "sun": [
+      0.55,
+      0.52,
+      0.48
+     ],
+     "sky": [
+      0.62,
+      0.66,
+      0.74
+     ]
+    }
+   },
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ],
+   "z": 313.0
+  },
+  {
+   "id": "takes-flight-2026-landed",
+   "photos": [
+    "uk-engineering-takes-flight-2026-ad0a6952",
+    "uk-engineering-takes-flight-2026-ad0a6987",
+    "uk-engineering-takes-flight-2026-ad0a6992"
+   ],
+   "x": 396,
+   "y": -1762,
+   "yaw": 86,
+   "pitch": 7,
+   "hfov": 50,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ],
+   "z": 313.03
+  },
+  {
+   "id": "takes-flight-2026-nose",
+   "photos": [
+    "uk-engineering-takes-flight-2026-ad0a7030",
+    "uk-engineering-takes-flight-2026-ad0a7047",
+    "uk-engineering-takes-flight-2026-ad0a7060",
+    "uk-engineering-takes-flight-2026-ad0a7107",
+    "uk-engineering-takes-flight-2026-ad0a7127",
+    "uk-engineering-takes-flight-2026-ad0a7141",
+    "uk-engineering-takes-flight-2026-ad0a6990",
+    "uk-engineering-takes-flight-2026-ad0a7041",
+    "uk-engineering-takes-flight-2026-ad0a7065",
+    "uk-engineering-takes-flight-2026-ad0a7075",
+    "uk-engineering-takes-flight-2026-ad0a7096"
+   ],
+   "x": 412,
+   "y": -1786,
+   "yaw": 48,
+   "pitch": 6,
+   "hfov": 52,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ],
+   "z": 313.08
+  },
+  {
+   "id": "takes-flight-2026-cabin",
+   "photos": [
+    "uk-engineering-takes-flight-2026-ad0a7159",
+    "uk-engineering-takes-flight-2026-ad0a7164",
+    "uk-engineering-takes-flight-2026-ad0a7183",
+    "uk-engineering-takes-flight-2026-ad0a7199",
+    "uk-engineering-takes-flight-2026-ad0a7279",
+    "uk-engineering-takes-flight-2026-ad0a7173",
+    "uk-engineering-takes-flight-2026-ad0a7248",
+    "uk-engineering-takes-flight-2026-ad0a7254",
+    "uk-engineering-takes-flight-2026-ad0a7260",
+    "uk-engineering-takes-flight-2026-ad0a7285"
+   ],
+   "x": 424,
+   "y": -1754,
+   "yaw": 100,
+   "pitch": 6,
+   "hfov": 54,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ],
+   "z": 313.43
+  },
+  {
+   "id": "takes-flight-2026-tail",
+   "photos": [
+    "uk-engineering-takes-flight-2026-ad0a7290",
+    "uk-engineering-takes-flight-2026-ad0a7302",
+    "uk-engineering-takes-flight-2026-ad0a7327",
+    "uk-engineering-takes-flight-2026-ad0a7332"
+   ],
+   "x": 430,
+   "y": -1730,
+   "yaw": 128,
+   "pitch": 7,
+   "hfov": 54,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ],
+   "z": 313.75
+  },
+  {
+   "id": "takes-flight-2026-leaving",
+   "photos": [
+    "uk-engineering-takes-flight-2026-ad0a7349"
+   ],
+   "x": 409,
+   "y": -1772,
+   "yaw": 152,
+   "pitch": 14,
+   "hfov": 56,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ],
+   "z": 313.17
+  }
+ ],
+ "forest": {
+  "mix": {
+   "pine": 10,
+   "moss": 34,
+   "olive": 32,
+   "gold": 10,
+   "amber": 8,
+   "rust": 5,
+   "red": 1,
+   "brown": 2
+  },
+  "palette": {
+   "pine": [
+    0.045,
+    0.075,
+    0.018
+   ],
+   "moss": [
+    0.066,
+    0.074,
+    0.012
+   ],
+   "olive": [
+    0.112,
+    0.096,
+    0.008
+   ],
+   "gold": [
+    0.27,
+    0.158,
+    0.007
+   ],
+   "amber": [
+    0.24,
+    0.12,
+    0.008
+   ],
+   "rust": [
+    0.135,
+    0.066,
+    0.012
+   ],
+   "red": [
+    0.105,
+    0.04,
+    0.013
+   ],
+   "brown": [
+    0.15,
+    0.095,
+    0.045
+   ]
+  },
+  "bare": 0.02,
+  "thin": 0.06,
+  "pines": 0.25,
+  "apart": 0.42,
+  "crown": 1.0,
+  "kind": 2
+ },
+ "rich": {
+  "forest": {
+   "litter": 0,
+   "far": [
+    0.11,
+    0.095,
+    0.02
+   ]
+  }
+ },
+ "quality": {
+  "ground-hd.webp": 21
+ },
+ "sky": {
+  "land": [
+   0.9,
+   0.8,
+   0.72
+  ]
+ }
+}

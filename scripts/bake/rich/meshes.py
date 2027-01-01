@@ -9,7 +9,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from landmarks import *            # noqa: the drawing tools and the landmarks of format 2
 from landmarks import Mesh
 
-BRONZE, GRANITE, WEATHERED, WARM, RED, BLUE, DARK_BRICK, HEDGE, PALE, ASPHALT, SILVER, SETTS, HONED, SLATE, CURTAIN, MURAL, STEEL, POLISH = range(11, 29); BLACK, LAMPLIT, GOLD, SPRAY, STATUE, TURF = 33, 34, 35, 36, 37, 38
+BRONZE, GRANITE, WEATHERED, WARM, RED, BLUE, DARK_BRICK, HEDGE, PALE, ASPHALT, SILVER, SETTS, HONED, SLATE, CURTAIN, MURAL, STEEL, POLISH = range(11, 29); BLACK, LAMPLIT, GOLD, SPRAY, STATUE, TURF, ASTRO = 33, 34, 35, 36, 37, 38, 39
+PAINT = lambda k: 50 + k      # the k-th color in `rich.paints` of the settings, up to 14, each [red, green, blue, gloss 0 to 1] in linear light
 W = os.path.join(HERE, "..", "..", "site", "w", "landmarks")
 
 
@@ -30,8 +31,8 @@ def rays(n):
     g = math.pi * (3 - math.sqrt(5)); return [(math.sqrt((k + .5) / n) * math.cos(g * k), math.sqrt((k + .5) / n) * math.sin(g * k), math.sqrt(1 - (k + .5) / n)) for k in range(n)]
 
 
-def finish(m, name, longest=0, reach=14., ground=None, n=48, soft=None):
-    """Bake and write a drawn Mesh. reach: metres beyond which nothing darkens. ground: height of the ground plane under it. Returns its address and size."""
+def finish(m, name, longest=0, reach=14., ground=None, n=48, soft=None, dim=1.):
+    """Bake and write a drawn Mesh. reach: metres beyond which nothing darkens. ground: height of the ground plane under it. dim: how much of the light it gets, for what stands black against the sky. Returns its address and size."""
     V, T = m.v, np.array(m.i).reshape(-1, 3).tolist()
     if longest: V, T = cut(V, T, longest)
     A = np.array(V, float); A[:, 3:6] = np.round(A[:, 3:6] * 40) / 40; A = np.round(A, 4); key, back = np.unique(A, axis=0, return_inverse=True); back = back.ravel(); T = back[np.array(T)]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
@@ -47,7 +48,7 @@ def finish(m, name, longest=0, reach=14., ground=None, n=48, soft=None):
         for x, y, z in dirs:
             at = tree.ray_cast(o, t * x + b * y + N * z, reach)
             if at[0] is not None: hit += 1 - (at[3] / reach) ** 1.5 * .8
-        open_[i] = 1 - hit / n
+        open_[i] = (1 - hit / n) * dim
     if longest:                                                                 # soften the baked light between neighbours that face the same way, so that no triangle shows
         E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); E = E[(key[E[:, 0], 3:6] * key[E[:, 1], 3:6]).sum(1) > .9]
         for _ in range(3): s = open_.copy(); c = np.ones(len(key)); np.add.at(s, E[:, 0], open_[E[:, 1]]); np.add.at(s, E[:, 1], open_[E[:, 0]]); np.add.at(c, E[:, 0], 1); np.add.at(c, E[:, 1], 1); open_ = s / c

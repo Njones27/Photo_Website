@@ -3,6 +3,7 @@
 import { readPlace, gray } from './place.js';
 import { gridMesh, linesOf, coarser, skirt, solidMesh, treeMesh, poolMesh, trailMesh, markers } from './geometry.js';
 import { grassMesh, heroTrees, scannedTree } from './near.js';
+import { bulbMesh, lightMap } from './night.js';
 const rest = () => new Promise(r => setTimeout(r)), PLAIN = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
 const TILE = 1024; // pixels: a picture goes to the graphics card in squares of this size, one a frame
 
@@ -28,8 +29,9 @@ async function place({ url, quality }, signal) {
     let trees = null; if (at.trees) { trees = await treeMesh(at, quality, step); geo.trees = pack(trees.geometry); await step(); }
     if (meta.rich && quality.hero) at.tree = await scannedTree(quality.crown).catch(e => { console.warn('no whole trees:', e.message); return null; }); // the flat pictures stand in for them
     if (meta.rich) for (const [i, s] of meta.spots.entries()) { const g = grassMesh(at, s, quality), h = heroTrees(at, s, quality); if (g) geo['grass' + i] = pack(g); if (h) { geo['hero' + i] = pack(h); reach[i] = h.reach; } await step(); }
-    const pictures = {}; for (const k of ['ground', 'near', 'far', 'water', 'dome']) if (files[k]) { pictures[k] = await tiles(files[k]); files[k] = null; await step(); }
-    return { meta, geo, reach, pictures, kind: at.kind, paths: at.paths, land: { meta, xs: at.xs, ys: at.ys, H: at.H, roofs: at.roofs }, blocks: at.buildings.length, openWater: at.openWater, highest: at.H.reduce((a, b) => Math.max(a, b), 0) - meta.base_m,
+    const night = meta.rich ? lightMap(at, quality.hd ? 1024 : 512) : null, bulbs = meta.rich && bulbMesh(at); if (bulbs) geo.bulbs = bulbs; if (night) await step();
+    const pictures = {}; for (const k of ['ground', 'near', 'far', 'water', 'dome', 'dome2', 'dome3', 'dome4']) if (files[k]) { pictures[k] = await tiles(files[k]); files[k] = null; await step(); }
+    return { meta, geo, reach, pictures, night, feet: meta.rich?.floods?.map(([x, y]) => at.heightAt(x, y)), kind: at.kind, paths: at.paths, land: { meta, xs: at.xs, ys: at.ys, H: at.H, roofs: at.roofs }, blocks: at.buildings.length, openWater: at.openWater, highest: at.H.reduce((a, b) => Math.max(a, b), 0) - meta.base_m,
       trees: trees && { near: trees.near, all: trees.all }, solid: solid && { share: solid.share } };
   } catch (e) { at.close(); throw e; }
 }
@@ -58,9 +60,9 @@ async function columns(name, n, imageOrientation) {
     }
     return { data: new Uint8Array(out.buffer), w, h: h / n, n };
 }
-/** What every place shares: ground materials and noise. */
-async function shared() {
-  return { stones: await columns('ground.webp', 7, 'none'), noise: noise() };
+/** What every place shares: ground materials, at half the size for phones, and noise. */
+async function shared({ hd }) {
+  return { stones: await columns(hd ? 'ground.webp' : 'ground-lite.webp', 7, 'none'), noise: noise() };
 }
 /** Drawn trees, for places without a rich part. */
 const drawn = async () => columns('trees.webp', 1, 'flipY');
@@ -73,4 +75,6 @@ async function map({ url, hd }, signal) {
 }
 /** Stone, concrete, bronze and brick, and pictures of scanned trees, for places with a rich part. */
 const scans = async ({ hd }) => { const [stone, trees] = await Promise.all([columns('scans.webp', 7, 'none'), columns(hd ? 'trees-real-hd.webp' : 'trees-real.webp', 1, 'flipY')]); return { stone, trees }; };
-export const jobs = { place, shared, drawn, scans, map };
+/** The same trees and more kinds of them from the side, at an angle and from above, for places with `rich.forest`. */
+const crowns = async ({ hd }) => columns(hd ? 'forest-hd.webp' : 'forest.webp', 1, 'flipY');
+export const jobs = { place, shared, drawn, scans, crowns, map };

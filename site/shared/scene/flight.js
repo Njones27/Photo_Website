@@ -15,7 +15,7 @@
 //   still(why),                       // optional: called when this story ends up without 3D, after the classes and inline styles are cleared
 // }
 // <html> gets these classes for the page's own styles: live (3D is on), has-scene (the canvas has a picture), holding (a photo is up), still (no 3D).
-import { SLOW } from './settings.js';
+import { PACE, SLOW } from './settings.js';
 const root = document.documentElement;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const LEAVE = .35; // seconds to fade out of a place
@@ -35,7 +35,7 @@ export const canRun = o => !whyStill(o);
 
 export function createFlight({ canvas, backdrop, still = false, force = false }) {
   let able = !still && canRun({ force }), stage = null, story = null, box = null, job = null, shown = false;
-  let ys = scrollY, last = 0, raf = 0, turn = 0, fade = 1, fadeTo = 1, onDark = null, rested = false, told = null, early = null;
+  let ys = scrollY, last = 0, raf = 0, turn = 0, fade = 1, fadeTo = 1, onDark = null, rested = false, told = null, early = null, calm = false, stood = 0; // calm: only the overview turns; stood: seconds since the last scroll
 
   /** Layout in page pixels, measured once per resize so scrolling never forces a reflow. */
   function measure() {
@@ -84,22 +84,25 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
     if (outro) outro.style.opacity = smooth(.72, .95, s.lift), outro.style.visibility = s.lift < .7 ? 'hidden' : 'visible';
   }
 
-  /** One loop, awake only while something moves. The overview turns slowly by itself; everywhere else a still page draws nothing, and out of view it sleeps on its last picture. */
+  /** One loop, awake only while something moves, and no faster than PACE allows. The overview turns slowly by itself for a while after the last scroll; everywhere else a still page draws nothing, and out of view it sleeps on its last picture. */
   function frame(now) {
     raf = 0; if (!story || !box || !root.classList.contains('live')) return onDark?.();
+    if (now - last < (calm && scrollY === ys ? PACE.idle : PACE.moving)) return wake();
     const gapT = (now - last) / 1000, dt = Math.min(.05, gapT || .016); last = now;
     const target = scrollY, gap = target - ys, out = away(target); if (!out) rested = false; else if (rested && fade === fadeTo && !onDark) { ys = target; return; }
+    stood = gap || fade !== fadeTo ? 0 : stood + Math.min(gapT, 1);
     ys = out || Math.abs(gap) < .4 ? target : Math.abs(gap) > box.vh * 5 ? target : ys + gap * (1 - Math.exp(-dt * 8));
     fade = fadeTo > fade ? Math.min(fadeTo, fade + dt / LEAVE) : Math.max(fadeTo, fade - dt / LEAVE);
     const s = stateAt(ys); paintPage(s);
-    const idle = shown && !out && (s.dive === 0 || s.lift > .97); if (idle) turn += dt;
+    const idle = shown && !out && ys > box.fly - box.vh && stood < PACE.spin && (s.dive === 0 || s.lift > .97); if (idle) turn += dt * (1 - smooth(PACE.spin - 4, PACE.spin, stood));
     let settling = false;
     if (stage && shown) {
       const began = performance.now(); settling = stage.draw(s, turn, dt); stats?.(stage, gapT, performance.now() - began, woke); woke = false;
-      const ok = stage.keepUp(dt); if (!ok) return giveUp('too slow'); if (ok === 'lighter') settling = true; // lightening clears the canvas, so draw once more
+      const ok = stage.keepUp(calm ? dt - 1 / 60 : dt); if (!ok) return giveUp('too slow'); if (ok === 'lighter') settling = true; // lightening clears the canvas, so draw once more
       rested = out && !settling;
     }
     if (fade === 0 && onDark) onDark();
+    calm = idle && !settling && ys === target && fade === fadeTo;
     if (settling || idle || ys !== target || fade !== fadeTo) wake();
   }
   let woke = true, stats = null; if (new URLSearchParams(location.search).has('stats')) import('./stats.js').then(m => { stats = m.createStats(); });
@@ -130,7 +133,7 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
       if (stale()) return; onDark = null; // a newer call may already be waiting here
     }
     shown = false; root.classList.remove('has-scene', 'holding');
-    story = null; next.enter?.(); story = next; ys = scrollY; turn = 0; rested = false; told = null;
+    story = null; next.enter?.(); story = next; ys = scrollY; turn = stood = 0; rested = false; told = null;
     if (!able || !next.place) return goStill(able ? 'no place' : 'not on this device');
     root.classList.remove('still'); root.classList.add('live'); measure(); paintPage(stateAt(ys));
     try {
@@ -139,7 +142,7 @@ export function createFlight({ canvas, backdrop, still = false, force = false })
       const { createStage } = await import('./scene.js'); if (stale()) return;
       if (!stage) { stage = createStage(canvas, box); canvas.addEventListener('webglcontextlost', () => stage && giveUp('graphics context lost'), { once: true }); }
       const place = await stage.load(next.place, mine.signal); if (stale() || !stage) return place.free();
-      measure(); await stage.show(place, mine.signal); if (stale() || !stage) return; measure(); fade = fadeTo = 1; ys = scrollY;
+      measure(); await stage.show(place, mine.signal); if (stale() || !stage) return; measure(); fade = fadeTo = 1; ys = scrollY; stood = 0;
       stage.draw(stateAt(ys), turn, .016); shown = true; root.classList.add('has-scene'); last = performance.now(); wake();
       stage.finish(mine.signal).then(wake, e => stale() || !stage || console.warn('3D scene left unfinished:', e));
     } catch (e) {

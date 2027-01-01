@@ -111,7 +111,7 @@ jobs:
             echo "::warning::/api/health does not report version $APP_VERSION yet"
           fi
 
-          place="$(node -p 'const l = Object.keys(require("./content/places.json")); l.find((k) => !/^(landmarks|photos-)/.test(k)) ?? ""')"
+          place="$(node -p 'const l = Object.keys(require("./content/places.json")); l.find((k) => !/^(landmarks|photos-)|-models\//.test(k)) ?? ""')"
           if [ -n "$place" ]; then
             type="$(curl -fsSI --retry 5 --retry-delay 10 --retry-all-errors -o /dev/null -w '%{content_type}' "https://$domain/w/$place/near.webp")"
             echo "HEAD /w/$place/near.webp -> $type"

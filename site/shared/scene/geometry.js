@@ -55,7 +55,8 @@ export function earClip(p) {
 
 /** Paints and stones of modeled landmarks, by material number: linear color, then the surface it is drawn as (see SURFACE in shaders.js). */
 export const MATERIALS = [[.78, .75, .69, 11], [.55, .51, .43, 11], [.42, .41, .39, 3], [.10, .13, .16, 12], [.62, .63, .65, 13], [.16, .165, .18, 13], [.72, .73, .73, 14], [.045, .048, .055, 14], [.30, .13, .09, 1], [.17, .34, .28, 14], [1, .82, .55, 15],
-  [.115, .10, .070, 16], [.018, .018, .020, 17], [.30, .285, .26, 3], [.62, .59, .53, 11], [.36, .03, .035, 14], [.03, .05, .16, 14], [.10, .10, .11, 1], [.075, .105, .034, 0], [.52, .50, .46, 3], [.062, .062, .066, 0], [.21, .22, .21, 18], [.215, .208, .197, 22], [.105, .10, .092, 23], [.115, .117, .122, 10], [.10, .13, .16, 24], [.018, .018, .020, 25], [.60, .60, .585, 13], [.018, .018, .020, 26], [.135, .142, .150, 30], [.030, .024, .012, 31], [.20, .185, .17, 32], [1, .45, .12, 33], [.004, .004, .005, 34], [.52, .49, .44, 35], [.62, .43, .13, 13], [.80, .83, .86, 36], [.80, .775, .73, 37], [.13, .16, .05, 38]]; // from 11: bronze, polished granite, weathered concrete, warm stone, red, blue, dark brick, hedge, pale concrete, asphalt, dull steel, a walk of granite blocks, honed dark granite, slate, a wall of windows, polished granite with etched faces, steel, polished granite without names, and for a jet its coated skin, canopy, nozzle, fire and intake; then stone in the light of lamps, gold, drops of a fountain, a statue of white marble under those lamps, and mown grass
+  [.115, .10, .070, 16], [.018, .018, .020, 17], [.30, .285, .26, 3], [.62, .59, .53, 11], [.36, .03, .035, 14], [.03, .05, .16, 14], [.10, .10, .11, 1], [.075, .105, .034, 0], [.52, .50, .46, 3], [.062, .062, .066, 0], [.21, .22, .21, 18], [.215, .208, .197, 22], [.105, .10, .092, 23], [.115, .117, .122, 10], [.10, .13, .16, 24], [.018, .018, .020, 25], [.60, .60, .585, 13], [.018, .018, .020, 26], [.135, .142, .150, 30], [.030, .024, .012, 31], [.20, .185, .17, 32], [1, .45, .12, 33], [.004, .004, .005, 34], [.52, .49, .44, 35], [.62, .43, .13, 13], [.80, .83, .86, 36], [.80, .775, .73, 37], [.13, .16, .05, 38], [.035, .115, .060, 39],
+  [.42, .10, 1, 40], [1, .50, .12, 40], [.80, .90, 1, 40], [1, .05, .04, 40], [.06, 1, .22, 40], [.06, .20, 1, 40], [1, .08, .62, 40], [1, .18, .03, 40], [1, .78, .48, 40], [.42, .38, .31, 41]]; // 40 to 49 glow after dark: violet, amber, cool white, red, green, blue, magenta, red orange, warm white, and a window with a room behind it. // from 11: bronze, polished granite, weathered concrete, warm stone, red, blue, dark brick, hedge, pale concrete, asphalt, dull steel, a walk of granite blocks, honed dark granite, slate, a wall of windows, polished granite with etched faces, steel, polished granite without names, and for a jet its coated skin, canopy, nozzle, fire and intake; then stone in the light of lamps, gold, drops of a fountain, a statue of white marble under those lamps, and mown grass
 export const ROOF = 10;
 
 /** Everything built, in one mesh: walls that know which way they face and how long they are, roofs of every shape, and the modeled landmarks.
@@ -76,24 +77,25 @@ export function solidMesh(place, max, extras = 0) {
   /** A flat piece of roof or gable from its corners, counterclockwise from outside. Heights come second, as in the scene. */
   const flat = (ps, base) => { const [a, b, c] = ps, n = unit((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])); const m = n[1] < 0 ? n.map(q => -q) : n, vs = ps.map(p => put(p[0], p[1], p[2], m, base)); for (let k = 2; k < vs.length; k++) tri(vs[0], vs[k - 1], vs[k]); };
   const first = m => !!place.meta.rich && !m.at; // the landmarks of a rich place come before the blocks, so that water mirrors them
+  const paint = k => { const c = place.meta.rich?.paints?.[k]; return c ? [c[0], c[1], c[2], c[4] ?? 50 + Math.round((c[3] ?? .5) * 13)] : MATERIALS[2]; }; // colors of the place's own, the fourth number is how glossy
   // a model stands in one spot, or in many: at holds [x, y, yaw, size, height above the ground, or above sea level when the model is `level`]
   const stand = which => { for (const m of place.models.filter(which).flatMap(m => m.at ? m.at.map(([x, y, yaw = 0, k = 1, z = 0]) => ({ ...m, x, y, yaw, k, z: m.level ? z : place.heightAt(x, y) + place.meta.base_m + z })) : [m])) {
-    const a = m.yaw / 180 * Math.PI, k_ = m.k ?? 1, c = Math.cos(a), s = Math.sin(a), h = m.z - place.meta.base_m, base = v;
+    const a = m.yaw / 180 * Math.PI, k_ = m.k ?? 1, c = Math.cos(a), s = Math.sin(a), h = m.z - place.meta.base_m, foot = m.level && place.meta.rich?.lamps ? place.heightAt(m.x, m.y) : h, base = v; // foot: the ground a street lamp measures from
     for (let k = 0; k < m.mat.length; k++) {
-      const [r, g, b, look] = MATERIALS[m.mat[k]] ?? MATERIALS[2], [x, y, z] = m.pos.subarray(k * 3, k * 3 + 3).map(q => q * k_), [nx, ny, nz] = m.nor.subarray(k * 3, k * 3 + 3); rgb = [r, g, b].map(root); kind = look; facts = [60, look === ROOF ? 2 : 0, 2, 0];
-      put(m.x + x * c + y * s, h + z, m.y - x * s + y * c, [(nx * c + ny * s) / 127, nz / 127, (-nx * s + ny * c) / 127], h); face[(v - 1) * 4] = c * 32767; face[(v - 1) * 4 + 1] = s * 32767; if (m.open) face[(v - 1) * 4 + 3] = 1 + m.open[k] * 128; // which way it is turned, for paving
+      const [r, g, b, look] = m.mat[k] > 49 ? paint(m.mat[k] - 50) : MATERIALS[m.mat[k]] ?? MATERIALS[2], [x, y, z] = m.pos.subarray(k * 3, k * 3 + 3).map(q => q * k_), [nx, ny, nz] = m.nor.subarray(k * 3, k * 3 + 3); rgb = [r, g, b].map(root); kind = look; facts = [60, look === ROOF ? 2 : 0, 2, 0];
+      put(m.x + x * c + y * s, h + z, m.y - x * s + y * c, [(nx * c + ny * s) / 127, nz / 127, (-nx * s + ny * c) / 127], foot); face[(v - 1) * 4] = c * 32767; face[(v - 1) * 4 + 1] = s * 32767; if (m.open) face[(v - 1) * 4 + 3] = 1 + m.open[k] * 128; // which way it is turned, for paving
     }
     for (const t of m.idx) idx[i++] = base + t;
   } };
   stand(first); const share = [i];
   for (const b of list) {
     const p = b.pts, n = p.length / 2, base = b.bottom, top = base + b.height, eave = b.roof > 1 ? top - Math.min(b.roofH, b.height) : top, wallC = (palette[b.color] ?? [.35, .33, .31]).map(root), roofC = (palette[b.roofColor] ?? palette[b.color] ?? [.2, .2, .2]).map(root);
-    seed = (seed * 16807) % 2147483647; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, turn = 0;
+    if (!b.added) seed = (seed * 16807) % 2147483647; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, turn = 0;
     for (let k = 0; k < n; k++) { x0 = Math.min(x0, p[k * 2]); x1 = Math.max(x1, p[k * 2]); y0 = Math.min(y0, p[k * 2 + 1]); y1 = Math.max(y1, p[k * 2 + 1]); }
     const edge = k => { const m = (k + 1) % n, ex = p[m * 2] - p[k * 2], ey = p[m * 2 + 1] - p[k * 2 + 1], len = Math.hypot(ex, ey) || 1; return [ey / len, -ex / len, len]; }, sides = Array.from({ length: n }, (_, k) => edge(k)); // which way the wall from corner k looks (east, north), and its length
     for (let k = 0; k < n; k++) { const q = sides[(k + n - 1) % n], s = sides[k]; turn = Math.max(turn, Math.acos(clamp(q[0] * s[0] + q[1] * s[1], -1))); }
-    const round = n >= 10 && turn < .62, width = Math.min(x1 - x0, y1 - y0), pillar = width < 20 && b.height > width * 4, glazed = !b.plain && !pillar && b.taper > .99 && eave - base > 2.6;
-    rgb = wallC; kind = b.wall; facts = [1 + seed % 254, Math.round(b.storey * 10), (glazed ? 1 : 0) | (b.flood ? 2 : 0) | (round ? 4 : 0), 0];
+    const round = n >= 10 && turn < .62, width = Math.min(x1 - x0, y1 - y0), pillar = width < 20 && b.height > width * 4 && !(place.meta.rich?.slabs && Math.abs(p.reduce((s, x, k) => k & 1 ? s : s + x * p[(k + 3) % (n * 2)] - p[(k + 2) % (n * 2)] * p[k + 1], 0)) > 120), glazed = !b.plain && !pillar && b.taper > .99 && eave - base > 2.6;
+    rgb = wallC; kind = b.wall; facts = [b.added ? 2 + Math.abs(Math.round(b.x * 3 + b.y)) % 126 * 2 : 1 + seed % 254, Math.round(b.storey * 10), (glazed ? 1 : 0) | (b.flood ? 2 : 0) | (round ? 4 : 0), 0];
     const slope = b.taper < .99 ? width / 2 * (1 - b.taper) / b.height : 0, ring = v;
     for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) {
       const s = r ? b.taper : 1, q = sides[(k + n - 1) % n], e = sides[k], m = unit(q[0] + e[0], slope * 2, q[1] + e[1]), o = put(b.x + (p[k * 2] - b.x) * s, r ? eave : base, b.y + (p[k * 2 + 1] - b.y) * s, m, base);
@@ -139,16 +141,19 @@ function roofGear(list, most) {
   return out;
 }
 
+/** How many baked trees are drawn: more in a wood, where there is little else and a gap shows as a bare hill. */
+const most = (meta, q) => meta.rich?.forest ? Math.max(q.trees, 48000) : q.trees;
+
 /** Trees that fill the farther slopes the baked ones do not reach. They take their color, and the baked light in it, from the ground picture. */
 async function farTrees(place, q, step) {
-  const { meta, half, heightAt, roofAt, trees } = place, n = 1024, c = new OffscreenCanvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(place.files.ground, 0, 0, n, n); const px = g.getImageData(0, 0, n, n).data;
+  const { meta, half, heightAt, roofAt, trees } = place, field = meta.rich?.airfield, n = 1024, c = new OffscreenCanvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(place.files.ground, 0, 0, n, n); const px = g.getImageData(0, 0, n, n).data;
   const colorAt = (x, y) => { const k = (clamp((y + half) / meta.size_m * n | 0, 0, n - 1) * n + clamp((x + half) / meta.size_m * n | 0, 0, n - 1)) * 4; return [px[k] / 255, px[k + 1] / 255, px[k + 2] / 255]; };
   const blueLight = meta.sky === 'night' || meta.sky === 'dusk', leafy = ([r, g, b]) => { const hi = Math.max(r, g, b); return (hi - Math.min(r, g, b)) / (hi + .01) >= (hi < .34 ? .24 : .34) && !(blueLight && b >= g) && b < g * 1.15; }; // not roads, fields, rock or water
   const out = [], STEP = q.farTreeStep, edge = half * .98, shore = meta.water ? 3 : 0, cell = 220, planted = new Set(), key = (x, y) => Math.floor(x / cell) * 4096 + Math.floor(y / cell);
-  for (let i = 0; i < Math.min(trees.n, q.trees); i++) for (const a of [-1, 1]) for (const b of [-1, 1]) planted.add(key(trees.x[i] + a * cell / 2, trees.y[i] + b * cell / 2)); // near real ones, an empty spot is a real clearing
+  for (let i = 0; i < Math.min(trees.n, most(meta, q)); i++) for (const a of [-1, 1]) for (const b of [-1, 1]) planted.add(key(trees.x[i] + a * cell / 2, trees.y[i] + b * cell / 2)); // near real ones, an empty spot is a real clearing
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   let row = 0; for (let gy = -edge; gy < edge; gy += STEP) { if (++row % 24 === 0) await step(); for (let gx = -edge; gx < edge; gx += STEP) {
-    const x = gx + rnd() * STEP, y = gy + rnd() * STEP, thin = rnd(); let want = 0; if (planted.has(key(x, y))) continue;
+    const x = gx + rnd() * STEP, y = gy + rnd() * STEP, thin = rnd(); let want = 0; if (planted.has(key(x, y)) || field && x > field[0] && y > field[1] && x < field[2] && y < field[3]) continue; // an airfield is open grass
     for (const s of meta.spots) { const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy); if (d > 4600) continue; const turn = Math.abs(((Math.atan2(dx, dy) / Math.PI * 180 - s.yaw + 540) % 360) - 180); if (turn < 55) want = Math.max(want, 2600 / d); }
     if (thin > want) continue;
     const h = heightAt(x, y); if (h < shore || roofAt(x, y) > 0) continue;
@@ -160,12 +165,18 @@ async function farTrees(place, q, step) {
 
 /** Which pictures in tex/trees.webp show each form: the first, and how many. */
 const PICTURES = [[0, 4], [4, 3], [8, 2], [10, 2], [12, 2], [14, 2], [7, 1], [0, 4]];
+/** The same for the columns of tex/forest.webp, for places with `rich.forest`: here form 7 is a tree that has lost most of its leaves, and form 5 one that has lost all but a few. */
+const WOOD = [[0, 4], [0, 3], [7, 1], [6, 1], [6, 1], [5, 1], [1, 1], [4, 1]];
 /** Tree cards, the baked ones first and most important first, so weak devices can draw only those. */
 export async function treeMesh(place, q, step) {
-  const { trees: t, meta: { trees: { palette } } } = place, far = place.buildings.length > 2000 ? [] : await farTrees(place, q, step), near = Math.min(t.n, q.trees), all = near + far.length; // in a town the baked trees already cover the whole block
+  const { trees: t, meta: { trees: { palette } } } = place, far = place.buildings.length > 2000 ? [] : await farTrees(place, q, step), near = Math.min(t.n, most(place.meta, q)), all = near + far.length, wood = !!place.meta.rich?.forest, pictures = wood ? WOOD : PICTURES; // in a town the baked trees already cover the whole block
   const at = new Float32Array(all * 4), size = new Float32Array(all * 4), col = new Float32Array(all * 4), grow = t.n > near ? Math.min(1.25, (t.n / near) ** .25) : 1;
-  for (let i = 0; i < near; i++) { const [first, n] = PICTURES[t.form[i]], v = t.vary[i]; at.set([t.x[i], t.z[i], -t.y[i], t.h[i] * (1 + (grow - 1) * .4)], i * 4); size.set([t.w[i] * grow, first + v % n, v, v & 16 ? -1 : 1], i * 4); col.set([...(palette[t.color[i]] ?? palette[0]), t.light[i]], i * 4); }
-  far.forEach(([x, h, y, tall, c], k) => { const i = near + k, v = k * 7 & 31, warm = c[0] > c[1]; at.set([x, h, -y, tall], i * 4); size.set([tall * (warm || v & 1 ? .88 : .5), warm || v & 1 ? v % 7 : 10 + v % 2, v, v & 16 ? -1 : 1], i * 4); col.set([...c, -1], i * 4); });
+  for (let i = 0; i < near; i++) { const [first, n] = pictures[t.form[i]], v = t.vary[i]; at.set([t.x[i], t.z[i], -t.y[i], t.h[i] * (1 + (grow - 1) * .4)], i * 4); size.set([t.w[i] * grow, first + v % n, v, v & 16 ? -1 : 1], i * 4); col.set([...(palette[t.color[i]] ?? palette[0]), t.light[i]], i * 4); }
+  if (wood) { // the same mix of kinds and colors as the baked trees of about that height above the sea, under the light that was baked into the ground
+    let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, facing = (x, y, h) => { const [lx, ly, lz] = place.meta.light.dir, gx = (place.heightAt(x + 12, y) - h) / 12, gy = (place.heightAt(x, y + 12) - h) / 12; return clamp((lz - gx * lx - gy * ly) / Math.hypot(1, gx, gy) / Math.max(lz, .12) * .8, .08, 1); };
+    far.forEach(([x, h, y, tall], k) => { const i = near + k; let b = 0, best = 1e9; for (let j = 0; j < 7; j++) { const o = Math.floor(rnd() * t.n), d = Math.abs(t.z[o] - h) + (t.h[o] < 6 ? 400 : 0) + rnd() * 30; if (d < best) { best = d; b = o; } }
+      const [first, n] = pictures[t.form[b]], v = t.vary[b]; at.set([x, h, -y, tall], i * 4); size.set([Math.max(t.w[b] / t.h[b], .55) * tall * 1.15, first + v % n, v, v & 16 ? -1 : 1], i * 4); col.set([...(palette[t.color[b]] ?? palette[0]), facing(x, y, h)], i * 4); });
+  } else far.forEach(([x, h, y, tall, c], k) => { const i = near + k, v = k * 7 & 31, warm = c[0] > c[1]; at.set([x, h, -y, tall], i * 4); size.set([tall * (warm || v & 1 ? .88 : .5), warm || v & 1 ? v % 7 : 10 + v % 2, v, v & 16 ? -1 : 1], i * 4); col.set([...c, -1], i * 4); });
   const g = new T.InstancedBufferGeometry(); g.setAttribute('position', f32([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   for (const [n, a] of [['aP', at], ['aS', size], ['aC', col]]) g.setAttribute(n, new T.InstancedBufferAttribute(a, 4)); g.instanceCount = all;
   return { geometry: g, near, all };

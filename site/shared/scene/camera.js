@@ -2,6 +2,7 @@
 import * as T from './three.r187.min.js';
 import { U } from './shaders.js';
 import { LOOK } from './settings.js';
+import { down, framing } from './film.js';
 const { PI } = Math, rad = d => d * PI / 180, deg = r => r / PI * 180;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -13,7 +14,7 @@ export function cameraPath(place) {
   const { meta, topAt, heightAt, inside } = place, scale = meta.size_m / 10000, relief = place.buildings.length ? LOOK.reliefCity : LOOK.relief;
   const spots = meta.spots.map(s => {
     const eye = Math.max(s.z - meta.base_m, inside(s.x, s.y) ? heightAt(s.x, s.y) + 1.5 : -1e9); // map heights can be a little off: never start underground
-    const spot = { ...s, pos: new T.Vector3(s.x, eye, -s.y), quat: look(v(), dirOf(s.yaw, s.pitch)), approach: 9 };
+    const spot = { ...s, pos: new T.Vector3(s.x, eye, -s.y), quat: look(v(), dirOf(s.yaw, s.pitch)), approach: s.steep ?? 9 }; // steep: a tower stands behind the photographer, so come down past it
     // come in steeply enough to clear the hills and roofs behind the photographer
     for (let turn = -20; turn <= 20; turn += 5) for (let d = 8; d < 2500 * scale; d *= 1.12) {
       const a = rad(s.yaw + 180 + turn), top = topAt(s.x + Math.sin(a) * d, s.y + Math.cos(a) * d);
@@ -43,23 +44,21 @@ export function cameraPath(place) {
   }
   const CENTER = new T.Vector3(-150, 0, 150).multiplyScalar(scale * U);
   const pose = { pos: v(), quat: new T.Quaternion(), k: 1, cx: 0, cy: 0, sky: 0, ex: 1, trees: 0, mark: 1, trail: 0, spot: 0, ends: [0], level: 1 }; // ends: the spots the camera is between; spot: the nearest one; level: how far the water's own height can be trusted between two spots
-  const lens = (s, { vw, vh, photo }) => s === spots[0] ? Math.tan(rad(s.hfov / 2)) / (photo.w / 2) : Math.tan(rad(Math.max(s.hfov, LOOK.minLens) / 2)) / (Math.max(vw, vh * .9) / 2);
+  const lens = (s, { vw, vh, photo }) => s === spots[0] ? Math.tan(rad(s.hfov / 2)) / (photo.w / 2) : Math.tan(rad(Math.max(s.hfov, s.minLens ?? LOOK.minLens) / 2)) / (Math.max(vw, vh * .9) / 2);
 
   /** From the overview (t = 0) to a spot (t = 1). Distance shrinks by a steady ratio, so the drop feels even all the way in. */
   function descend(t, spot, az0, size) {
-    const e = t * t * (3 - 2 * t) * .35 + smooth(0, 1, t) * .65, { vw, vh, photo } = size;
+    const e = down(t), { vw, vh, photo } = size;
     const tall = vw < vh, reach = (tall ? 268 : 208) * scale, ov = dirOf(az0, tall ? 42 : 33).multiplyScalar(reach).add(CENTER);
     const ex = mix(relief, 1, smooth(.12, .5, e)), end = spot.pos.clone().multiplyScalar(U); end.y *= ex;
     const off = ov.clone().sub(end), d0 = off.length(), el0 = deg(Math.asin(off.y / d0)), azA = deg(Math.atan2(off.x, -off.z));
-    const azB = spot.yaw + 180, turn = ((azB - azA + 540) % 360) - 180, d1 = .5 * scale;
+    const azB = spot.yaw + 180 + (spot.beside ?? 0), turn = ((azB - azA + 540) % 360) - 180, d1 = .5 * scale;
     const d = d1 * (Math.pow(d0 / d1 + 1, 1 - e) - 1), side = smooth(0, .8, e);
     pose.pos.copy(dirOf(azA + turn * side, mix(el0, spot.approach, e * e))).multiplyScalar(d).add(end);
     const aim = CENTER.clone().lerp(end, smooth(0, .3, e)), far = look(pose.pos, d > .01 * scale ? aim : end);
     pose.quat.copy(far).slerp(spot.quat, smooth(.55, .97, e));
     // zoom and center: the overview is framed for the title; arrival matches the photo's own lens and place on screen exactly
-    const kO = Math.tan(rad(17)) / Math.min(vh * .5, vw * (tall ? .56 : .32)), kP = lens(spot, size), z = smooth(.15, .85, e), cover = spot === spots[0];
-    pose.k = Math.exp(mix(Math.log(kO), Math.log(kP), z));
-    pose.cx = mix(tall ? vw * .5 : vw * .635, cover ? photo.x : vw / 2, z); pose.cy = mix(tall ? vh * .40 : vh * .45, cover ? photo.y : vh / 2, z);
+    const cover = spot === spots[0]; Object.assign(pose, framing(e, size, lens(spot, size), cover ? photo.x : vw / 2, cover ? photo.y : vh / 2));
     pose.sky = smooth(.20, .50, e); pose.ex = ex; pose.trees = smooth(.42, .70, e); pose.mark = 1 - smooth(.34, .56, e); pose.trail = 1 - smooth(.90, .985, t); pose.spot = spots.indexOf(spot); pose.ends = [pose.spot]; pose.level = 1;
   }
   /** On from spot i to spot j, straight there. t has its own easing already. In a wide turn the lens opens up, so that the scene never sweeps past. */
@@ -83,5 +82,8 @@ export function cameraPath(place) {
   }
   /** The camera's height over whatever is under it, in metres. */
   const clearance = () => pose.pos.y / U / pose.ex - topAt(pose.pos.x / U, -pose.pos.z / U);
-  return { at, clearance, spots, scale };
+  /** The camera's height over the land at the spots, in metres. Never over what it flies past, or every roof would show. */
+  const land = Math.max(...spots.map(s => inside(s.pos.x, -s.pos.z) ? heightAt(s.pos.x, -s.pos.z) : 0)), height = () => pose.pos.y / U / pose.ex - land;
+  const aloft = Math.max(0, ...spots.map(s => s.pos.y - land)); // how high the highest spot hangs over it
+  return { at, clearance, height, aloft, spots, scale };
 }

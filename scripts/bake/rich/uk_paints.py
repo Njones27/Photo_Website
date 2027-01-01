@@ -1,0 +1,11 @@
+"""Paints of the Lexington and UK places: PAINT(k) with a value for each, and what every other material looks like in preview.py."""
+from meshes import *
+
+# paints of the UK and Lexington places. The numbers are places in MATERIALS, see geometry.js
+OLIVE, OLIVE_DARK, COCKPIT, RUBBER, BLADE, WEBBING, FAINT, LAMP_OFF, PAD = range(50, 59); PURPLE = 59; UK_BRICK = 63; RED_WALK, FRAME, SLAT = 60, 61, 62
+#         color, how rough, how much of a metal, how much light it gives (for preview.py)
+PAINTS = {MARBLE: ((.78, .75, .69), .6, 0, 0), STONE: ((.55, .51, .43), .7, 0, 0), CONCRETE: ((.42, .41, .39), .8, 0, 0), GLASS: ((.03, .04, .05), .05, 0, 0), BRIGHT: ((.62, .63, .65), .3, 1, 0), DARK_METAL: ((.05, .05, .055), .4, .5, 0), WHITE: ((.72, .73, .73), .4, 0, 0), DARK: ((.02, .021, .024), .5, 0, 0), BRICK: ((.30, .13, .09), .9, 0, 0),
+          COPPER: ((.1, .35, .2), .5, 0, 0), RED: ((.36, .03, .035), .4, 0, 0), BLUE: ((.03, .05, .16), .4, 0, 0), STEEL: ((.45, .46, .45), .4, .8, 0), BLACK: ((.006, .006, .007), .8, 0, 0), LAMP: ((1, .8, .5), .5, 0, 6), GOLD: ((.6, .4, .1), .3, 1, 0), ASPHALT: ((.06, .06, .062), .9, 0, 0), PALE: ((.52, .50, .46), .8, 0, 0),
+          OLIVE: ((.050, .046, .035), .55, 0, 0), OLIVE_DARK: ((.022, .021, .017), .7, 0, 0), COCKPIT: ((.035, .045, .055), .04, 0, 0), RUBBER: ((.012, .012, .013), .85, 0, 0), BLADE: ((.030, .030, .030), .6, 0, 0), WEBBING: ((.030, .030, .025), .9, 0, 0), FAINT: ((.16, .155, .14), .7, 0, 0), LAMP_OFF: ((.6, .6, .58), .1, 0, 0), PAD: ((.008, .07, .36), .5, 0, 0), TURF: ((.13, .17, .05), 1, 0, 0), WARM: ((.62, .59, .53), .7, 0, 0), HEDGE: ((.05, .10, .025), 1, 0, 0), WEATHERED: ((.30, .285, .26), .9, 0, 0), HONED: ((.12, .12, .125), .6, 0, 0), UK_BRICK: ((.112, .054, .040), .9, 0, 0), PURPLE: ((.18, .05, .5), .5, 0, 0), RED_WALK: ((.24, .105, .075), .9, 0, 0), FRAME: ((.07, .085, .11), .45, 0, 0), SLAT: ((.33, .38, .45), .4, 0, 0), ASTRO: ((.045, .13, .035), .95, 0, 0)}
+LOOK = {RED_WALK: 22, UK_BRICK: 1}             # paints that take the surface of another material: a walk of blocks, brick
+RICH_PAINTS = [[*PAINTS[k][0], round(1 - PAINTS[k][1], 2), *([LOOK[k]] if k in LOOK else [])] for k in range(50, 64)]      # `rich.paints` of the settings

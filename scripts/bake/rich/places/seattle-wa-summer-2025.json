@@ -1,0 +1,81 @@
+{
+ "models": "seattle-summer",
+ "sky_from": [
+  "photo:seattle-2025-lake-union",
+  0,
+  0,
+  1.05,
+  1.35
+ ],
+ "skies": [
+  [
+   "kloofendal_48d_partly_cloudy_puresky",
+   285
+  ]
+ ],
+ "sky": {
+  "hazeKm": 26
+ },
+ "light": {
+  "dir": [
+   -0.963,
+   0.262,
+   0.045
+  ],
+  "sun": [
+   3.3,
+   1.35,
+   0.32
+  ],
+  "sky": [
+   0.115,
+   0.175,
+   0.33
+  ]
+ },
+ "place": {
+  "sun": [
+   -0.963,
+   0.262,
+   0.045
+  ]
+ },
+ "grade": [
+  1.05,
+  0.99,
+  0.9,
+  0.45,
+  1.0
+ ],
+ "grade_far": [
+  1.0,
+  0.96,
+  0.94,
+  0.42,
+  1.25
+ ],
+ "quality": {
+  "ground.webp": 58
+ },
+ "sky_dark": 0.2,
+ "sky_clear": 0.22,
+ "sky_smooth": 25,
+ "mute": 0.05,
+ "lightness": 0.62,
+ "sky_top": 0,
+ "sky_high": [
+  0.34,
+  0.5,
+  0.9
+ ],
+ "rich": {
+  "glass": 1,
+  "slabs": 1
+ },
+ "towers": "seattle-towers",
+ "approach": {
+  "seattle-2025-streets": {
+   "beside": 75
+  }
+ }
+}

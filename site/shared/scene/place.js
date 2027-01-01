@@ -19,7 +19,7 @@ function readBuildings(buf, meta) {
   const v = new DataView(buf), out = []; let o = 0;
   for (let i = 0; i < meta.count; i++) {
     const n = v.getUint8(o), flags = v.getUint8(o + 6), pts = new Float32Array(n * 2); for (let k = 0; k < n * 2; k++) pts[k] = v.getInt16(o + 16 + k * 2, true) / 4 + (k & 1 ? oy : ox);
-    out.push({ pts, color: v.getUint8(o + 1), roofColor: v.getUint8(o + 2), wall: v.getUint8(o + 3), roof: v.getUint8(o + 4), ridge: v.getUint8(o + 5) / 256 * Math.PI, plain: flags & 1, flood: flags >> 1 & 1, storey: (v.getUint8(o + 7) || 36) / 10,
+    out.push({ pts, color: v.getUint8(o + 1), roofColor: v.getUint8(o + 2), wall: v.getUint8(o + 3), roof: v.getUint8(o + 4), ridge: v.getUint8(o + 5) / 256 * Math.PI, plain: flags & 1, flood: flags >> 1 & 1, added: flags >> 2 & 1, storey: (v.getUint8(o + 7) || 36) / 10,
       bottom: v.getInt16(o + 8, true) / 10, height: v.getUint16(o + 10, true) / 10, roofH: v.getUint16(o + 12, true) / 10, taper: v.getUint8(o + 14) / 255 });
     o += 16 + n * 4;
   }
@@ -28,10 +28,10 @@ function readBuildings(buf, meta) {
 }
 
 function readTrees(view, meta, into) {
-  const { origin, z0 } = meta.trees;
+  const { origin, z0, per = 4 } = meta.trees; // per: steps in a meter
   for (let i = 0; i < into.n; i++) {
     const o = i * 10, form = view.getUint8(o + 8), color = view.getUint8(o + 9);
-    into.x[i] = view.getInt16(o, true) / 4 + origin[0]; into.y[i] = view.getInt16(o + 2, true) / 4 + origin[1]; into.z[i] = view.getUint16(o + 4, true) / 32 + z0 - meta.base_m;
+    into.x[i] = view.getInt16(o, true) / per + origin[0]; into.y[i] = view.getInt16(o + 2, true) / per + origin[1]; into.z[i] = view.getUint16(o + 4, true) / 32 + z0 - meta.base_m;
     into.h[i] = view.getUint8(o + 6) / 4; into.w[i] = view.getUint8(o + 7) / 8; into.form[i] = form >> 5; into.vary[i] = form & 31; into.color[i] = color >> 5; into.light[i] = (color & 31) / 31;
   }
 }
@@ -115,7 +115,7 @@ function forDevice(meta, hd) {
   meta.models = meta.models.filter(m => hd || !m.hd).map(m => hd || !m.lite ? m : { ...m, file: m.lite }); return meta;
 }
 /** The files a place needs besides place.json. hd: the larger ground pictures, which only computers get. */
-const filesOf = (meta, hd) => ({ bin: meta.rich?.lite && !hd ? 'place-lite.bin' : 'place.bin', paths: meta.rich && (hd ? 'paths-hd.webp' : 'paths.webp'), ground: hd ? 'ground-hd.webp' : 'ground.webp', near: meta.near && (hd ? 'near-hd.webp' : 'near.webp'), far: meta.far && 'far.webp', dome: meta.rich?.dome && (hd ? 'sky-hd.webp' : 'sky.webp'), kind: meta.near && 'kind.png',
+const filesOf = (meta, hd) => ({ bin: meta.rich?.lite && !hd ? 'place-lite.bin' : 'place.bin', paths: meta.rich && (hd ? 'paths-hd.webp' : 'paths.webp'), ground: hd ? 'ground-hd.webp' : 'ground.webp', near: meta.near && (hd ? 'near-hd.webp' : 'near.webp'), far: meta.far && 'far.webp', dome: meta.rich?.dome && (hd ? 'sky-hd.webp' : 'sky.webp'), ...Object.fromEntries([2, 3, 4].filter(k => k <= (meta.rich?.domes ?? 1)).map(k => [`dome${k}`, `sky${k}${hd ? '-hd' : ''}.webp`])), kind: meta.near && 'kind.png',
   water: meta.water && 'water.png', blocks: meta.buildings && (meta.rich?.lite && !hd ? 'buildings-lite.bin' : 'buildings.bin') });
 
 /** Bring a place's files into the browser's cache, one at a time and behind everything else, so that showing it later starts at once. */
@@ -141,7 +141,7 @@ export async function readPlace(url, signal, hd) {
     models: Promise.all((meta.models ?? []).map(async m => ({ ...m, ...await (once[m.file] ??= get(m.file, 'arrayBuffer').then(readModel)) }))) };
   const keys = Object.keys(wanted), got = await Promise.allSettled(Object.values(wanted)), files = {};
   got.forEach((r, i) => { files[keys[i]] = r.value || null; });
-  const close = () => { for (const k of ['ground', 'near', 'far', 'water', 'kind', 'paths', 'dome']) files[k]?.close?.(); };
+  const close = () => { for (const k of ['ground', 'near', 'far', 'water', 'kind', 'paths', 'dome', 'dome2', 'dome3', 'dome4']) files[k]?.close?.(); };
   try {
     const failed = got.find(r => r.status === 'rejected'); if (failed) throw failed.reason;
     const { bin } = files, [gw, gh] = meta.grid, fn = meta.far?.n ?? 0, tn = meta.trees?.count ?? 0;

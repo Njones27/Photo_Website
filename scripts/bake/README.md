@@ -30,7 +30,7 @@ A pin on top of a building is moved out in the direction the camera faced, at le
 
 ## The map on the home page
 
-`atlas.py` makes `site/loc/atlas/`: the relief map of the US in three sharpnesses and its heights. `atlas.py near` or another layer name bakes only that picture. After a bake, run `node site/shared/scene/dev/home.mjs still` for the version without 3D.
+`atlas.py` makes `site/loc/atlas/`: the relief map of the US in three sharpnesses and its heights. `atlas.py near` or another layer name bakes only that picture. After a bake, run `node site/shared/scene/dev/home.mjs still` for the version without 3D and `home.mjs film` for the pictures shown until the 3D is ready.
 
 The lights need no bake. After adding a pin, run `node scripts/map_lights.mjs <locations.json>` with the full locations file, which stays on Nathan's Mac because this repository is public, and commit `site/loc/atlas/lights.json`. It stops if a light is more than 1 km from its pins on this map, and the same command with `--check` tests the committed list. The build stops if an album with a 3D place has no light. Places within 40 km share a light, and for a place marked `area_only` only its `label` is written down.
 
@@ -88,7 +88,7 @@ Tree forms: 0 round broadleaf, 1 tall broadleaf, 2 spruce or fir, 3 pine, 4 palm
 | 3 | uint8 | wall kind: 0 plain, 1 brick, 2 stone, 3 concrete, 4 glass, 5 metal, 6 painted wood |
 | 4 | uint8 | roof shape: 0 flat, 1 flat with a raised edge, 2 gabled, 3 hipped, 4 pyramid, 5 dome, 6 cone |
 | 5 | uint8 | ridge direction: degrees from north `* 256 / 180`, used by gabled and hipped |
-| 6 | uint8 | flags: bit 0 no windows, bit 1 floodlit after dark |
+| 6 | uint8 | flags: bit 0 no windows, bit 1 floodlit after dark, bit 2 a tower added by `gaps.py`, which picks its own facade so that the others keep theirs |
 | 7 | uint8 | storey height in decimetres, 0 means 36 |
 | 8 | int16 | bottom, decimetres from `base_m` |
 | 10 | uint16 | full height with roof, decimetres |
@@ -141,31 +141,80 @@ Limits, compressed, without posters: 3.5 MB for the files a phone reads, 8 MB fo
 
 ## Rich places
 
-A place with a `rich` part in its `place.json` has clean streets and lawns, a light of its own and models made with Blender. Washington, D.C. (`dc`) is the first. The scripts start from the place as it was baked before, which is `scripts/bake/rich/base/dc.json`. Its files are `dc/98e9fd5d` and `landmarks/` in the `places` release.
-
-While a new look is on trial, keep the old one as `site/loc/<album>/present/place.json`. On beta a switch on the story then goes between the two. To settle on the new look, move that file to `scripts/bake/rich/base/`, and make new posters.
+A place with a `rich` part in its `place.json` has clean streets and lawns, a photographed sky, and models made with Blender. Washington, D.C. (`dc`) is the first and the level every other place is measured against.
 
 ```
-pip install bpy numpy scipy pillow shapely rasterio pyarrow mapbox_earcut      # bpy is Blender 5.3 as a Python package
-cd scripts/bake/rich && export RICH_WORK=/tmp/rich
-python3 overture.py                    # map data, about 100 MB
-python3 paths.py; python3 kind.py      # streets and paths; the kinds of ground
-pip download anny --no-deps -d /tmp/anny; unzip -q /tmp/anny/anny-*.whl -d /tmp/anny/x; export HUMAN=/tmp/anny/x/anny/data/mpfb2      # MakeHuman's body shapes, for the statues
-python3 washington.py                  # draws the models, bakes soft shadows into them and says where they stand
-python3 pack.py                        # writes site/w/dc/<hash>/, site/w/dc-models/<hash>/ and place.json, and prints the download sizes
+pip install bpy numpy scipy pillow shapely rasterio pyarrow mapbox_earcut scikit-image      # bpy is Blender 5.3 as a Python package
+node scripts/places.mjs fetch <album id>                    # the format 2 place it starts from
+cd scripts/bake/rich
+PLACE=<album id> python3 where.py <lat> <lng>               # only when the middle of the place is not in stories.json: any point within 4 km of it
+python3 make.py <album id>                                  # everything, one to four minutes. A second word starts later: paths, sky, models or pack
+node look.mjs /tmp/look <album id> cover,low,spot1 1200 750 # what it looks like. For a phone: 390 844 phone
+node posters.mjs <album id>                                 # new stand-in pictures. Again after every change to the look from above, because the page shows them until the 3D is there
+python3 release.py <folder> <album id>                      # the .tar files, and their entries in content/places.json
 ```
 
-`washington.json` holds the light and how much a phone gets. Limits for one place are 3.5 MB on a phone and 8 MB on a computer.
+Work files are in `$RICH_WORK/<album id>` (`/tmp/rich` when not set), map data in `$RICH_WORK/map`, shared by places with the same middle.
 
-A bake in the cloud cannot add files to the `places` release. Its two `.tar` files wait in `content/unreleased/`, where `places.mjs fetch` takes them from. Before the pull request is merged, run `gh release upload places content/unreleased/*.tar -R Njones27/Photo_Website` on Nathan's Mac and delete that folder in the branch, so that they stay out of the history of `main` (pull requests are squashed).
+Each place has up to three files, and `make.py` works without them:
 
-Heights come from `data.py`, whose `dem` follows the two triangles of a terrain cell exactly as the page draws them. It also raises the ground around the World War II Memorial, where the laser survey saw the bottom of a drained pool.
+- `base/<id>.json`: the place as format 2 baked it. `data.py` copies it from `site/loc` the first time. Commit it.
+- `places/<id>.json`: settings, all optional, listed below.
+- `places/<id>.py`: draws models and says where they stand, as `places/dc.py` does. It starts with the same two lines as that one, uses `kit.py` and ends with `done(...)`. Without one, a place gets `street_life()`: lamps, benches and cars. What several places share can be a file beside them, such as `places/campus.py`, which they import with `from places.campus import *`.
 
-`figure.py` makes the people of the statues: a posed body, dressed by Blender's cloth simulation. The first run takes several minutes a figure and keeps the result in `RICH_WORK` as `patrol0.blend` and so on. Delete those files after a change to `figure.py`.
+| setting | |
+|---|---|
+| `center` | `[lat, lng]`. Never for a place marked `wide`, whose middle stays out of this public repository: `where.py` keeps it in the work folder |
+| `ways` | `[x, y, width, height]` of the area with drawn streets, its north west corner first. The `near` square when left out |
+| `sharp` | up to four `[x, y, width, height]`, where people walk past, drawn `zoom` times as sharp. A box around each spot when left out |
+| `ground` | `[x0, y0, x1, y1, "at", "min" or "max", height]`, corrections where the survey is wrong |
+| `walls` | `[x0, y0, x1, y1, kind]`, another kind of wall for the plain blocks there |
+| `models` | a name for the folder of models. Places that use the same models give the same name and draw the same set, so that they are downloaded and kept once |
+| `sky_from` | `[a pure sky on polyhaven.com, heading of the sun, how much evening color from 0 to 1, gain, vividness, degrees above the horizon where the source is clean, WebP quality]`, the last five optional. Dark skies need a quality of about 94, or squares show. When left out one that fits the hour. `false`: the drawn sky |
+| `skies` | more photographed skies, for `spots[].mood` |
+| `palette` | the seven colors of its trees, where the survey from the air saw winter or shade |
+| `paths`, `paths_phone` | width of the picture of roads for a computer and a phone, 3072 and 1792 when left out |
+| `laid` | boxes `[x1, y1, x2, y2]` whose roads and lots the place script lays as models, so that they stay whole on a phone |
+| `own-ground-hd.webp`, `own-near-hd.webp` in the work folder | a place script may paint its own version of the aerial photo. `pack.py` takes it in place of the original, see `places/cape.py` |
+| `sky_from` or `skies` from his own photos | `["places/<name>.json", heading of the sun, thin clouds 0 to 1, gain, vividness]` is a clear sky measured in the photos of a story (`clearsky.py`), and `["photo:<spot id>,<spot id>", 0, 0, gain, vividness]` is the sky of those photos themselves (`photosky.py`, with the photos in `$RICH_WORK/<album id>/photos`) |
+| `sky`, `light` | values that replace those of the named sky, and the strength of `sun` and `sky` |
+| `phone` | how many `trees` and `buildings` a phone gets |
+| `grade` | `[how much of its color the picture from the air loses, red, green, blue]`, for places whose aerial photo was painted in another season |
+| `forest` | the scanned forest of `woods.py`, see below |
+| `widths`, `unpaved`, `gravel`, `roads`, `walks` | for `paths.py`: metres across by class of road, classes that are gravel, boxes where every way is gravel, and more lines `[[[x, y], ...], width]` |
+| `round`, `without` | for `paths.py`: metres by which road junctions are rounded, and map ids of roads that the place script lays itself |
+| `pixels` | sizes of `near-hd.webp` and `near.webp`, 2048 and 1024 when left out |
+| `crowns` | `[[width, height] in a wood, [width, height] elsewhere]`, how much larger trees are than the survey says. Places seen from high above need about 1.4 wide in a wood |
+| `leaves` | `[how vivid, how light]`, a change to the colors of the trees |
+| `lightness` | how light walls and roofs are, 1 as measured. A town seen from high above turns nearly white without it, about .55 |
+| `grade`, `grade_far` | `[red, green, blue, how vivid, contrast]`, a change to the pictures from the air, and to that of the land around the block. `ground.webp` needs a `quality` for it |
+| `wild` | 0 to 1: how much woods and fields keep the aerial photo instead of drawn ground. For places seen from high above |
+| `scrub` | 0 to 1: dark bushes and paler grass, drawn over an aerial photo that is too coarse for a low flight. For open land without buildings |
+| `film` | 0 to 1, 1 when left out: how far the picture gets the edit of the photos, with firm blacks, clean whites and deep blues. It weakens by itself at night. Washington has 0 |
+| `quality` | WebP quality of the pictures from the air, by file name. This is where most of the weight is |
+| `shore` | `[x1, y1, x2, y2]`, where the ground is brought to the edge of the drawn water |
+| `airfield`, `runways`, `rich`, `spots`, `place`, `credit` | see the table below. `rich` adds anything to the rich part, `spots` replaces the list of spots, `place` replaces other values of `place.json` |
+
+`kit.py` has: `one` (a landmark with a big and a small file), `many` (the same thing at many places), `world` (something drawn in the metres of the place), `rail`, `loft`, `sheet`, `slab`, `bridge`, `drawn` (a big building with real windows from its outline), `street_life`, `along`, `spread`, `open_view`, `GONE` and `AREAS` (where plain blocks make room), `z(x, y)` (the ground), `load(kind)` (the map). `models.py` has cars, lamps, benches, flags, hedges, stones, fountains and halls, and `meshes.py` the materials.
+
+Limits for one place are 3.5 MB on a phone and 8 MB on a computer. `pack.py` stops when they are passed.
+
+Woods: `woods.py` gives the trees of a place the kinds and colors in the photos. A place script calls `woods.grow(clear=outlines, extra=trees by hand)`, then `woods.reach_out()` when far hills are in view (it takes trees no picture shows and plants the far hills with them) and `woods.save()`. Settings under `forest`: `palette` and `mix` (named colors in linear light, and how common each is, neighbours in the list grow side by side), `top`, `from` and `over` (another mix higher up), `bare`, `thin` and `pines` (shares from 0 to 1, each also with `_top`), `kind` (3 pine, 2 fir), `crown` (how wide), `apart` (how much single trees differ from their drift), `hills` (what `places/high.py` hands to `reach_out`, such as `gap`, the metres between far trees, and `dark`, how light a wood may be in the picture from the air). For a spot that looks out over hills beyond the square, `woods.beyond(...)` plants them as that spot sees them, and `hills.py` draws the last ridges past the land around the block. `trees3d.py` models single trees leaf by leaf for the few right beside a camera.
+`rich.forest` in the settings makes the page draw them from `tex/forest.webp`, eight scanned kinds from the side, at an angle and from above (made by `site/shared/scene/dev/forest.py`). It holds `shore` (metres of broken rock along the water), `rock` (its color), `litter` (0 to 1, fallen leaves on the forest floor) and `far` (the average color of the woods, for hills beyond the last tree). `rich.country: true` draws roads without curbs, with a double yellow line and white edges, and unpaved walks. `rich.country: 2` is a place that is woods all over, such as the Smokies: outside the drawn square the ground is fallen leaves too, and no grass grows. `country: 3` is the same, and draws every crown of the woods too far away for single trees. Kind 3 in `kind.png` is then an old parking lot and kind 6 gray stone, as on the face of a dam.
+
+While a new look is on trial, keep the old one as `site/loc/<album>/present/place.json`. On beta a switch on the story then goes between the two.
+
+The `.tar` files go to the `places` release from Nathan's Mac with `gh release upload places <files> -R Njones27/Photo_Website`. Until then they can wait in `content/unreleased/` on the branch, where `places.mjs fetch` also looks. That folder leaves the branch before the merge.
+
+The statues need MakeHuman's body shapes: `pip download anny --no-deps -d /tmp/anny; unzip -q /tmp/anny/anny-*.whl -d /tmp/anny/x; export HUMAN=/tmp/anny/x/anny/data/mpfb2`.
+
+Heights come from `data.py`, whose `dem` follows the two triangles of a terrain cell exactly as the page draws them. The `ground` setting of Washington raises the World War II Memorial, where the laser survey saw the bottom of a drained pool.
+
+`figure.py` makes the people of the statues: a posed body, dressed by Blender's cloth simulation. The first run takes several minutes a figure and keeps the result in the work folder as `patrol0.blend` and so on. Delete those files after a change to `figure.py`.
 
 In a rich place `site/shared/scene/near.js` draws blades of grass and, on computers, whole trees around the photo spot the page is at. `mural.py` makes the etched crowd on the Korean War memorial wall from our own soldier models, never from real faces, and `site/shared/scene/dev/scans.py` packs it into `tex/scans.webp`. Walls and statues take their grain from `tex/scans.webp`, and trees are pictures of scanned trees, `tex/trees-real.webp` (made by `site/shared/scene/dev/scantrees.py`).
 
-The sky is a photograph. `python3 site/shared/scene/dev/skies.py <a pure sky from polyhaven.com, .hdr, 4k> <heading of the sun> $RICH_WORK 1` writes `sky.webp` and `sky-hd.webp`, which `pack.py` puts with the place. Washington uses `kloppenheim_06_puresky` with the sun at 301.9 degrees. It prints the light of that sky, which is what `light.sky` in `washington.json` should come to. With a photographed sky the shaders work in light instead of display colors, and the last pass turns that into a picture with the curve of a camera.
+The sky is a photograph. `python3 site/shared/scene/dev/skies.py <a pure sky from polyhaven.com, .hdr, 4k> <heading of the sun> $RICH_WORK 1` writes `sky.webp` and `sky-hd.webp`, which `pack.py` puts with the place. Washington uses `kloppenheim_06_puresky` with the sun at 301.9 degrees. It prints the light of that sky, which is what `light.sky` in the settings should come to. With a photographed sky the shaders work in light instead of display colors, and the last pass turns that into a picture with the curve of a camera.
 
 What `rich` adds to format 2:
 
@@ -183,10 +232,25 @@ What `rich` adds to format 2:
 | `spots[].via` | places the camera passes on its way here from the spot before, each `[x, y, metres above the ground, heading, pitch, degrees across the lens]`. A smooth line runs through them |
 | `spots[].early` | how much of the way to this spot is left when the camera arrives, 0 to 1, so that the page can show something pass by |
 | `rich.flights` | aircraft that pass as the page scrolls: `file` and `lite` (models with the nose to the north), `skin` (a picture from `fighter.py`), `path`, `group` (one offset for each aircraft: right, ahead, up), `nose` (degrees it is raised), `lights` (each `[right, ahead, up, size, kind, strength]`, kinds in `plumes` of `shaders.js`) and `trails` (`tip` of the right wing, `engine`: where the fire comes out) |
+| `rich.flights[].paint` | a skin in full color made with `Paint` of `aircraft.py`, with `hull` (what `Paint.save` returns), `gloss` 0 to 1, `metal` 0 to 1 for bare metal, `gold` 1 for a gold canopy, `burn` how hot the pipes glow, `pipe` (`[x, y, z, radius]` of the right one) and `numbers` (one for the fin of each aircraft) |
+| `rich.flights[].trails`, more of it | `pipes` (x of each engine), `low` (their height), `soot`, `fire`, `vapor` (strengths, 0 for none), `flame` (`[long, wide at the start, at the end, kind]`, kind 15 for a rocket), `glow`, `show` (`[x, y, z, width at the end]`, white smoke) and `over` (`[x, y, z, long, wide at the start, at the end, strength]`, the cloud a hard turn draws over the wings) |
+| `rich.flights[].props`, `flares` | turning propellers, each `[x, y, z, radius, blades]`, and `{ at, n, gap }`: `n` flares from part `at` of the way on, `gap` metres apart |
 | `rich.flights[].path` | points, each `[leg, ahead, right, up, bank]` in metres from where the camera is at that leg, or `[leg, x, y, height above sea level, bank, 1]` on the map. Leg 13.8 is most of the way from spot 13 to spot 14 |
 | `rich.mural` | `[x, y, height of the top there, how much the top rises per metre east]`, the east end of the wall with etched faces |
 | `rich.beds` | outlines of beds with low bushes, each a list of `[x, y]` |
+| `rich.paints` | up to 14 colors of the place's own, `[red, green, blue, gloss]` in linear light, 0 to 1. A fifth number, when given, is the surface it takes instead: 1 brick, 3 concrete, 11 cut stone, 22 a walk of blocks, 42 broken stone. Models use them as materials 50 to 63, `PAINT(k)` in `meshes.py`. `ASTRO` (39) is artificial turf |
+| `rich.domes` | how many photographed skies the place has: `sky.webp`, `sky2.webp` and so on. Made from `sky_from` and the list `skies` in the settings, which has the same form |
+| `spots[].mood` | another hour at this spot: `{sky, light, dome}`, values that replace those of the place, and which photographed sky (0 is the first). The camera blends from one to the next on its way |
+| `rich.sky.air`, `rich.sky.photo` | `[red, green, blue]`, by which the photographed sky and the pictures from the air are multiplied, also inside a `mood`. A photographed sky always arrives as bright as day, so a night needs both: about `air [.05, .06, .10]`, `photo [.10, .11, .18]`, `windows .6`, `land [.10, .11, .16]`, `leaf [.5, .55, .7]`, `light.sun [.02, .02, .03]`, `light.sky [.05, .06, .10]`. Blue hour: `air [.8, .75, .8]`, `photo [.45, .42, .5]`, `windows .38`, `light.sky [.20, .22, .34]` |
+| `rich.glass` | 0 to 1, for a city of glass towers by day: neighboring panes hardly differ, they mirror more sky, and slim fins and pale floors divide them. 0 when left out |
+| `rich.slabs` | 1: a tall thin building of more than 60 square metres is a tower with windows, not a pillar. Without it such walls stay blank |
+| `rich.waves` | how steep the ripples of the water are, 1 when left out. Above 1 they also glitter in lanes |
+| `rich.apron` | the color of an airfield's concrete and asphalt by day, gray when left out |
+| `rich.sky.water` | a color the sky's reflection in the water is multiplied with, less so far away |
+| `rich.sky.dusk` | 0 to 1, how far the street lamps and bulbs are on, also inside a `mood`. They follow `windows`, the share of lit windows, when it is left out |
 | `light.sun`, `light.sky` | how strong the light of the sun and of the sky is, red, green and blue |
+| `spots[].mirrorBelow`, `spots[].streaks`, `spots[].minLens` | from how high up the water still mirrors (`[full, none]` in metres above it), how far lights are drawn out over dark water, as a share of the picture (.22), and the tightest lens the scene may use there, in degrees |
+| `rich.fireworks` | a show over one point: `at` `[x, y]`, `z` where the shells start, `water` the level of the lake below (both above sea level), `turn` the heading from the viewer, `long` how many seconds until it starts again, `start` the second it opens with, and `shells`, each `[second, metres right, up, radius, kind, inner color, outer color, metres further away]`. Kinds are `peony`, `willow`, `palm` and `fan`. `wide`, `shine` and `lit` set the path of light on the water and how much the ground lights up. It rests 24 seconds after the last scroll |
 | `spots[].expose` | how much brighter the picture gets while the page stands at that spot, for places under trees |
 | `models[].lite` | the file a phone loads instead of `file` |
 | `models[].hd` | true: only on a computer |

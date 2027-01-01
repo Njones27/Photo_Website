@@ -1,0 +1,35 @@
+{
+ "approach": {
+  "seattle-downtown-night": {
+   "steep": 72,
+   "beside": 75
+  }
+ },
+ "models": "seattle-city",
+ "sky_from": [
+  "qwantani_late_afternoon_puresky",
+  108,
+  0.35
+ ],
+ "skies": [
+  [
+   "photo:seattle-lake-union-2024",
+   0,
+   0,
+   1.0,
+   1.1
+  ]
+ ],
+ "sky": {
+  "hazeKm": 26
+ },
+ "sky_dark": 0.05,
+ "sky_clear": 0.3,
+ "sky_smooth": 25,
+ "mute": 0.05,
+ "lightness": 0.7,
+ "towers": "seattle-towers",
+ "rich": {
+  "slabs": 1
+ }
+}

@@ -1,0 +1,300 @@
+{
+ "models": "uk-turf",
+ "sky_from": [
+  "qwantani_late_afternoon_puresky",
+  260.4,
+  0.32
+ ],
+ "skies": [
+  [
+   "qwantani_dusk_2_puresky",
+   262,
+   0.15
+  ]
+ ],
+ "light": {
+  "sun": [
+   4.3,
+   2.6,
+   1.15
+  ],
+  "sky": [
+   0.24,
+   0.27,
+   0.38
+  ]
+ },
+ "place": {
+  "season": "fall"
+ },
+ "leaves": [
+  1.1,
+  0.95
+ ],
+ "spots": [
+  {
+   "id": "flag-football-10-8-field",
+   "photos": [
+    "ic-flag-football-10-8-2025-ad0a1299",
+    "ic-flag-football-10-8-2025-ad0a1454",
+    "ic-flag-football-10-8-2025-ad0a1482",
+    "ic-flag-football-10-8-2025-ad0a1477"
+   ],
+   "x": 328.58,
+   "y": -810.86,
+   "yaw": 112,
+   "pitch": 5,
+   "hfov": 50,
+   "z": 311.77,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "flag-football-10-8-north",
+   "photos": [
+    "ic-flag-football-10-8-2025-ad0a1626",
+    "ic-flag-football-10-8-2025-ad0a1682",
+    "ic-flag-football-10-8-2025-ad0a1526",
+    "ic-flag-football-10-8-2025-ad0a1631"
+   ],
+   "x": 304.45,
+   "y": -819.45,
+   "yaw": 28,
+   "pitch": 6,
+   "hfov": 50,
+   "via": [
+    [
+     322.4262,
+     -809.4012000000001,
+     2.2,
+     80,
+     2,
+     54
+    ]
+   ],
+   "z": 311.72,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  },
+  {
+   "id": "flag-football-10-8-fence",
+   "photos": [
+    "ic-flag-football-10-8-2025-ad0a1773",
+    "ic-flag-football-10-8-2025-ad0a1847",
+    "ic-flag-football-10-8-2025-ad0a1881",
+    "ic-flag-football-10-8-2025-ad0a1900",
+    "ic-flag-football-10-8-2025-ad0a1800",
+    "ic-flag-football-10-8-2025-ad0a1821",
+    "ic-flag-football-10-8-2025-ad0a1829",
+    "ic-flag-football-10-8-2025-ad0a1874",
+    "ic-flag-football-10-8-2025-ad0a1952",
+    "ic-flag-football-10-8-2025-ad0a1955"
+   ],
+   "x": 320.01,
+   "y": -836.13,
+   "yaw": 243,
+   "pitch": 5,
+   "hfov": 50,
+   "via": [
+    [
+     305.7528,
+     -824.9590000000001,
+     2.6,
+     -20,
+     3,
+     56
+    ],
+    [
+     309.40219999999994,
+     -834.2698,
+     2.4,
+     -80,
+     3,
+     56
+    ]
+   ],
+   "z": 312.02,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ],
+   "mood": {
+    "dome": 1,
+    "sky": {
+     "air": [
+      1,
+      1,
+      1
+     ],
+     "photo": [
+      0.16,
+      0.13,
+      0.13
+     ],
+     "windows": 0.4,
+     "land": [
+      0.2,
+      0.17,
+      0.17
+     ],
+     "leaf": [
+      0.22,
+      0.18,
+      0.17
+     ]
+    },
+    "light": {
+     "sun": [
+      0.55,
+      0.26,
+      0.08
+     ],
+     "sky": [
+      0.085,
+      0.07,
+      0.085
+     ]
+    }
+   }
+  },
+  {
+   "id": "flag-football-10-8-dusk",
+   "photos": [
+    "ic-flag-football-10-8-2025-ad0a1968",
+    "ic-flag-football-10-8-2025-ad0a1987",
+    "ic-flag-football-10-8-2025-ad0a1976"
+   ],
+   "x": 321.16,
+   "y": -853.29,
+   "yaw": 290,
+   "pitch": 6,
+   "hfov": 50,
+   "mood": {
+    "dome": 1,
+    "sky": {
+     "air": [
+      1,
+      1,
+      1
+     ],
+     "photo": [
+      0.2,
+      0.17,
+      0.2
+     ],
+     "windows": 0.4,
+     "land": [
+      0.2,
+      0.17,
+      0.17
+     ],
+     "leaf": [
+      0.22,
+      0.18,
+      0.17
+     ]
+    },
+    "light": {
+     "sun": [
+      0.12,
+      0.07,
+      0.05
+     ],
+     "sky": [
+      0.12,
+      0.1,
+      0.14
+     ]
+    }
+   },
+   "z": 312.29,
+   "estimated": [
+    "hfov",
+    "pitch",
+    "x",
+    "y",
+    "yaw"
+   ]
+  }
+ ],
+ "forest": {
+  "mix": {
+   "pine": 8,
+   "moss": 48,
+   "olive": 36,
+   "gold": 6,
+   "amber": 1.5,
+   "rust": 0.5
+  },
+  "palette": {
+   "pine": [
+    0.045,
+    0.075,
+    0.018
+   ],
+   "moss": [
+    0.04,
+    0.062,
+    0.013
+   ],
+   "olive": [
+    0.062,
+    0.078,
+    0.016
+   ],
+   "gold": [
+    0.13,
+    0.115,
+    0.014
+   ],
+   "amber": [
+    0.14,
+    0.095,
+    0.012
+   ],
+   "rust": [
+    0.1,
+    0.062,
+    0.014
+   ],
+   "red": [
+    0.21,
+    0.04,
+    0.013
+   ],
+   "brown": [
+    0.15,
+    0.095,
+    0.045
+   ]
+  },
+  "bare": 0.01,
+  "thin": 0.04,
+  "pines": 0.08,
+  "apart": 0.42,
+  "crown": 1.0
+ },
+ "rich": {
+  "forest": {
+   "litter": 0,
+   "far": [
+    0.09,
+    0.085,
+    0.02
+   ]
+  }
+ }
+}
