@@ -142,7 +142,7 @@ merge to main ──> deploy.yml ──> beta: deploy, smoke test ──> prod: 
 
 - PRs only ever reach beta. Prod is reachable only from `main`, after you approve the `prod` environment.
 - Fork PRs and Dependabot run `verify` only and never get AWS credentials.
-- After the smoke test `scripts/check_weight.mjs` opens the site as a phone would. Over 3 MB before scrolling, or over 7 MB with the 3D that is prepared quietly after that, fails the deploy, so a page that got too heavy on beta never reaches prod.
+- After the smoke test `scripts/check_weight.mjs` opens the site as a phone would. Over 3 MB before scrolling, or over 5 MB with the clip of the opening, fails the deploy, so a page that got too heavy on beta never reaches prod.
 - The smoke test needs `GET /api/health` to report `"ok":true` and `HEAD /` to return 200.
 - Cicd is never deployed by CI. It holds the role CI runs as, so only `setup_initial.sh` changes it.
 - Break-glass deploy from a laptop: `script/deploy_stacks.sh config/app-config-beta.json`.

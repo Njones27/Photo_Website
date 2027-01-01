@@ -2,7 +2,7 @@
 Prints [a, b, x, y] for each pair, a move, a turn and a change of size (see film.js). home.mjs film runs it. Needs OpenCV and numpy."""
 import glob, json, sys
 import cv2, numpy as np
-files, scale, out, before = sorted(glob.glob(sys.argv[1] + '/*.png')), float(sys.argv[2]), [], None
+files, scale, out, before = sorted(glob.glob(sys.argv[1] + '/[0-9]*.png')), float(sys.argv[2]), [], None
 for f in files:
     img = cv2.createCLAHE(3, (8, 8)).apply(cv2.imread(f, 0))
     if before is not None:
