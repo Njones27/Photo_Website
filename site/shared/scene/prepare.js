@@ -67,10 +67,10 @@ async function shared({ hd }) {
 /** Drawn trees, for places without a rich part. */
 const drawn = async () => columns('trees.webp', 1, 'flipY');
 
-/** The home page's map: its pictures in tiles, and its heights as numbers. */
-async function map({ url, hd }, signal) {
+/** The home page's map: its pictures in tiles (the heights of each layer, the distances of each, the ground's shape), and its heights as numbers. */
+async function map({ url }, signal) {
   const get = async (f, as) => { const r = await fetch(new URL(f, url), { signal }); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r[as](); }, meta = await get('atlas.json', 'json');
-  const pictures = await Promise.all([...meta.layers, meta.height].map(async l => tiles(await createImageBitmap(await get(hd && l.hd || l.file, 'blob'), { imageOrientation: 'flipY', ...PLAIN }))));
+  const pictures = await Promise.all([...meta.layers.map(l => l.height), ...meta.layers.map(l => l.lines), meta.height.file].map(async f => tiles(await createImageBitmap(await get(f, 'blob'), { imageOrientation: 'flipY', ...PLAIN }))));
   const p = await createImageBitmap(await get(meta.height.file, 'blob'), PLAIN), heights = gray(p); p.close(); return { meta, pictures, heights };
 }
 /** Stone, concrete, bronze and brick, and pictures of scanned trees, for places with a rich part. */

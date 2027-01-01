@@ -16,7 +16,7 @@ const ready = async page => { await page.until('document.readyState === "complet
 /** A page that waits for its clip for ever, so that the clip there is now, which may be missing or out of date, does not matter for drawing the next one. */
 const bare = async size => { const page = await browser.page(size); await page.cmd('Page.addScriptToEvaluateOnNewDocument', { source: `{ const W = Worker; window.Worker = function (url, o) { return /film\\.worker/.test(url) ? { postMessage() {}, terminate() {} } : new W(url, o); }; }` }); return page; };
 /** The live 3D of the way out, which the page itself no longer shows, for this page's screen. */
-const live = async (page, margin) => { await ready(page); await page.run(`(async () => { const [{ createAtlas }, { LOOK, COMPUTER }] = await Promise.all([import('./shared/scene/atlas.js'), import('./shared/scene/settings.js')]), a = await getAtlas(); LOOK.blurMax = 0; COMPUTER.dpr = devicePixelRatio; COMPUTER.quick = 1;
+const live = async (page, margin) => { await ready(page); await page.run(`(async () => { const [{ createAtlas }, { LOOK, COMPUTER, SLOW }] = await Promise.all([import('./shared/scene/atlas.js'), import('./shared/scene/settings.js')]), a = await getAtlas(); LOOK.blurMax = 0; SLOW.first = 1e9; /* these pictures may take their time */ COMPUTER.dpr = devicePixelRatio; COMPUTER.quick = 1;
   window.screenBox = opening.box; window.atlas = createAtlas({ canvas: Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), box: opening.box, lights: a.lights.map((l, i) => ({ x: l.x, y: l.y, w: $('#lights').children[i].querySelector('span').offsetWidth })), place: 'loc/cr24/', data: 'loc/atlas/', margin: ${margin} }); atlas.ready.then(() => { window.drawn = true; }); })()`); await page.until('window.drawn', 90000); };
 /** Draw one view and save it. Returns the camera. */
 const shoot = async (page, at, file) => { const r = await page.run(`(() => { const s = ${JSON.stringify({ dive: Math.max(0, 1 - at), out: Math.max(0, at - 1) })}; for (let i = 0; i < 6 && atlas.draw(s); i++); const { cam, land, stage } = atlas; return { png: stage.renderer.domElement.toDataURL('image/png'), m: s.out && cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse).toArray().map(v => +v.toPrecision(8)), ex: +land.u.uEx.value.toFixed(3) }; })()`); await writeFile(file, Buffer.from(r.png.split(',')[1], 'base64')); return r; };
@@ -26,7 +26,7 @@ try {
     const dir = join(SITE, 'loc/atlas'), still = {};
     for (const [shape, width, height, name, scale] of [['wide', 1600, 900, 'still', 1], ['tall', 432, 768, 'still-tall', 2]]) {
       const page = await bare({ width, height, scale }); await page.open(site.url + '/gallery.html?force'); await live(page, 0);
-      await page.run('atlas.land.u.uL.value.forEach(l => l.set(1e5, 1e5))'); const png = join(dir, name + '.png'), { m, ex } = await shoot(page, 2, png); webp(png, 80); still[shape] = { m, ex }; await page.close();
+      const png = join(dir, name + '.png'), { m, ex } = await shoot(page, 2, png); webp(png, 80); still[shape] = { m, ex }; await page.close();
     }
     const f = join(dir, 'atlas.json'), meta = JSON.parse(await readFile(f)); meta.still = still; await writeFile(f, JSON.stringify(meta)); console.log(still);
   } else if (out === 'film') {

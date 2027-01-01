@@ -30,11 +30,11 @@ A pin on top of a building is moved out in the direction the camera faced, at le
 
 ## The map on the home page
 
-`atlas.py` makes `site/loc/atlas/`: the relief map of the US in three sharpnesses and its heights. `atlas.py near` or another layer name bakes only that picture. After a bake, run `node site/shared/scene/dev/home.mjs still` for the version without 3D and `home.mjs film` for the pictures shown until the 3D is ready.
+`atlas.py` makes `site/loc/atlas/`: what the topographic map of the US is drawn from, in three layers, each finer and smaller than the one before. They hold numbers, not a picture: heights, and how far every spot is from the nearest coast, border and river. The colors, the contour lines and how thick they are sit in `LOOK` and the shader in `site/shared/scene/atlas.js`, so a change of look needs no bake. `atlas.py near` or another layer name bakes only that layer. After a bake or a change of look, run `node site/shared/scene/dev/home.mjs still` for the version without 3D and `home.mjs film` for the clip of the opening. The layers are not part of the built site, which shows only those pictures.
 
 The lights need no bake. After adding a pin, run `node scripts/map_lights.mjs <locations.json>` with the full locations file, which stays on Nathan's Mac because this repository is public, and commit `site/loc/atlas/lights.json`. It stops if a light is more than 1 km from its pins on this map, and the same command with `--check` tests the committed list. The build stops if an album with a 3D place has no light. Places within 40 km share a light, and for a place marked `area_only` only its `label` is written down.
 
-Checked against the 2023 Census Bureau state boundaries: half of the state lines are within 0.4 km and 90% within 1.3 km. A pixel of the map is 2.5 km wide.
+Checked against the 2023 Census Bureau state boundaries: half of the state lines are within 0.4 km and 90% within 1.3 km. A pixel of the widest layer is 1.25 km wide.
 
 ## Format 2
 

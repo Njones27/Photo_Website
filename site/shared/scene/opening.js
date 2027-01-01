@@ -1,12 +1,13 @@
 // The home page's way out: the cover photo closes onto the place it shows, the view lifts out of that place, and keeps going until the block is one light on a dark
-// relief map of the country, among a light for every other place. It is a clip drawn beforehand (film.js) that follows the scroll. No 3D runs here, so nothing can hold a scroll up.
+// topographic map of the country, among a light for every other place. It is a clip drawn beforehand (film.js) that follows the scroll. No 3D runs here, so nothing can hold a scroll up.
 //
-//   const opening = createOpening({ film, section, pin, img, copy, block, map, lights, ground, still, turned });
+//   const opening = createOpening({ film, section, pin, img, copy, block, map, lights, zones, ground, still, turned });
 //
 // section: the tall part of the page, pin: what sticks to the screen in it, img: the cover photo filling the pin (object-fit: cover).
 // copy, block, map: the words over the photo, over the block and over the map. lights: [{ x, y, el }], a link for each light, with its km on the map (toKm in earth.js), placed here.
+// zones: the same for the names of the grid zones, which show only where nothing else is.
 // ground(x, y): the map's heights in km, or null as long as they are not here. still(): called when this browser cannot show the clip, turned(): when the screen is now upright or wide and the clip for the other shape is needed.
-import { nameBox, onEarth, placeNames } from './earth.js';
+import { nameBox, onEarth, placeNames, zonesWithRoom } from './earth.js';
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, over = (a, b, v) => clamp((v - a) / (b - a));
 const FASTEST = 1.5, FOLLOW = 12; // the view never flies faster than this many screens of scroll a second, so that a hard flick is a glide and not a rush that makes one dizzy; and how closely it follows below that: 1 / FOLLOW seconds behind
 
@@ -16,8 +17,8 @@ const FASTEST = 1.5, FOLLOW = 12; // the view never flies faster than this many 
 export const STEPS = { words: [.02, .42], close: [.10, .85], lift: [.66, 2.45], name: [2.1, 2.45], out: [2.7, 2.8], keep: 2.5 };
 const FLY = { out: 2.6, back: 1.8 }; // seconds
 
-export function createOpening({ film, section, pin, img, copy, block, map, lights, ground = () => null, still, turned }) {
-  let box = null, gone = false, raf = 0, last = 0, ys = 0, waited = 0, behind = true, fly = 0, goal = 0, sides = null;
+export function createOpening({ film, section, pin, img, copy, block, map, lights, zones = [], ground = () => null, still, turned }) {
+  let box = null, gone = false, raf = 0, last = 0, ys = 0, waited = 0, behind = true, fly = 0, goal = 0, sides = null, seen = [];
 
   function measure() {
     const r = section.getBoundingClientRect(), vw = pin.clientWidth, ch = pin.offsetHeight, ar = img.naturalWidth / img.naturalHeight || 16 / 9, w = Math.max(vw, ch * ar), [px, py] = getComputedStyle(img).objectPosition.split(' ').map(s => parseFloat(s) / 100);
@@ -42,12 +43,14 @@ export function createOpening({ film, section, pin, img, copy, block, map, light
       const spare = put(e), bx = spare.map((p, n) => nameBox(p, sides[n])); e.x += free({ n: w, p: e.x }, vw, Math.min(...bx.map(a => a[0]), ...spare.map(p => p.x - 9)), Math.max(...bx.map(a => a[2]), ...spare.map(p => p.x + 9)), room[0], room[2]); e.y += free({ n: h, p: e.y }, ch, Math.min(...bx.map(a => a[1]), ...spare.map(p => p.y - 14)), Math.max(...bx.map(a => a[3]), ...spare.map(p => p.y + 14)), room[1], room[3]);
     }
     film.setEnd(e); lights.forEach((l, i) => { l.el.dataset.side = sides[i]; });
+    const marks = zones.map(z => { const p = film.atEnd(spot(z)); return { x: e.x + p.x * e.q, y: e.y + p.y * e.q, w: z.el.offsetWidth }; }), words = map.querySelector('.map-copy')?.getBoundingClientRect(), pinned = pin.getBoundingClientRect();
+    const free = zonesWithRoom(marks, put(e), sides, [0, room[1], vw, vh - 40], words ? [[words.left - 20, words.top - pinned.top - 12, words.right + 20, vh]] : []); seen = zones.filter((z, i) => { z.el.hidden = !free[i]; return free[i]; });
   }
   function paint(s) {
     const o = s.open, e = 1 - (1 - o) ** 3, inX = (1 - e) * 42, inY = (1 - e) * 40, put = (el, a) => { el.style.opacity = a; el.style.visibility = a > .01 ? 'visible' : 'hidden'; };
     put(img, smooth(0, .22, o)); img.style.clipPath = o < 1 ? `inset(${inY}% ${inX}% round ${(1 - e) * 14}px)` : 'none';
     pin.style.setProperty('--veil', smooth(.55, 1, o)); put(copy, s.words); put(block, s.name); put(map, s.lights);
-    if (s.lights > 0 && sides) for (const l of lights) { const { x, y } = film.toScreen(spot(l), s, box); l.el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`; }
+    if (s.lights > 0 && sides) for (const l of [...lights, ...seen]) { const { x, y } = film.toScreen(spot(l), s, box); l.el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`; }
   }
 
   function frame(now) {
@@ -73,7 +76,7 @@ export function createOpening({ film, section, pin, img, copy, block, map, light
     if (gone) return; gone = true; film.free(); cancelAnimationFrame(raf); clearTimeout(rt);
     removeEventListener('scroll', wake); removeEventListener('resize', remeasure); document.removeEventListener('visibilitychange', wake);
     for (const el of [img, copy, block, map]) for (const k of ['opacity', 'visibility', 'clip-path']) el.style.removeProperty(k); pin.style.removeProperty('--veil');
-    for (const { el } of lights) el.style.removeProperty('translate');
+    for (const { el } of [...lights, ...zones]) el.style.removeProperty('translate');
   }
   function giveUp() { if (gone) return; dispose(); still?.(); }
   measure(); ys = box.top; paint(stateAt(ys)); wake();
