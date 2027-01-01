@@ -1,5 +1,5 @@
 // The way out of the home photo as a short clip, drawn beforehand from the 3D (dev/home.mjs film). It follows the scroll, the way Apple's pages do: nothing heavy happens
-// while the visitor scrolls. player.js downloads, decodes and draws it, in a worker of its own where the browser can, so that it never waits for the page nor the page for it.
+// while the visitor scrolls. player.js downloads, decodes and draws it.
 // This file is the page's side: it says which view to draw, and knows where on the screen a point of the map is in that view.
 //
 // Only one picture of the clip is ever on screen. Two of them blended show two camera positions at once, which looks blurred and slow. Between two pictures the nearer
@@ -40,15 +40,9 @@ export function lay(index, at, box, end) {
 /** Start downloading. changed(): called when the first picture is here, when more of the clip is, and when it turns out that there will be none. */
 export function createFilm({ url, changed }) {
   const canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
-  let index = null, have = 0, first = false, gone = false, failed = null, last = '', send, end = null;
+  let index = null, have = 0, first = false, gone = false, failed = null, last = '', player = null, end = null;
   const hear = m => { if (gone) return; if (m.index) index = m.index; if (m.have) have = m.have; if (m.first) first = true; if (m.failed) { failed = m.failed; console.warn('no clip of the way out:', failed); film.free(); } last = ''; changed(); };
-  const here = surface => { let player, early = []; send = m => player ? player.hear(m) : early.push(m); import('./player.js').then(m => { player = m.createPlayer(surface, new URL(url, location.href).href, hear); early.forEach(player.hear); }, e => hear({ failed: e.message })); };
-  let worker = null; if (self.Worker && self.OffscreenCanvas && canvas.transferControlToOffscreen) try { worker = new Worker(new URL('./film.worker.js', import.meta.url), { type: 'module' }); } catch { /* then on the page */ }
-  if (worker) {
-    const surface = canvas.transferControlToOffscreen();
-    worker.onmessage = e => hear(e.data); worker.onerror = e => { if (!first) hear({ failed: e.message || 'its worker did not start' }); };
-    worker.postMessage({ surface, url: new URL(url, location.href).href }, [surface]); send = m => { worker.postMessage(m); if (m.free) setTimeout(() => worker.terminate(), 500); };
-  } else here(canvas);
+  import('./player.js').then(m => { if (!gone) player = m.createPlayer(canvas, new URL(url, location.href).href, hear); }, e => hear({ failed: e.message }));
 
   /** As far along as the clip has been downloaded. */
   const where = s => Math.min(s.out > 0 ? 1 + s.out : 1 - s.dive, index.frames[Math.max(0, have - 1)].at);
@@ -64,17 +58,19 @@ export function createFilm({ url, changed }) {
     /** Why there will be no clip, or null. */
     get failed() { return failed; },
     get index() { return index; },
+    /** For tests and for meter.js. */
+    get player() { return player; },
     /** Whether it suits this shape of screen. */
     fits: box => !!index && (index.w < index.h) === (box.vw < box.vh),
     /** How the whole map lies on the screen from now on: { q, x, y }, a size and a place for the clip's picture. */
     setEnd(e) { end = e; last = ''; },
     /** Draw the view for a state from opening.js. */
-    draw(s, box) { if (!film.ready) return; const at = where(s), key = [at, box.vw, box.ch].join(); if (key === last) return; last = key; send({ draw: { at, box: { vw: box.vw, vh: box.vh, ch: box.ch, photo: box.photo }, end, dpr: devicePixelRatio || 1 } }); },
+    draw(s, box) { if (!film.ready) return; const at = where(s), key = [at, box.vw, box.ch].join(); if (key === last) return; last = key; player.draw({ at, box, end, dpr: devicePixelRatio || 1 }); },
     /** Where on the screen a point of the map is, in the picture drawn for this state. spot(ex) gives the point in the scene's units. */
     toScreen(spot, s, box) { const at = where(s), { i, t } = between(index, at), p = inClip(spot, i, t); if (!p) return { x: -999, y: -999 }; const { q, x, y } = lay(index, at, box, end); return { x: x + p[0] * q, y: y + p[1] * q }; },
     /** Where it is in the clip's picture of the whole map. */
     atEnd(spot) { const p = inClip(spot, index.frames.length - 2, 1); return { x: p[0], y: p[1] }; },
-    free() { if (gone) return; gone = true; send({ free: true }); canvas.remove(); },
+    free() { if (gone) return; gone = true; player?.free(); canvas.remove(); },
   };
   return film;
 }
