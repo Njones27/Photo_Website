@@ -29,13 +29,15 @@ try {
 
   const all = [...files.values()].sort((a, b) => b.bytes - a.bytes), size = (list) => list.reduce((sum, f) => sum + f.bytes, 0) / 1e6, quiet = (f) => /\/w\/(?!photos)[^/]+\/[^/]+\/|\/atlas(-[^/]*)?\/(wide|east|near)|\/tex(-[^/]*)?\//.test(new URL(f.url).pathname), total = size(all), mb = size(all.filter((f) => !quiet(f)));
   for (const f of all.slice(0, 15)) console.log(`${String(Math.round(f.bytes / 1000)).padStart(6)} KB  ${f.after?.toFixed(1) ?? '   '} s  ${f.url.replace(url.origin, '').slice(0, 110)}`);
-  const photos = all.filter((f) => f.type === 'Image' && f.status === 200), cinematics = await page.run(`document.querySelector('#cine')?.getAttribute('aria-checked')`);
-  console.log(`${all.length} files before scrolling, ${mb.toFixed(2)} MB for the page (limit ${limit} MB), ${total.toFixed(2)} MB with the 3D (limit ${limitAll} MB), Cinematics ${cinematics === 'true' ? 'on' : 'off'}`);
+  const photos = all.filter((f) => f.type === 'Image' && f.status === 200),
+    // not the Cinematics switch: a server draws the 3D with its processor, and the page may have turned it off as too slow by now
+    place = all.some((f) => f.status === 200 && /\/w\/(?!photos)[^/]+\/[^/]+\/place\.bin$/.test(new URL(f.url).pathname));
+  console.log(`${all.length} files before scrolling, ${mb.toFixed(2)} MB for the page (limit ${limit} MB), ${total.toFixed(2)} MB with the 3D (limit ${limitAll} MB)`);
   const wrong = [
     mb > +limit && `a first visit on a phone downloads ${mb.toFixed(2)} MB before scrolling, over the ${limit} MB limit`,
     total > +limitAll && `a first visit on a phone downloads ${total.toFixed(2)} MB with the 3D, over the ${limitAll} MB limit`,
     !photos.length && 'the page showed no photo, so its size says nothing',
-    cinematics !== 'true' && 'Cinematics did not start on, so its size says nothing',
+    !place && 'the 3D was not downloaded, so its size says nothing',
     ...all.filter((f) => f.status >= 400).map((f) => `${f.url} answered ${f.status}`),
   ].filter(Boolean);
   for (const text of wrong) console.log(`${process.env.GITHUB_ACTIONS ? '::error::' : 'FAIL '}${text}`);
