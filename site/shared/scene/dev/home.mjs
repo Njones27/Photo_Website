@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { onEarth } from '../earth.js';
 import { down, out as outward } from '../film.js';
 import { DEV, SITE, chrome, serve, wait } from './tools.mjs';
 const [out, screen = 'desktop', steps = '0,.5,.8,1.3,1.8,2.2,2.6,3,4.2'] = process.argv.slice(2), P = process.env.PHOTOS ?? SITE;
@@ -20,6 +21,13 @@ const live = async (page, margin) => { await ready(page); await page.run(`(async
   window.screenBox = opening.box; window.atlas = createAtlas({ canvas: Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), box: opening.box, lights: a.lights.map((l, i) => ({ x: l.x, y: l.y, w: $('#lights').children[i].querySelector('span').offsetWidth })), place: 'loc/cr24/', data: 'loc/atlas/', margin: ${margin} }); atlas.ready.then(() => { window.drawn = true; }); })()`); await page.until('window.drawn', 90000); };
 /** Draw one view and save it. Returns the camera. */
 const shoot = async (page, at, file) => { const r = await page.run(`(() => { const s = ${JSON.stringify({ dive: Math.max(0, 1 - at), out: Math.max(0, at - 1) })}; for (let i = 0; i < 6 && atlas.draw(s); i++); const { cam, land, stage } = atlas; return { png: stage.renderer.domElement.toDataURL('image/png'), m: s.out && cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse).toArray().map(v => +v.toPrecision(8)), ex: +land.u.uEx.value.toFixed(3) }; })()`); await writeFile(file, Buffer.from(r.png.split(',')[1], 'base64')); return r; };
+/** How picture a has to be moved to lie on picture b, as in moves.py, from the cameras of two views of the map, or null. */
+const byCamera = (a, b, w, h) => {
+  if (!a.m || !b?.m) return null; const on = (m, [x, y, z]) => { const q = m[3] * x + m[7] * y + m[11] * z + m[15]; return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / q * .5 + .5) * w, (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / q * .5) * h, q]; };
+  const pairs = []; for (let d = 1; d < 4000; d *= 1.25) for (let k = 0; k < 24; k++) { const p = onEarth(d * Math.cos(k * Math.PI / 12), d * Math.sin(k * Math.PI / 12), 0), u = on(a.m, p), v = on(b.m, p); if (u[2] > 0 && v[2] > 0 && Math.abs(u[0] / w - .5) < .5 && Math.abs(u[1] / h - .5) < .5) pairs.push([u, v]); }
+  const n = pairs.length; if (n < 20) return null; const mid = (i, j) => pairs.reduce((t, p) => t + p[i][j], 0) / n, [ux, uy, vx, vy] = [mid(0, 0), mid(0, 1), mid(1, 0), mid(1, 1)]; let c = 0, s = 0, q = 0;
+  for (const [u, v] of pairs) { const x = u[0] - ux, y = u[1] - uy, X = v[0] - vx, Y = v[1] - vy; c += x * X + y * Y; s += x * Y - y * X; q += x * x + y * y; } c /= q; s /= q; return [c, s, vx - c * ux + s * uy, vy - s * ux - c * uy].map(v => +v.toFixed(5));
+};
 const webp = (png, q) => { const r = spawnSync('python3', ['-c', `import sys, os; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[1][:-3] + 'webp', quality=int(sys.argv[2]), method=6); os.remove(sys.argv[1])`, png, String(q)]); if (r.status) throw new Error(String(r.stderr)); return png.slice(0, -3) + 'webp'; };
 try {
   if (out === 'still') {
@@ -44,9 +52,9 @@ try {
         const fine = await bare({ width, height, scale: sharp }); await fine.open(site.url + '/gallery.html?force'); await live(fine, .05); for (const at of [1, 2]) await shoot(fine, at, join(dir, `still-${at}.png`)); await fine.close(); await writeFile(list, JSON.stringify(drawn));
       }
       const { frames, photo, hfov } = drawn, tell = r => { if (r.status) throw new Error(String(r.stderr)); return r.stdout; };
-      const moves = JSON.parse(tell(spawnSync('python3', [join(DEV, 'moves.py'), dir, String(scale)]))); frames.forEach((f, i) => { f.to = moves[i] ?? [1, 0, 0, 0]; });
+      const moves = JSON.parse(tell(spawnSync('python3', [join(DEV, 'moves.py'), dir, String(scale)]))); frames.forEach((f, i) => { f.to = byCamera(f, frames[i + 1], width, height) ?? moves[i] ?? [1, 0, 0, 0]; });
       const raw = tell(spawnSync('ffmpeg', ['-v', 'error', '-framerate', '30', '-i', join(dir, '%03d.png'), '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'veryslow', '-crf', String(quality), '-bf', '0', '-g', String(GOP), '-keyint_min', String(GOP), '-sc_threshold', '0',
-        '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-color_range', 'tv', '-x264-params', 'aud=1', '-f', 'h264', '-'], { maxBuffer: 1e9 }));
+        '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-color_range', 'tv', '-x264-params', `aud=1:zones=${near},${frames.length - 1},b=1.3` /* the map's thin lines break up sooner than the forest does */, '-f', 'h264', '-'], { maxBuffer: 1e9 }));
       // apart at the start codes, and together again with each part's length in front, as browsers want it
       const nals = []; let from = -1; for (let i = 0; i + 3 <= raw.length; i++) if (!raw[i] && !raw[i + 1] && raw[i + 2] === 1) { if (from >= 0) nals.push(raw.subarray(from, raw[i - 1] ? i : i - 1)); from = i += 3; i--; } nals.push(raw.subarray(from));
       const files = [], kind = n => n[0] & 31, sps = nals.find(n => kind(n) === 7), pps = nals.find(n => kind(n) === 8), long = n => { const b = Buffer.alloc(2); b.writeUInt16BE(n); return b; };
