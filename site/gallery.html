@@ -735,7 +735,7 @@ const capOf = p => p.caption || D.albums[p.album].title;
 const whereOf = (a, venue = true) => [a.place, venue ? a.venue : '', a.season].filter(Boolean).join(', ');
 const titleOf = s => s.title || D.albums[s.album].title;
 const plural = (n, w) => `${n} ${n === 1 ? w : (w.endsWith('y') ? w.slice(0, -1) + 'ies' : w + 's')}`;
-const labelHTML = p => `<strong>${esc(capOf(p))}</strong>${esc([takenAt(p), monthYear(p)].filter(Boolean).join(', '))}<span class="gear">${esc(gear(p))}</span><span class="nj-readout">${readoutHTML(p)}</span>`;
+const labelHTML = (p, g = gear(p)) => `<strong>${esc(capOf(p))}</strong>${esc([takenAt(p), monthYear(p)].filter(Boolean).join(', '))}<span class="gear">${esc(g)}</span><span class="nj-readout">${readoutHTML(p)}</span>`;
 
 /* ---------- home ---------- */
 /* the portfolio's main cover: the Cave Run from Above story cover Nathan picked */
@@ -743,7 +743,7 @@ const hero = byId[D.stories.cr24?.cover] || byId[CATS[0].stories[0].cover];
 if (hero.md) $('#hero-small').srcset = coverOf(hero); else $('#hero-small').remove();
 $('#hero-img').src = src(hero);
 $('#hero-img').alt = hero.album === 'cr24' ? 'Autumn forest in full color above Cave Run Lake, with ridges and blue sky beyond, seen from a drone' : capOf(hero);
-$('#hero-label').innerHTML = labelHTML(hero);
+$('#hero-label').innerHTML = labelHTML(hero, hero.exif.camera === 'FC8282' ? 'DJI Air 3' : gear(hero)); // FC8282 is the drone's name in its photo data
 setAmbient(hero);
 
 $('#tiles').innerHTML = CATS.map(c => {
