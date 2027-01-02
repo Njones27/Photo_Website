@@ -1,13 +1,12 @@
-// Opens the site the way a phone does on its first visit, touches nothing, and adds up what it and its workers download. Fails over the limits:
-// one for what the visitor waits for, the page with its photos, and one for everything, with the clip of the opening, which plays while it is still downloading.
+// Opens the site the way a phone does on its first visit, touches nothing, and adds up what it and its workers download. Fails over the limit.
 //
-//   node scripts/check_weight.mjs https://dev.nathanjonesphoto.co 3 5      (address, the two limits in MB; default 3 and 5)
+//   node scripts/check_weight.mjs https://dev.nathanjonesphoto.co 3      (address, limit in MB; default 3)
 //
 // The deploy workflow runs it on each stage after a release. Needs Chrome (CHROME=/path/to/chrome) and no packages.
 import { chrome, wait } from '../site/shared/scene/dev/tools.mjs';
 
-const [address, limit = '3', limitAll = '5'] = process.argv.slice(2);
-if (!address || !(+limit > 0) || !(+limitAll > 0)) { console.error('Usage: node scripts/check_weight.mjs <address> [MB] [MB with the clip]'); process.exit(64); }
+const [address, limit = '3'] = process.argv.slice(2);
+if (!address || !(+limit > 0)) { console.error('Usage: node scripts/check_weight.mjs <address> [MB]'); process.exit(64); }
 const QUIET = 4000, LONGEST = 60000; // done once nothing has been downloading for this long
 
 const browser = await chrome();
@@ -27,15 +26,14 @@ try {
   const url = new URL(address); url.searchParams.set('force', ''); await page.open(url.href);
   for (const from = Date.now(); Date.now() - from < LONGEST && (Date.now() - last < QUIET || [...files.values()].some((f) => f.open)); ) await wait(200);
 
-  const all = [...files.values()].sort((a, b) => b.bytes - a.bytes), size = (list) => list.reduce((sum, f) => sum + f.bytes, 0) / 1e6, clip = (f) => /\/film-(wide|tall)\.bin$/.test(new URL(f.url).pathname), total = size(all), mb = size(all.filter((f) => !clip(f)));
+  const all = [...files.values()].sort((a, b) => b.bytes - a.bytes), mb = all.reduce((sum, f) => sum + f.bytes, 0) / 1e6;
   for (const f of all.slice(0, 15)) console.log(`${String(Math.round(f.bytes / 1000)).padStart(6)} KB  ${f.after?.toFixed(1) ?? '   '} s  ${f.url.replace(url.origin, '').slice(0, 110)}`);
-  const photos = all.filter((f) => f.type === 'Image' && f.status === 200), played = all.some((f) => f.status === 200 && clip(f));
-  console.log(`${all.length} files before scrolling, ${mb.toFixed(2)} MB for the page (limit ${limit} MB), ${total.toFixed(2)} MB with the clip (limit ${limitAll} MB)`);
+  const photos = all.filter((f) => f.type === 'Image' && f.status === 200), cinematics = await page.run(`document.querySelector('#cine')?.getAttribute('aria-checked')`);
+  console.log(`${all.length} files, ${mb.toFixed(2)} MB before scrolling (limit ${limit} MB), Cinematics ${cinematics === 'true' ? 'on' : 'off'}`);
   const wrong = [
     mb > +limit && `a first visit on a phone downloads ${mb.toFixed(2)} MB before scrolling, over the ${limit} MB limit`,
-    total > +limitAll && `a first visit on a phone downloads ${total.toFixed(2)} MB with the clip, over the ${limitAll} MB limit`,
     !photos.length && 'the page showed no photo, so its size says nothing',
-    !played && 'the clip of the opening was not downloaded, so its size says nothing',
+    cinematics !== 'true' && 'Cinematics did not start on, so its size says nothing',
     ...all.filter((f) => f.status >= 400).map((f) => `${f.url} answered ${f.status}`),
   ].filter(Boolean);
   for (const text of wrong) console.log(`${process.env.GITHUB_ACTIONS ? '::error::' : 'FAIL '}${text}`);

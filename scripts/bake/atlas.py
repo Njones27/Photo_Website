@@ -20,9 +20,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..
 R = 6371.0  # km
 LAT0, LNG0 = json.load(open(os.path.join(HERE, "stories.json")))["cr24"]["center"]
 # box: west, south, east, north in km from the center. high, lines: pixels a km of the two pictures. zoom: of the elevation tiles. soft: km the ground is smoothed over, which keeps the contour lines calm
-LAYERS = [dict(name="wide", box=(-4400, -3300, 2900, 3300), high=.25, lines=.8, zoom=7, soft=7.5, reach=10, rivers=6),
-          dict(name="east", box=(-620, -620, 620, 620), high=.9, lines=2, zoom=8, soft=2, reach=5, rivers=7),
-          dict(name="near", box=(-90, -90, 90, 90), high=5, lines=6, zoom=10, soft=.4, reach=2, rivers=9)]
+LAYERS = [dict(name="wide", box=(-4400, -3300, 2900, 3300), high=.25, lines=.8, zoom=7, soft=7.5, reach=10, rivers=6, step=16),
+          dict(name="east", box=(-620, -620, 620, 620), high=.9, lines=2, zoom=8, soft=2, reach=5, rivers=7, step=8),
+          dict(name="near", box=(-90, -90, 90, 90), high=5, lines=6, zoom=10, soft=.4, reach=2, rivers=9, step=4)]
 TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/%d/%d/%d.png"
 NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/%s.geojson"
 CREDIT = [dict(text="Elevation: Terrain Tiles, from USGS 3DEP and SRTM, NOAA ETOPO1 and others", url="https://github.com/tilezen/joerd/blob/master/docs/attribution.md", license="Free to use with credit"),
@@ -97,13 +97,13 @@ def save(a, name):
 def bake(only=None):
     os.makedirs(CACHE, exist_ok=True); os.makedirs(OUT, exist_ok=True); meta = dict(version=2, center=[LAT0, LNG0], layers=[], credit=CREDIT)
     for L in LAYERS:
-        n, box, px = L["name"], L["box"], L["lines"]; meta["layers"].append(dict(height=n + "-height.webp", lines=n + "-lines.webp", box=box, reach=L["reach"]))
+        n, box, px = L["name"], L["box"], L["lines"]; meta["layers"].append(dict(height=n + "-height.webp", lines=n + "-lines.webp", box=box, reach=L["reach"], **(dict(small="wide-lines-small.webp") if n == "wide" else {})))
         if n == "wide": meta["height"] = dict(file="height.png", w=487, h=440)
         if only and n not in only: continue
         # heights, worked out finer than they are kept. Land and sea are smoothed apart, so that a deep sea does not pull the coast down
         fine = max(L["high"], min(2 / L["soft"], L["high"] * 4)); X, Y = pixels(box, fine); z = ground(X, Y, L["zoom"]); dry = land(box, fine); s = L["soft"] * fine
         up, down = gaussian_filter(np.where(dry, np.maximum(z, 2), 0), s), gaussian_filter(np.where(dry, 0, np.minimum(z, 0)), s)
-        X, Y = pixels(box, L["high"]); at = [(box[3] - Y) * fine - .5, (X - box[0]) * fine - .5]; v = np.round((map_coordinates(up + down, at, order=1, mode="nearest") + 12000) / 20000 * 65535).astype("u2")
+        X, Y = pixels(box, L["high"]); at = [(box[3] - Y) * fine - .5, (X - box[0]) * fine - .5]; v = np.round((map_coordinates(up + down, at, order=1, mode="nearest") + 12000) / 20000 * 65535 / L["step"]).clip(0, 65535 // L["step"]).astype("u2") * L["step"] # in steps of 1 to 5 m, which halves the file
         save(np.dstack([v >> 8, v & 255, v * 0]).astype("u1"), n + "-height.webp")
         if n == "wide": # the ground's shape, for the map's surface and for the lights that stand on it: the square root of metres, so that low hills keep their steps
             W, H = meta["height"]["w"], meta["height"]["h"]; hz = np.asarray(Image.fromarray(np.where(dry, gaussian_filter(np.where(dry, np.maximum(z, 2), 0), 5 * fine), 0)).resize((W, H), Image.BOX)); save(np.clip(np.sqrt(hz) * 4, 0, 255).astype("u1"), "height.png")
@@ -114,6 +114,7 @@ def bake(only=None):
         borders = draw(draw(new(), box, px * k, "ne_10m_admin_1_states_provinces_lines", lambda p: p["adm0_a3"] in ("USA", "CAN"), line=True), box, px * k, "ne_10m_admin_0_boundary_lines_land", line=True)
         rivers = draw(new(), box, px * k, "ne_10m_rivers_lake_centerlines", lambda p: p["scalerank"] <= L["rivers"], line=True)
         save(np.dstack([np.clip(128 + coast * 127, 1, 255), away(borders), away(rivers)]).round().astype("u1"), n + "-lines.webp")
+        if n == "wide": im = Image.open(os.path.join(OUT, "wide-lines.webp")).convert("RGB"); save(np.asarray(im.resize((im.width // 2, im.height // 2), Image.BOX)), "wide-lines-small.webp") # for phones, which have less memory
     old = os.path.join(OUT, "atlas.json") # the still maps' cameras, which home.mjs writes, stay
     if os.path.exists(old) and "still" in (was := json.load(open(old))): meta["still"] = was["still"]
     json.dump(meta, open(os.path.join(OUT, "atlas.json"), "w"), separators=(",", ":"))

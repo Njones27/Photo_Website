@@ -128,10 +128,10 @@ jobs:
             exit 1
           fi
 
-      # A first visit on a phone has to stay light. Fails the release when the page downloads more than 3 MB before any scroll, or 5 MB with the clip of the opening.
+      # A first visit on a phone has to stay light. Fails the release when the page downloads more than this before any scroll.
       - name: Check the size of a first visit on a phone
         env:
           CHROME: /usr/bin/google-chrome
           ANGLE: swiftshader
           SITE_URL: ${{ steps.smoke.outputs.url }}
-        run: node scripts/check_weight.mjs "$SITE_URL" 3 5
+        run: node scripts/check_weight.mjs "$SITE_URL" 3

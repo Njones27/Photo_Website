@@ -126,7 +126,7 @@ const code = permanent('scene', 'shared/scene', /\.js$/, (path, data) => String(
   return `new URL('../${tex.slice(2)}/${name}'`;
 }));
 if (!asked) throw new Error('[build] the 3D code asks for nothing in tex/');
-const atlas = permanent('atlas', 'loc/atlas', /(?<!-height|-lines)\.(json|bin|webp|png)$/); // not what only the clip is drawn from
+const atlas = permanent('atlas', 'loc/atlas', /\.(json|bin|webp|png)$/);
 filled = swap(swap(filled, './shared/scene/', `./${code}/`), 'loc/atlas/', `${atlas}/`);
 writeFileSync(page, filled);
 
