@@ -15,7 +15,7 @@ try {
     const dir = join(SITE, 'loc/atlas'), still = {};
     for (const [shape, width, height, name, scale] of [['wide', 1600, 900, 'still', 1], ['tall', 432, 768, 'still-tall', 2]]) {
       const page = await browser.page({ width, height, scale }); await page.open(site.url + '/gallery.html?force'); await ready(page);
-      await page.run(`document.head.insertAdjacentHTML('beforeend', '<style>.top, .hero-in, .map-copy, .map-data, .hero-pin::before, .hero-pin::after { display: none !important } .lights { opacity: 0 }</style>'); atlas.land.u.uL.value.forEach(l => l.set(1e5, 1e5)); scrollTo({ top: innerHeight * 3.6, behavior: 'instant' })`); await wait(4000);
+      await page.run(`document.head.insertAdjacentHTML('beforeend', '<style>.top, .hero-in, .map-copy, .map-data, .hero-pin::before, .hero-pin::after { display: none !important } .lights, .zones { opacity: 0 }</style>'); scrollTo({ top: innerHeight * 3.6, behavior: 'instant' })`); await wait(4000);
       const png = join(dir, name + '.png'); await writeFile(png, await page.shot({ format: 'png' }));
       const r = spawnSync('python3', ['-c', `import sys, os; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[1][:-3] + 'webp', quality=80, method=6); os.remove(sys.argv[1])`, png]); if (r.status) throw new Error(String(r.stderr));
       still[shape] = await page.run(`(() => { const { cam, land } = atlas; return { m: cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse).toArray().map(v => +v.toPrecision(8)), ex: +land.u.uEx.value.toFixed(3) }; })()`); await page.close();

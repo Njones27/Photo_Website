@@ -44,3 +44,11 @@ export function placeNames(items, room) {
   })(0, 0);
   return best.map(k => ALL[k]);
 }
+
+/** The names of the military grid zones over the country (16S and so on), each in the north-west corner of its zone: [{ name, x, y }], km on the map. */
+export const zones = center => [...'RSTU'].flatMap((band, i) => Array.from({ length: 11 }, (_, n) => { const [x, y] = toKm(31.25 + i * 8, -125.4 + n * 6, center); return { name: `${n + 10}${band}`, x, y }; }));
+/** Which of them have room: marks and lights are [{ x, y, w }] in pixels, sides come from placeNames, taken is more boxes to stay out of. Returns a list of true and false. */
+export function zonesWithRoom(marks, lights, sides, [l, t, r, b], taken = []) {
+  const full = [...taken, ...lights.flatMap((p, i) => [nameBox(p, sides[i]), [p.x - 14, p.y - 14, p.x + 14, p.y + 14]])], kept = [];
+  return marks.map(({ x, y, w }) => { const a = [x - 4, y - 9, x + w + 4, y + 9], ok = a[0] > l && a[1] > t && a[2] < r && a[3] < b && !full.some(c => a[0] < c[2] && a[2] > c[0] && a[1] < c[3] && a[3] > c[1]) && !kept.some(k => Math.hypot(k[0] - x, k[1] - y) < 46); if (ok) kept.push([x, y]); return ok; });
+}

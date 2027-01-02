@@ -1,10 +1,11 @@
 // The home page's way out: the cover photo closes onto the place it shows, the camera lifts out of that place, and keeps going
-// until the block is one light on a dark relief map of the country, among a light for every other place.
+// until the block is one light on a dark topographic map of the country, among a light for every other place.
 //
-//   const atlas = createAtlas({ canvas, film, go, section, pin, img, copy, block, map, lights, place: 'loc/cr24/', data: 'loc/atlas/', ground, still });
+//   const atlas = createAtlas({ canvas, film, go, section, pin, img, copy, block, map, lights, zones, place: 'loc/cr24/', data: 'loc/atlas/', ground, still });
 //
 // section: the tall part of the page, pin: what sticks to the screen in it, img: the cover photo filling the pin (object-fit: cover).
 // copy, block, map: the words over the photo, over the block and over the map. lights: [{ x, y, el }], a link for each light, with its km on the map (toKm in earth.js), placed here.
+// zones: the same for the names of the grid zones, which show only where nothing else is.
 // film: the same way out as pictures (film.js), shown from the first scroll until the 3D is ready. It is freed after that. Without one the photo simply stays that long.
 // go: a promise; nothing of the 3D is downloaded or built before it. ground(x, y): the map's heights in km, for the lights while the film shows, or null as long as they are not here.
 // still(why): called when this device ends up without 3D. <html> gets the class atlas-live while the 3D is on screen.
@@ -16,7 +17,7 @@ import { createStage } from './scene.js';
 import { work } from './work.js';
 import { PACE, isPhone } from './settings.js';
 import { framingOut, out as outward } from './film.js';
-import { KM, R, heightsIn, nameBox, onEarth, placeNames } from './earth.js';
+import { KM, R, heightsIn, nameBox, onEarth, placeNames, zonesWithRoom } from './earth.js';
 const { PI } = Math, FADE = .5 /* seconds from the film to the 3D */, rad = d => d * PI / 180, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, over = (a, b, v) => clamp((v - a) / (b - a));
 const root = document.documentElement, CATCHUP = 1.8; // screens a second
@@ -36,40 +37,78 @@ const VERT = /* glsl */`uniform sampler2D uH; uniform vec4 uBox; uniform float u
     vec3 n = vec3(vM.x * s, cos(c), -vM.y * s); float h = texture(uH, (vM - uBox.xy) / (uBox.zw - uBox.xy)).r * 255. / 4.; h = h * h / 1000.;
     vec3 p = (n * (${R}. + h * uEx) - vec3(0., ${R}., 0.)) * ${KM}. + vec3(0., uRaise, 0.);
     vFace = dot(n, normalize(cameraPosition - p)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
-const frag = n => /* glsl */`precision highp float; in vec2 vM; in float vFace; out vec4 outC;
-  uniform sampler2D uWide, uEast, uNear; uniform vec4 uBox, uBoxE, uBoxN; uniform vec2 uRes, uL[${n}]; uniform float uA, uHole, uGlow, uReach, uFar, uClose;
-  vec4 part(sampler2D t, vec4 b) { vec2 u = (vM - b.xy) / (b.zw - b.xy), e = min(u, 1. - u); return vec4(texture(t, clamp(u, 0., 1.)).rgb, smoothstep(0., .12, min(e.x, e.y))); }
+/** The look of the map, as the page shows it: flat tints by height, and lines. */
+const LOOK = { night: '#090b0e', sea: '#0b161d', depth: '#3f7690', coast: '#7fb9d3', river: '#5fa2c2', border: '#a39f92', grid: '#cfcabb', contour: '#b98a5c', index: '#eab983',
+  tints: [[0, '#15201a'], [100, '#18241b'], [200, '#1c281c'], [300, '#212b1e'], [500, '#28301f'], [750, '#302f21'], [1000, '#383023'], [1500, '#413428'], [2000, '#4b3b2d'], [2500, '#574534'], [3000, '#64513e']] }; // from this many metres up
+const rgb = c => `vec3(${[1, 3, 5].map(i => (parseInt(c.slice(i, i + 2), 16) / 255).toFixed(4))})`;
+const FRAG = center => /* glsl */`precision highp float; in vec2 vM; in float vFace; out vec4 outC;
+  uniform sampler2D uTall[3], uLine[3]; uniform vec4 uBoxes[3]; uniform vec3 uReach, uMix; uniform vec2 uRes; uniform float uA, uHole, uFar, uPx;
+  // metres above the sea from a height picture, smooth between its pixels (cubic B-spline), or contour lines would show its squares
+  float tall(sampler2D t, vec2 u) { ivec2 n = textureSize(t, 0); vec2 p = u * vec2(n) - .5, f = fract(p); ivec2 i = ivec2(floor(p)); float sum = 0.;
+    vec4 x = vec4((1. - f.x) * (1. - f.x) * (1. - f.x), 4. - 6. * f.x * f.x + 3. * f.x * f.x * f.x, 1. + 3. * f.x + 3. * f.x * f.x - 3. * f.x * f.x * f.x, f.x * f.x * f.x) / 6.;
+    vec4 y = vec4((1. - f.y) * (1. - f.y) * (1. - f.y), 4. - 6. * f.y * f.y + 3. * f.y * f.y * f.y, 1. + 3. * f.y + 3. * f.y * f.y - 3. * f.y * f.y * f.y, f.y * f.y * f.y) / 6.;
+    for (int b = 0; b < 4; b++) for (int a = 0; a < 4; a++) { vec2 c = texelFetch(t, clamp(i + ivec2(a - 1, b - 1), ivec2(0), n - 1), 0).rg * 255.; sum += x[a] * y[b] * (c.r * 256. + c.g); }
+    return sum / 65535. * 20000. - 12000.; }
+  vec2 at(vec4 b) { return (vM - b.xy) / (b.zw - b.xy); }
+  float inside(vec2 u) { vec2 e = min(u, 1. - u); return smoothstep(0., .3, min(e.x, e.y)); }
+  // how much of a pixel a line w wide covers at d from its middle, both in pixels
+  float line(float w, float d) { return 1. - smoothstep(w * uPx * .5 - .6, w * uPx * .5 + .6, d); }
+  // a line at every multiple of each. Where lines come so close that they would run together, they fade: gap is how far apart they have to be, in pixels
+  float every(float v, float g, float each, float w, vec2 gap) { float f = v / each; return line(w, abs(f - round(f)) * each / g) * smoothstep(gap.x, gap.y, each / g / uPx); }
+  // distances, in km: red to the coast (more on land), green to a border, blue to a river; cut off at reach
+  vec3 dist(sampler2D t, vec2 u, float reach) { vec3 c = texture(t, u).rgb; return vec3((c.r * 255. - 128.) / 127., c.gb) * reach; }
+  // a line w wide at distance d. Close up it is never thinner than the picture of distances can hold, or it would break into dashes
+  float near(float d, float reach, float w, float km, float texel) { return abs(d) > reach * .98 ? 0. : line(max(w, texel / km / uPx), abs(d) / km); }
   void main() {
-    vec4 w = part(uWide, uBox), e = part(uEast, uBoxE), d = part(uNear, uBoxN); vec3 c = mix(mix(w.rgb, e.rgb, e.a), d.rgb, d.a * uClose) * .5; c = pow(c, vec3(mix(.86, 1., uFar))) * mix(vec3(.62), 1. + c * 3.6, uFar);
-    float light = 0.; for (int i = 0; i < ${n}; i++) { float r = length(vM - uL[i]) / uReach; light += exp(-r * r * 3.) + .30 * exp(-r * r * .35); }
-    c += vec3(1., .72, .42) * light * uGlow * (.03 + c * .9);
-    vec3 night = vec3(.024, .029, .038);
-    c = mix(night, c, smoothstep(.02, .30, vFace) * w.a);
-    vec2 q = gl_FragCoord.xy / uRes - .5; c *= 1. - dot(q, q) * .55;
+    vec2 u0 = at(uBoxes[0]), u1 = at(uBoxes[1]), u2 = at(uBoxes[2]); float m1 = inside(u1) * uMix.y, m2 = inside(u2) * uMix.z;
+    float e = tall(uTall[0], clamp(u0, 0., 1.)); if (m1 > 0.) e = mix(e, tall(uTall[1], u1), m1); if (m2 > 0.) e = mix(e, tall(uTall[2], u2), m2);
+    float g = length(vec2(dFdx(e), dFdy(e))) + 1e-5, km = max((length(dFdx(vM)) + length(dFdy(vM))) * .5, 1e-5);
+    vec3 d0 = dist(uLine[0], u0, uReach.x), d1 = dist(uLine[1], u1, uReach.y), d2 = dist(uLine[2], u2, uReach.z);
+    // the finest layer that covers this spot
+    float land = mix(mix(clamp(d0.r / km + .5, 0., 1.), clamp(d1.r / km + .5, 0., 1.), m1), clamp(d2.r / km + .5, 0., 1.), m2);
+    vec3 w = vec3(1.6, 1.1, 1.1), on, texel; texel = vec3((uBoxes[0].z - uBoxes[0].x) / float(textureSize(uLine[0], 0).x), (uBoxes[1].z - uBoxes[1].x) / float(textureSize(uLine[1], 0).x), (uBoxes[2].z - uBoxes[2].x) / float(textureSize(uLine[2], 0).x));
+    for (int i = 0; i < 3; i++) on[i] = mix(mix(near(d0[i], uReach.x, w[i], km, texel.x), near(d1[i], uReach.y, w[i], km, texel.y), m1), near(d2[i], uReach.z, w[i], km, texel.z), m2);
+
+    vec3 c = ${rgb(LOOK.tints[0][1])};
+    ${LOOK.tints.slice(1).map(([m, t]) => `c = mix(c, ${rgb(t)}, clamp((e - ${m}.) / g + .5, 0., 1.));`).join('\n    ')}
+    c = mix(c, ${rgb(LOOK.river)}, on.b * .8);
+    // close by, every 20 m and a heavier line every 100; from far away, every 100 and every 500
+    float dry = step(20., e), twenty = every(e, g, 20., .9, vec2(1.3, 3.2)) * dry, hundred = every(e, g, 100., .9, vec2(1.3, 3.2)) * dry, heavy = every(e, g, 100., 1.5, vec2(1.2, 3.)) * dry, most = every(e, g, 500., 1.5, vec2(1.2, 3.)) * dry;
+    c = mix(c, ${rgb(LOOK.contour)}, mix(twenty, hundred, uFar) * .6); c = mix(c, ${rgb(LOOK.index)}, mix(heavy * .8, most * .95, uFar)); c = mix(c, ${rgb(LOOK.border)}, on.g * .6);
+    vec3 sea = mix(${rgb(LOOK.sea)}, ${rgb(LOOK.depth)}, every(e, g, 500., .8, vec2(1.3, 3.2)) * step(e, -120.) * .5);
+    c = mix(mix(sea, c, land), ${rgb(LOOK.coast)}, on.r);
+
+    // the military grid zones, 6 degrees by 8
+    float rho = max(length(vM), 1e-4), a = 2. * asin(rho / 2. / ${R}.), p0 = ${rad(center[0]).toFixed(6)}; vec2 deg = degrees(vec2(asin(cos(a) * sin(p0) + vM.y * sin(a) * cos(p0) / rho), atan(vM.x * sin(a), rho * cos(p0) * cos(a) - vM.y * sin(p0) * sin(a)))) + vec2(0., ${center[1].toFixed(6)});
+    float grid = max(every(deg.x, length(vec2(dFdx(deg.x), dFdy(deg.x))) + 1e-7, 8., 1.2, vec2(2., 8.)), every(deg.y, length(vec2(dFdx(deg.y), dFdy(deg.y))) + 1e-7, 6., 1.2, vec2(2., 8.)));
+    c = mix(c, ${rgb(LOOK.grid)}, grid * .28);
+
+    vec2 edge = min(u0, 1. - u0); c = mix(${rgb(LOOK.night)}, c, smoothstep(.01, .10, vFace) * smoothstep(0., .07, min(edge.x, edge.y)));
+    vec2 q = gl_FragCoord.xy / uRes - .5; c *= 1. - dot(q, q) * .25;
     float hole = uHole * smoothstep(5.03, 4.90, max(abs(vM.x), abs(vM.y)));  // the block is 10 km across
     outC = vec4(c + (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) - .5) / 255., uA * (1. - hole)); }`;
 const NIGHT = { vertexShader: 'void main() { gl_Position = vec4(position.xy, .99999, 1.); }',
-  fragmentShader: 'precision highp float; uniform float uA; uniform vec2 uRes; out vec4 outC; void main() { vec2 q = gl_FragCoord.xy / uRes - .5; outC = vec4(vec3(.024, .029, .038) * (1. - dot(q, q) * .55), uA); }' };
+  fragmentShader: `precision highp float; uniform float uA; uniform vec2 uRes; out vec4 outC; void main() { vec2 q = gl_FragCoord.xy / uRes - .5; outC = vec4(${rgb(LOOK.night)} * (1. - dot(q, q) * .25), uA); }` };
 
 /** The map, drawn with the stage's renderer. Its pictures reach the graphics card a tile at a time. */
-async function readMap(url, lights, stage, signal) {
-  const { meta, pictures, heights } = await work('map', { url: new URL(url, location.href).href, hd: !isPhone() }, signal), tex = pictures.map((p, i) => stage.picture(p, i < 3));
+async function readMap(url, stage, signal) {
+  const { meta, pictures, heights } = await work('map', { url: new URL(url, location.href).href, small: isPhone() }, signal), tex = pictures.map(p => stage.picture(p, false)); // three height pictures, three of distances, the ground's shape
   const drop = () => { for (const p of pictures) for (const x of p.list) x.p.close(); for (const t of tex) t.dispose(); };
-  const [x0, y0, x1, y1] = meta.layers[0].box, nx = 236, ny = 188, pos = new Float32Array((nx + 1) * (ny + 1) * 3), idx = new Uint32Array(nx * ny * 6);
+  const [x0, y0, x1, y1] = meta.layers[0].box, nx = 486, ny = 439, pos = new Float32Array((nx + 1) * (ny + 1) * 3), idx = new Uint32Array(nx * ny * 6);
   for (let j = 0, o = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { pos[o++] = mix(x0, x1, i / nx); pos[o++] = mix(y0, y1, j / ny); o++; }
   for (let j = 0, o = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; idx.set([a, a + 1, b, a + 1, b + 1, b], o); o += 6; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setIndex(new T.BufferAttribute(idx, 1));
-  const val = value => ({ value }), box = i => val(new T.Vector4(...meta.layers[i].box)), n = lights.length;
-  const u = { uWide: val(tex[0]), uEast: val(tex[1]), uNear: val(tex[2]), uH: val(tex[3]), uBox: box(0), uBoxE: box(1), uBoxN: box(2), uL: val(lights.map(l => new T.Vector2(l.x, l.y))), uRes: val(new T.Vector2()), uA: val(0), uHole: val(1), uGlow: val(0), uReach: val(60), uFar: val(0), uClose: val(1), uEx: val(0), uRaise: val(0) };
+  const val = value => ({ value }), boxes = meta.layers.map(l => new T.Vector4(...l.box));
+  const u = { uTall: val(tex.slice(0, 3)), uLine: val(tex.slice(3, 6)), uH: val(tex[6]), uBox: val(boxes[0]), uBoxes: val(boxes), uReach: val(new T.Vector3(...meta.layers.map(l => l.reach))), uMix: val(new T.Vector3(1, 1, 1)), uRes: val(new T.Vector2()), uPx: val(1), uA: val(0), uHole: val(1), uFar: val(0), uEx: val(0), uRaise: val(0) };
   const mat = o => new T.ShaderMaterial({ glslVersion: T.GLSL3, transparent: true, ...o }), scene = new T.Scene();
-  const night = new T.Mesh(new T.PlaneGeometry(2, 2), mat({ ...NIGHT, uniforms: { uA: u.uA, uRes: u.uRes }, depthWrite: false })), land = new T.Mesh(g, mat({ vertexShader: VERT, fragmentShader: frag(n), uniforms: u }));
+  const night = new T.Mesh(new T.PlaneGeometry(2, 2), mat({ ...NIGHT, uniforms: { uA: u.uA, uRes: u.uRes }, depthWrite: false })), land = new T.Mesh(g, mat({ vertexShader: VERT, fragmentShader: FRAG(meta.center), uniforms: u }));
   night.renderOrder = 1; /* after the land, and only where there is none: the opening for the block counts as land */ night.frustumCulled = land.frustumCulled = false; scene.add(night); scene.add(land);
   return { meta, u, scene, height: heightsIn(heights, meta.layers[0].box), async upload() { for (const [i, t] of tex.entries()) await stage.putTiles(t, pictures[i], signal); }, free() { g.dispose(); night.geometry.dispose(); night.material.dispose(); land.material.dispose(); drop(); } };
 }
 
-export function createAtlas({ canvas, film = null, go = Promise.resolve(), section, pin, img, copy, block, map, lights, place, data, ground = () => null, still }) {
+export function createAtlas({ canvas, film = null, go = Promise.resolve(), section, pin, img, copy, block, map, lights, zones = [], place, data, ground = () => null, still }) {
   const job = new AbortController(), cam = new T.PerspectiveCamera(), FAR = 400, at = new T.Vector3(), aim = new T.Vector3(), home = new T.Vector3(), v = new T.Vector3(), m4 = new T.Matrix4(), UP = new T.Vector3(0, 1, 0);
-  let stage = null, land = null, box = null, ready = false, gone = false, raf = 0, last = 0, ys = 0, turn = 0, tick = 0, shown = null, waited = 0, behind = true, fly = 0, goal = 0, way = null, view = null, calm = false, stood = 0, blend = 0, names = null, afar = 0; // afar: the camera's distance on the way out; blend: from the film (0) to the 3D (1); names: which side of its light each name is on while the film shows; calm: only the block turns; stood: seconds since the last scroll
+  let stage = null, land = null, box = null, ready = false, gone = false, raf = 0, last = 0, ys = 0, turn = 0, tick = 0, shown = null, waited = 0, behind = true, fly = 0, goal = 0, way = null, view = null, calm = false, stood = 0, blend = 0, names = null, seen = [], afar = 0; // afar: the camera's distance on the way out; blend: from the film (0) to the 3D (1); names: which side of its light each name is on while the film shows; calm: only the block turns; stood: seconds since the last scroll
 
   function measure() {
     const r = section.getBoundingClientRect(), vw = pin.clientWidth, ch = pin.offsetHeight, ar = img.naturalWidth / img.naturalHeight || 16 / 9, w = Math.max(vw, ch * ar), [px, py] = getComputedStyle(img).objectPosition.split(' ').map(s => parseFloat(s) / 100);
@@ -99,6 +138,8 @@ export function createAtlas({ canvas, film = null, go = Promise.resolve(), secti
       V.at = [V.at[0] + dx * Math.cos(h) + dy * Math.sin(h), V.at[1] - dx * Math.sin(h) + dy * Math.cos(h)];
       V.km *= clamp(Math.max((r - l) / (room.r - room.l), (b - t) / (room.b - room.t)), .9, 1.1);
     }
+    const { D } = aimCamera(1, V), ex = lift(D / KM), put = (l, el) => ({ ...toScreen(spot(l, ex)), w: el.offsetWidth }), words = map.querySelector('.map-copy')?.getBoundingClientRect(), pinned = pin.getBoundingClientRect(); for (const z of zones) z.el.hidden = false;
+    const free = zonesWithRoom(zones.map(z => put(z, z.el)), names.map(({ l, w }) => ({ ...toScreen(spot(l, ex)), w })), V.sides, [0, room.t, vw, vh - 40], words ? [[words.left - 20, words.top - pinned.top - 12, words.right + 20, vh]] : []); seen = zones.filter((z, i) => { z.el.hidden = !free[i]; return free[i]; });
     return V;
   }
   /** The camera past the overview, for the block (which it wants close by) and for the map (which it sees from its true height). */
@@ -123,7 +164,9 @@ export function createAtlas({ canvas, film = null, go = Promise.resolve(), secti
     const f = flyOut(s, stage.place.path.overview(turn, box)), { u } = land, r = stage.renderer, km = f.D / KM; path = f.pose; afar = f.D;
     if (f.px > 5) settling = stage.draw({ dive: 0, leg: 0, lift: 0, hold: 0 }, ++tick, dt); else r.clear(); // tick: the scene skips a picture it thinks it has drawn already
     path = null; u.uRes.value.set(r.domElement.width, r.domElement.height);
-    u.uA.value = smooth(Math.log(26), Math.log(110), Math.log(km)); u.uHole.value = smooth(7, 22, f.px); u.uGlow.value = smooth(.45, 1, s.out); u.uReach.value = km * .017; u.uEx.value = lift(km); u.uRaise.value = 1.2; u.uClose.value = 1 - smooth(Math.log(220), Math.log(520), Math.log(km)); u.uFar.value = smooth(Math.log(120), Math.log(1500), Math.log(km));
+    u.uA.value = smooth(Math.log(26), Math.log(110), Math.log(km)); u.uHole.value = smooth(7, 22, f.px); u.uEx.value = lift(km); u.uRaise.value = 1.2;
+    const between = (a, b) => smooth(Math.log(a), Math.log(b), Math.log(km)); u.uMix.value.set(1, 1 - between(900, 2400), 1 - between(90, 320)); u.uFar.value = between(280, 1100);
+    u.uPx.value = r.domElement.width / (shapeOf(box.vw, box.vh) === 'tall' ? 864 : 1600); // lines are as wide as on a picture of this size, whatever the screen
     r.autoClear = false; r.render(land.scene, cam); r.autoClear = true;
     if (settling) shown = null; return settling; // the speed blur is still fading
   }
@@ -140,6 +183,7 @@ export function createAtlas({ canvas, film = null, go = Promise.resolve(), secti
     const drawn = high && lights.map(l => film.toScreen(ex => onEarth(l.x, l.y, ground(l.x, l.y) * ex), s, box)), ex = real && land.u.uEx.value;
     if (drawn && !real) names ??= placeNames(lights.map((l, i) => ({ ...film.toScreen(ex => onEarth(l.x, l.y, ground(l.x, l.y) * ex), { out: 1 }, box), w: l.el.querySelector('span').offsetWidth })), [14, 68, box.vw - 14, box.vh - 56]);
     lights.forEach((l, i) => { const p = real && toScreen(spot(l, ex)), q = drawn ? drawn[i] : p, f = real ? drawn ? blend : 1 : 0, x = f ? mix(q.x, p.x, f) : q.x, y = f ? mix(q.y, p.y, f) : q.y; l.el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`; l.el.dataset.side = real ? view.sides[i] : names[i]; });
+    if (real) for (const z of seen) { const { x, y } = toScreen(spot(z, ex)); z.el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`; } else for (const z of zones) z.el.hidden = true; // they wait for the 3D
   }
 
   function frame(now) {
@@ -175,7 +219,7 @@ export function createAtlas({ canvas, film = null, go = Promise.resolve(), secti
     if (gone) return; gone = true; job.abort(); film?.free(); cancelAnimationFrame(raf); clearTimeout(rt); root.classList.remove('atlas-live');
     removeEventListener('scroll', wake); removeEventListener('resize', remeasure); document.removeEventListener('visibilitychange', wake);
     land?.free(); stage?.dispose(); for (const el of [img, copy, block, map]) for (const k of ['opacity', 'visibility', 'clip-path']) el.style.removeProperty(k); pin.style.removeProperty('--veil');
-    for (const { el } of lights) el.style.removeProperty('translate');
+    for (const { el } of [...lights, ...zones]) el.style.removeProperty('translate');
   }
   function giveUp(why) { if (gone) return; console.warn('3D home off:', why); dispose(); still?.(String(why?.message ?? why)); }
 
@@ -183,7 +227,7 @@ export function createAtlas({ canvas, film = null, go = Promise.resolve(), secti
     try {
       await img.decode().catch(() => {}); if (gone) return; measure(); ys = box.top; paint(stateAt(ys)); wake(); await go; if (gone) return;
       stage = createStage(canvas, box); canvas.addEventListener('webglcontextlost', () => giveUp('graphics context lost'), { once: true });
-      const [p, l] = await Promise.all([stage.load(place, job.signal), readMap(data, lights, stage, job.signal)]); land = l; if (gone) { p.free(); return l.free(); }
+      const [p, l] = await Promise.all([stage.load(place, job.signal), readMap(data, stage, job.signal)]); land = l; if (gone) { p.free(); return l.free(); }
       const own = p.path, extra = { sky: 0, ex: 1, trees: 0, mark: 1 };
       p.path = { ...own, overview: (t, size) => { const o = own.at({ dive: 0, leg: 0, lift: 0 }, t, size); extra.ex = o.ex; extra.mark = o.mark; return o; }, at: (s, t, size) => path ? { ...extra, ...path } : own.at(s, t, size), clearance: () => path ? 1e4 : own.clearance() };
       const maps = stage.renderer.compileAsync(l.scene, cam); await stage.show(p, job.signal); await l.upload(); await maps; if (gone) return;

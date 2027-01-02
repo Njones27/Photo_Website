@@ -137,6 +137,7 @@ img { max-width: 100%; }
 .lights small { margin-left: 5px; font-size: 12px; font-weight: 500; color: #ffd696; }
 .lights i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle, #fff6e2 0 3px, rgba(255, 214, 150, .55) 4px, rgba(255, 190, 110, .16) 9px, transparent 16px); transition: scale .3s var(--ease-out); }
 .lights :is(a, button):is(:hover, :focus-visible) { color: #ffe3b3; } .lights :is(a, button):is(:hover, :focus-visible) i { scale: 1.5; }
+.zones { list-style: none; margin: 0; padding: 0; pointer-events: none; font: 500 11px/18px ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #cfcabb; opacity: .6; } .zones li { position: absolute; left: 0; top: 0; margin-top: -9px; }
 .map-data { position: absolute; right: var(--gr); top: calc(100vh - 62px); top: calc(100svh - 62px); font-size: 12px; text-align: right; color: var(--muted); }
 .map-data summary { font-size: 12px; cursor: pointer; list-style: none; text-decoration: underline; text-decoration-color: var(--faint); } .map-data summary::-webkit-details-marker { display: none; }
 .map-data .credit { position: absolute; right: 0; bottom: 100%; margin: 0; padding: 14px 16px; width: min(420px, 100vw - 40px); box-sizing: border-box; border-radius: 6px; background: rgba(9, 11, 14, .92); }
@@ -382,7 +383,7 @@ textarea { min-height: 120px; resize: vertical; }
 .archive-grid h3 span { display: block; margin-top: 4px; font-family: var(--text); font-size: 13px; color: var(--muted); }
 .archive-grid button { all: unset; cursor: zoom-in; display: block; min-width: 0; flex: var(--ar) 1 calc(var(--ar) * var(--row)); max-width: calc(var(--ar) * var(--row) * 1.8); }
 .archive-grid button:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
-.archive-grid .nj-thumb { width: 100%; background: color-mix(in oklab, var(--ink) 6%, transparent); }
+.archive-grid .nj-thumb { width: 100%; }
 @media (max-width: 520px) { .archive-grid { gap: 4px; --row: 108px; } }
 
 footer { padding: 28px var(--gr) calc(96px + env(safe-area-inset-bottom, 0px)) var(--gl); border-top: 1px solid var(--faint);
@@ -588,6 +589,7 @@ svg.trail .t-lit { stroke: color-mix(in oklab, var(--ink) 34%, transparent); }
       <div class="map" id="map">
         <picture class="map-still"><source media="(max-aspect-ratio: 1/1) and (max-width: 760px)" srcset="loc/atlas/still-tall.webp"><img src="loc/atlas/still.webp" alt="" loading="lazy" decoding="async"></picture>
         <ul class="lights" id="lights"></ul>
+        <ol class="zones" id="zones" aria-hidden="true"></ol>
         <div class="map-copy"><h2>Places</h2><p>Choose a light to see its photos.</p></div>
         <details class="map-data"><summary>Map data</summary><ul class="credit" id="map-credit"></ul></details>
       </div>
@@ -731,7 +733,7 @@ const capOf = p => p.caption || D.albums[p.album].title;
 const whereOf = (a, venue = true) => [a.place, venue ? a.venue : '', a.season].filter(Boolean).join(', ');
 const titleOf = s => s.title || D.albums[s.album].title;
 const plural = (n, w) => `${n} ${n === 1 ? w : (w.endsWith('y') ? w.slice(0, -1) + 'ies' : w + 's')}`;
-const labelHTML = p => `<strong>${esc(capOf(p))}</strong>${esc([takenAt(p), monthYear(p)].filter(Boolean).join(', '))}<span class="gear">${esc(gear(p))}</span><span class="nj-readout">${readoutHTML(p)}</span>`;
+const labelHTML = (p, g = gear(p)) => `<strong>${esc(capOf(p))}</strong>${esc([takenAt(p), monthYear(p)].filter(Boolean).join(', '))}<span class="gear">${esc(g)}</span><span class="nj-readout">${readoutHTML(p)}</span>`;
 
 /* ---------- home ---------- */
 /* the portfolio's main cover: the Cave Run from Above story cover Nathan picked */
@@ -739,7 +741,7 @@ const hero = byId[D.stories.cr24?.cover] || byId[CATS[0].stories[0].cover];
 if (hero.md) $('#hero-small').srcset = coverOf(hero); else $('#hero-small').remove();
 $('#hero-img').src = src(hero);
 $('#hero-img').alt = hero.album === 'cr24' ? 'Autumn forest in full color above Cave Run Lake, with ridges and blue sky beyond, seen from a drone' : capOf(hero);
-$('#hero-label').innerHTML = labelHTML(hero);
+$('#hero-label').innerHTML = labelHTML(hero, hero.exif.camera === 'FC8282' ? 'DJI Air 3' : gear(hero)); // FC8282 is the drone's name in its photo data
 setAmbient(hero);
 
 $('#tiles').innerHTML = CATS.map(c => {
@@ -1154,6 +1156,7 @@ const getAtlas = () => atlasData ??= Promise.all([...['loc/atlas/atlas.json', 'l
     const n = l.albums.length, one = n === 1 && storyFor(l.albums[0]), nm = `<i></i><span>${esc(l.name)}${n > 1 ? `<small>${n}</small>` : ''}</span>`;
     return `<li>${one ? `<a href="#${one.id}" aria-label="${esc(`${l.full}: ${titleOf(one)}`)}">${nm}</a>` : `<button type="button" data-light="${i}" aria-haspopup="dialog" aria-label="${esc(`${l.full}: ${n} ${n === 1 ? 'shoot' : 'shoots'}`)}">${nm}</button>`}</li>`;
   }).join('');
+  a.zones = earth.zones(a.center); $('#zones').innerHTML = a.zones.map(z => `<li>${z.name}</li>`).join('');
   const s = storyFor('cr24');
   $('#home-block').innerHTML = `<p class="ttl">${esc(titleOf(s))}</p><div class="where">${esc(whereOf(D.albums.cr24))}</div><a href="#${s.id}">See the story</a>`;
   return a;
@@ -1164,9 +1167,12 @@ async function placeStill() {
   const a = await getAtlas(), { earth } = a; if ($('#places').hidden) return;
   await getGround(a); if ($('#places').hidden) return; // switched on meanwhile
   const { m, ex } = a.still[matchMedia('(max-aspect-ratio: 1/1) and (max-width: 760px)').matches ? 'tall' : 'wide'], w = homeMap.clientWidth, h = homeMap.clientHeight, els = [...$('#lights').children]; if (!w) return;
-  const at = a.lights.map((l, i) => { const [x, y, z] = earth.onEarth(l.x, l.y, a.ground(l.x, l.y) * ex), q = m[3] * x + m[7] * y + m[11] * z + m[15];
-    return { x: ((m[0] * x + m[4] * y + m[8] * z + m[12]) / q * .5 + .5) * w, y: (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / q * .5) * h, w: els[i].querySelector('span').offsetWidth }; });
+  const put = (l, el) => { const [x, y, z] = earth.onEarth(l.x, l.y, a.ground(l.x, l.y) * ex), q = m[3] * x + m[7] * y + m[11] * z + m[15];
+    return { x: ((m[0] * x + m[4] * y + m[8] * z + m[12]) / q * .5 + .5) * w, y: (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / q * .5) * h, w: el.offsetWidth }; };
+  const at = a.lights.map((l, i) => put(l, els[i].querySelector('span'))), marks = [...$('#zones').children]; marks.forEach(el => { el.hidden = false; }); const zs = a.zones.map((z, i) => put(z, marks[i]));
   const sides = earth.placeNames(at, [10, 10, w - 10, h - 10]); els.forEach((el, i) => { el.style.left = `${at[i].x / w * 100}%`; el.style.top = `${at[i].y / h * 100}%`; el.dataset.side = sides[i]; });
+  const words = homeMap.querySelector('.map-copy'), free = earth.zonesWithRoom(zs, at, sides, [0, h * .1, w, h * .92], [[0, words.offsetTop - 12, words.offsetLeft + words.offsetWidth + 20, h]]);
+  marks.forEach((el, i) => { el.hidden = !free[i]; el.style.left = `${zs[i].x / w * 100}%`; el.style.top = `${zs[i].y / h * 100}%`; });
 }
 addEventListener('resize', () => { if (!$('#places').hidden && atlasData) placeStill(); });
 const placeSheet = $('#place-sheet');
@@ -1191,7 +1197,7 @@ function setHome(flies) {
   const next = $('.collections'), was = next.getBoundingClientRect().top, inside = scrollY > 0 && was > innerHeight, atMap = flies && !$('#places').hidden && homeMap.getBoundingClientRect().top < innerHeight / 2;
   homeSec.classList.toggle('flies', flies); $('#places').hidden = flies;
   flies ? $('.hero-pin').append(homeMap) : $('#places').append(homeMap);
-  if (flies) for (const li of $('#lights').children) li.style.left = li.style.top = ''; // where the still map had them: atlas.js places them from the corner
+  if (flies) for (const li of [...$('#lights').children, ...$('#zones').children]) li.style.left = li.style.top = ''; // where the still map had them: atlas.js places them from the corner
   if (atMap && was > innerHeight / 2) scrollTo({ top: innerHeight * 3.5, behavior: 'instant' }); // to the same map at the end of the way out
   else if (scrollY > 0 && was <= innerHeight) scrollBy({ top: next.getBoundingClientRect().top - was, behavior: 'instant' });
   else if (inside && !flies) scrollTo({ top: Math.min(scrollY, innerHeight), behavior: 'instant' });
@@ -1219,7 +1225,7 @@ async function enterHome() {
     const { createAtlas } = await import('./shared/scene/atlas.js'); if (mine !== homeNo || !scene) return reel.free(); // the code is small; the place and the map are not, and wait for a sign
     const canvas = document.createElement('canvas'); $('.hero-pin').prepend(canvas, film.canvas);
     atlas = Object.assign(createAtlas({ canvas, film, go: onward, ground: (x, y) => a.ground ? a.ground(x, y) : null, section: homeSec, pin: $('.hero-pin'), img: $('#hero-img'), copy: $('.hero-copy'), block: $('#home-block'), map: homeMap,
-      lights: a.lights.map((l, i) => ({ x: l.x, y: l.y, el: $('#lights').children[i] })), place: 'loc/cr24/', data: 'loc/atlas/', still: why => { if (failed(why)) cat = null; stay(); } }), { canvas }); // cat: a collection opened before has to be drawn again without the 3D
+      lights: a.lights.map((l, i) => ({ x: l.x, y: l.y, el: $('#lights').children[i] })), zones: a.zones.map((z, i) => ({ x: z.x, y: z.y, el: $('#zones').children[i] })), place: 'loc/cr24/', data: 'loc/atlas/', still: why => { if (failed(why)) cat = null; stay(); } }), { canvas }); // cat: a collection opened before has to be drawn again without the 3D
   } catch (e) { console.warn('no map:', e); if (mine === homeNo) { homeSec.classList.remove('flies'); $('#places').hidden = true; } }
 }
 

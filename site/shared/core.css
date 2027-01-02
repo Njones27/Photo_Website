@@ -20,7 +20,7 @@
 
 body { background: var(--deep); color: var(--ink); }
 img { display: block; }
-.nj-thumb { position: relative; display: block; overflow: hidden; max-width: 100%; }
+.nj-thumb { position: relative; display: block; overflow: hidden; max-width: 100%; background: color-mix(in oklab, var(--tint) 30%, #141312); } /* the photo's own color until it is here */
 .nj-thumb img { position: absolute; max-width: none; height: auto; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--glow); outline-offset: 3px; }
